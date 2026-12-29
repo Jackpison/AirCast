@@ -109,7 +109,7 @@ An update is installed only if it matches the checksum on GitHub and is signed w
 AirCast shows incoming screens whenever it is open. To let it also appear over other apps, Android wants one more permission, which Fire TV has no menu for:
 
 ```bash
-adb shell appops set com.aircast.app SYSTEM_ALERT_WINDOW allow
+adb shell appops set io.github.jackpison.aircast SYSTEM_ALERT_WINDOW allow
 ```
 
 On Android TV, Google TV and phones, use **Settings › General › Open by itself over other apps** in AirCast instead.
