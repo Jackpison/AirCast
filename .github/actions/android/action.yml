@@ -1,0 +1,21 @@
+name: Android build tools
+description: Java, the NDK and CMake versions that AirCast needs, and OpenSSL built from source
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: 17
+        cache: gradle
+    - shell: bash
+      run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1" > /dev/null
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          third_party/openssl/armeabi-v7a
+          third_party/openssl/arm64-v8a
+        key: openssl-${{ runner.os }}-${{ hashFiles('third_party/build-openssl.sh') }}
+    - shell: bash
+      run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" third_party/build-openssl.sh
