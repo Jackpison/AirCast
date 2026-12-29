@@ -11,7 +11,7 @@ enum { COUNT = 64, AA = 2 };
 
 static float step2(float a, float b, float x) { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
 static void gold(float x, float c[3]) {
-    static const float A[3] = {.10f, .065f, .02f}, B[3] = {.72f, .50f, .17f}, C[3] = {1.f, .90f, .66f};
+    static const float A[3] = {.10f, .055f, .006f}, B[3] = {.84f, .47f, .03f}, C[3] = {1.f, .84f, .36f};
     float a = step2(0, .55f, x), b = step2(.55f, 1, x);
     for (int i = 0; i < 3; i++) { float m = A[i] + (B[i] - A[i]) * a; c[i] = m + (C[i] - m) * b; }
 }
@@ -27,7 +27,7 @@ int main(int argc, char **argv) {
         memset(sum, 0, sizeof(float) * W * H * 3);
         for (int x = 0; x < w; x++) {
             float px = (x + .5f - .5f * w) / h * 1.8f;
-            for (int i = 0; i < h * 3; i++) light[i] = .0078f;
+            for (int i = 0; i < h * 3; i++) light[i] = .0055f;
             for (int i = 0; i < COUNT; i++) {
                 float k = i / (COUNT - 1.f), c[3];
                 float y = .34f * sinf(px * 1.35f + t + k * 1.9f) * (.35f + .65f * k) + .13f * sinf(px * 2.9f - t + k * 4.2f) + (k - .5f) * .22f * sinf(px * .8f + 1.2f);

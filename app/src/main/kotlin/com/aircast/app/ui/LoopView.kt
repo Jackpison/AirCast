@@ -4,14 +4,38 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Matrix
 import android.graphics.SurfaceTexture
+import android.graphics.drawable.GradientDrawable
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.provider.Settings
 import android.util.Log
 import android.view.Surface
 import android.view.TextureView
 import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
 import com.aircast.app.App
+import com.aircast.app.R
+
+/** Threads of light behind words. It takes the size of its frame, and never asks for any itself. */
+@SuppressLint("ViewConstructor")
+class Backdrop(ui: Ui) : FrameLayout(ui.c) {
+    init {
+        // The still picture shows at once, and stays on devices that have no decoder to spare.
+        addView(ImageView(context).apply { setImageResource(R.drawable.threads); scaleType = ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, Ui.fill())
+        addView(LoopView(context, R.raw.threads, 1344, 448), Ui.fill())
+        addView(View(context).apply {
+            background = GradientDrawable(if (ui.compact) GradientDrawable.Orientation.BOTTOM_TOP else GradientDrawable.Orientation.LEFT_RIGHT,
+                if (ui.compact) intArrayOf(0xF20E0E0E.toInt(), 0x990E0E0E.toInt(), 0x000E0E0E) else intArrayOf(0xE60E0E0E.toInt(), 0x800E0E0E.toInt(), 0x000E0E0E)).apply {
+                cornerRadius = ui.dp(16).toFloat(); setStroke(maxOf(1, ui.dp(1)), 0xFF2A2A2A.toInt())
+            }
+        }, Ui.fill())
+    }
+
+    override fun onMeasure(w: Int, h: Int) =
+        if (MeasureSpec.getMode(h) == MeasureSpec.EXACTLY) super.onMeasure(w, h) else setMeasuredDimension(getDefaultSize(0, w), 0)
+}
 
 /**
  * Plays a short silent video over and over, without the pause that players make at the seam: the file starts with a
@@ -27,7 +51,7 @@ class LoopView(c: Context, private val video: Int, private val videoWidth: Int, 
     /** Moves on, for another few minutes. */
     fun play() {
         App.cancel(rest)
-        if (!isAvailable || !isShown || windowVisibility != VISIBLE || android.animation.ValueAnimator.getDurationScale() == 0f) return
+        if (!isAvailable || !isShown || windowVisibility != VISIBLE || !animates()) return
         App.later(REST_MS, rest)
         if (player == null) player = Player(Surface(surfaceTexture)).apply { start() }
     }
@@ -90,6 +114,9 @@ class LoopView(c: Context, private val video: Int, private val videoWidth: Int, 
             }
         }
     }
+
+    /** False when animations are switched off in the settings of the device. */
+    private fun animates() = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
 
     private companion object { const val REST_MS = 180_000L }
 }

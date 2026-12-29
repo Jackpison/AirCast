@@ -109,7 +109,7 @@ fun forgetDevices(host: MainActivity) {
 class FeaturesPage(host: MainActivity) : ColumnPage(host) {
     private val features = Features(host)
 
-    override fun build(): LinearLayout = ui.column(heading("Everything AirCast can do"), gap = 8).apply {
+    override fun build(): LinearLayout = ui.column(heading("What AirCast can do"), gap = 8).apply {
         features.all().forEach { (name, group) -> addView(ui.label(name)); addView(ui.features(group, across = 3), Ui.wide()) }
     }
 }

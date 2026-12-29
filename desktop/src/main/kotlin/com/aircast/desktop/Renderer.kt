@@ -136,12 +136,12 @@ class Renderer {
         const val FLAT = "varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at); }"
         const val THREADS = """
             varying vec2 at; uniform vec4 area; uniform float time;
-            vec3 gold(float x) { return mix(mix(vec3(.10, .065, .02), vec3(.72, .50, .17), smoothstep(0., .55, x)), vec3(1., .90, .66), smoothstep(.55, 1., x)); }
+            vec3 gold(float x) { return mix(mix(vec3(.10, .055, .006), vec3(.84, .47, .03), smoothstep(0., .55, x)), vec3(1., .84, .36), smoothstep(.55, 1., x)); }
             void main() {
                 float w = 0.5236 * time;
                 vec2 p = (gl_FragCoord.xy - area.xy - .5 * area.zw) / area.w * 1.8;
                 float px = 1.8 / area.w;
-                vec3 c = vec3(.0078);
+                vec3 c = vec3(.0055);
                 for (int i = 0; i < COUNT; i++) {
                     float k = float(i) / float(COUNT - 1);
                     float y = .34 * sin(p.x * 1.35 + w + k * 1.9) * (.35 + .65 * k) + .13 * sin(p.x * 2.9 - w + k * 4.2) + (k - .5) * .22 * sin(p.x * .8 + 1.2);

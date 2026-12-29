@@ -28,7 +28,7 @@ else()
 endif()
 
 # --- libplist (C API) ---
-file(GLOB PLIST_SRC "${TP}/libplist/src/*.c" "${TP}/libplist/libcnary/*.c")
+file(GLOB PLIST_SRC "${TP}/libplist/src/*.c" "${TP}/libplist/libcnary/node*.c")
 add_library(plist STATIC ${PLIST_SRC})
 target_include_directories(plist PUBLIC "${TP}/libplist/include"
     PRIVATE "${TP}/libplist/libcnary/include" "${TP}/libplist/src")

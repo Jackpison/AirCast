@@ -223,7 +223,7 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
                 ui.text(short, 13f, weight = 500, lines = 1).apply { gravity = Gravity.CENTER; setTextColor(color); isDuplicateParentStateEnabled = true }, gap = 5).apply {
                 gravity = Gravity.CENTER
                 contentDescription = name
-                background = ui.states(ui.box(Color.TRANSPARENT, 18), ui.lit(18))
+                background = ui.states(ui.box(Color.TRANSPARENT, 12), ui.solid(12))
                 setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(9))
                 ui.clickable(this, { label.text = name }) { App.cancel(hideBar); App.later(7000, hideBar); action() }
             }, LinearLayout.LayoutParams(ui.dp(if (ui.compact) 50 else 88), WRAP_CONTENT))

@@ -19,7 +19,7 @@ import org.robolectric.util.ReflectionHelpers
 @Config(sdk = [30], qualifiers = "w960dp-h540dp-land-television-xhdpi")
 class TvScreensTest : Screens(true) {
     @Test fun home() {
-        app.history.add("Priya's iPhone", "Screen mirroring, AirPlay")
+        app.history.add("Pixel 9", "Holiday.mp4"); app.history.add("Laptop", "Screen mirroring, Browser"); app.history.add("Priya's iPhone", "Screen mirroring, AirPlay")
         receiving(); open()
         for (t in listOf("Living room", "Ready", "192.168.1.20:8080", "Wi-Fi · 5 GHz", "433 Mbps", "Priya's iPhone")) assertShows(t)
         assertNotNull("the remote has a starting point", activity.window.decorView.findFocus())

@@ -117,7 +117,7 @@ class MediaPage(host: MainActivity, topic: String? = null) : ColumnPage(host) {
             }
             RecordingList -> {
                 val files = Recordings.list()
-                if (files.isEmpty()) say("Nothing recorded yet. While a screen is showing, press OK and choose Record.")
+                if (files.isEmpty()) page.addView(ui.empty(R.drawable.ic_record, "Nothing recorded yet", "While a screen is showing, press OK and choose Record."), Ui.wide())
                 files.forEach { f -> add(R.drawable.ic_movie, f.nameWithoutExtension, size(f)) { recording(f) } }
                 if (files.isNotEmpty()) transfer(page, "To copy recordings to a phone or computer")
             }

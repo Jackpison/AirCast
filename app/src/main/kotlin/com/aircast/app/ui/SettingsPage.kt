@@ -51,7 +51,7 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
 
     /** Keeps the open group visible while the remote is on its contents. */
     private fun mark() = groups.forEach { g ->
-        view.findViewById<View>(g.id)?.background = ui.states(ui.box(if (g === group) 0x2EE2B64C else Color.TRANSPARENT), ui.lit())
+        view.findViewById<View>(g.id)?.background = ui.states(ui.box(if (g === group) ui.chosen else Color.TRANSPARENT), ui.lit())
     }
 
     override fun refresh() = fill(fresh = false)

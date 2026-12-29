@@ -146,19 +146,29 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
         fun box(x: Float, y: Float, w: Float, h: Float, r: Float) = RoundRectangle2D.Float(x, y, w, h, r * 2, r * 2)
         fun fill(s: java.awt.Shape, c: Color) { g.paint = c; g.fill(s) }
 
-        fun surface(x: Float, y: Float, w: Float, h: Float, r: Float = 18f) {
-            val s = box(x, y, w, h, r)
-            g.paint = LinearGradientPaint(x, y, x + w, y + h, floatArrayOf(0f, 1f), arrayOf(Color(0x272727), Color(0x1D1D1D))); g.fill(s)
-            g.paint = Color(233, 200, 114, 41); g.stroke = BasicStroke(0.8f); g.draw(s)
+        private fun framed(x: Float, y: Float, w: Float, h: Float, r: Float, inside: Color, line: Color, width: Float = 1f) {
+            fill(box(x, y, w, h, r), inside)
+            g.paint = line; g.stroke = BasicStroke(width); g.draw(box(x + width / 2, y + width / 2, w - width, h - width, r - width / 2))
         }
+
+        fun surface(x: Float, y: Float, w: Float, h: Float, r: Float = 14f) = framed(x, y, w, h, r, CARD, EDGE)
 
         /** Marks an area as a choice, and paints it in gold while it has the focus. */
         fun choice(x: Float, y: Float, w: Float, h: Float, r: Float, plain: (() -> Unit)?, action: () -> Unit): Boolean {
             val on = focus == spots.size
             spots += Spot(Rectangle2D.Float(x, y, w, h), action)
-            if (on) { g.paint = LinearGradientPaint(x, y, x, y + h, floatArrayOf(0f, 1f), arrayOf(Color(0xFFF1C9), Color(0xE0B248))); g.fill(box(x, y, w, h, r)) } else plain?.invoke()
+            if (on) fill(box(x, y, w, h, r), DEEP) else plain?.invoke()
             return on
         }
+
+        /** A card that is a choice. Its words stay as they are, and a gold frame shows the focus. */
+        private fun card(x: Float, y: Float, w: Float, h: Float, action: () -> Unit) {
+            val on = focus == spots.size
+            spots += Spot(Rectangle2D.Float(x, y, w, h), action)
+            if (on) framed(x, y, w, h, 14f, Color(0x202020), DEEP, 2f) else surface(x, y, w, h)
+        }
+
+        private fun badge(name: String, x: Float, y: Float, size: Float) { fill(box(x, y, size, size, 10f), TINT); icon(name, x + size * .24f, y + size * .24f, size * .52f, GOLD) }
 
         fun text(s: String, x: Float, y: Float, size: Float, c: Color = CREAM, bold: Boolean = false, face: Font = BODY, width: Float = Float.MAX_VALUE): Float {
             g.font = face.deriveFont(if (bold) Font.BOLD else Font.PLAIN, size)
@@ -194,11 +204,10 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
         fun button(label: String, x: Float, y: Float, main: Boolean, action: () -> Unit): Float {
             g.font = BODY.deriveFont(Font.BOLD, 16f)
             val width = g.fontMetrics.stringWidth(label) + 44f
-            val on = choice(x, y, width, 42f, 21f, {
-                fill(box(x, y, width, 42f, 21f), if (main) Color(226, 182, 76, 51) else HIGH)
-                if (main) { g.paint = GOLD; g.stroke = BasicStroke(1.4f); g.draw(box(x, y, width, 42f, 21f)) }
-            }, action)
-            text(label, x + 22, y + 27, 16f, if (on) INK else if (main) GOLD else CREAM, bold = true)
+            val on = focus == spots.size
+            spots += Spot(Rectangle2D.Float(x, y, width, 42f), action)
+            framed(x, y, width, 42f, 10f, if (main) DEEP else if (on) EDGE else HIGH, if (on) CREAM else if (main) DEEP else EDGE, if (on) 2f else 1f)
+            text(label, x + 22, y + 27, 16f, if (main) INK else CREAM, bold = true)
             return width
         }
 
@@ -207,26 +216,25 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
         fun window() {
             val room = Area(Rectangle2D.Float(0f, 0f, w, h))
             if (page == Page.HOME) {
-                val b = Rectangle2D.Float(248f, 34f, w - 288, 200f)
+                val b = Rectangle2D.Float(248f, 34f, w - 288, (h - 34 - BELOW - (if (receiver.problems.isNotEmpty()) 56 else 0) - (if (update != null) 64 else 0)).coerceAtLeast(170f))
                 banner = b
-                room.subtract(Area(box(b.x, b.y, b.width, b.height, 26f)))
+                room.subtract(Area(box(b.x, b.y, b.width, b.height, 16f)))
             }
             fill(room, GROUND)
-            g.paint = RadialGradientPaint(Point2D.Float(w, 0f), max(w, h) * 0.75f, floatArrayOf(0f, 0.45f, 1f), arrayOf(Color(217, 169, 58, 44), Color(184, 134, 43, 14), Color(0, 0, 0, 0))); g.fill(room)
             menu()
             when (page) { Page.HOME -> home(); Page.HELP -> help(); Page.SETTINGS -> settings() }
         }
 
         private fun menu() {
-            fill(Rectangle2D.Float(0f, 0f, 208f, h), Color(255, 255, 255, 14))
+            fill(Rectangle2D.Float(0f, 0f, 208f, h), Color(0x0E0E0E)); fill(Rectangle2D.Float(207f, 0f, 1f, h), EDGE)
             mark(28f, 32f, 34f)
             text("AirCast", 74f, 57f, 22f, face = HEADING)
             Page.entries.forEachIndexed { i, p ->
                 val y = 92f + i * 50
                 val here = page == p
-                val on = choice(16f, y, 176f, 44f, 14f, { if (here) fill(box(16f, y, 176f, 44f, 14f), Color(226, 182, 76, 46)) }) { page = p }
-                icon(p.name, 30f, y + 11, 22f, if (on) INK else if (here) GOLD else MUTED)
-                text(p.title, 68f, y + 28, 16f, if (on) INK else if (here) GOLD else MUTED, bold = true)
+                val on = choice(16f, y, 176f, 44f, 10f, { if (here) fill(box(16f, y, 176f, 44f, 10f), CHOSEN) }) { page = p }
+                icon(p.name, 30f, y + 11, 22f, if (on) INK else if (here) GOLD else CREAM)
+                text(p.title, 68f, y + 28, 16f, if (on) INK else if (here) GOLD else CREAM, bold = true)
             }
             val ready = receiver.webAddress != null
             text(if (ready) "Ready" else "No network", 30f, h - 46, 13f, if (ready) GOOD else MUTED, bold = true)
@@ -242,7 +250,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             screen.subtract(Area(play(4f)))
             fill(screen, CREAM); fill(box(39f, 81f, 40f, 8f, 4f), CREAM)
             g.clip(box(5.5f, 21f, 52f, 46f, 5f))
-            g.paint = LinearGradientPaint(5f, 20f, 57f, 68f, floatArrayOf(0f, .5f, 1f), arrayOf(Color(0xFFF0C2), GOLD, Color(0xA87A1C))); g.fill(play(0f))
+            fill(play(0f), DEEP)
             g.clip = null
             g.transform = old
         }
@@ -252,6 +260,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             fun line(vararg v: Float) = Path2D.Float().apply { moveTo(x + v[0] * s, y + v[1] * s); for (i in 2 until v.size step 2) lineTo(x + v[i] * s, y + v[i + 1] * s) }.let(g::draw)
             fun rect(a: Float, b: Float, w: Float, h: Float, r: Float) = g.draw(box(x + a * s, y + b * s, w * s, h * s, r * s))
             when (name) {
+                "android" -> { g.draw(java.awt.geom.Arc2D.Float(x + .12f * s, y + .22f * s, .76f * s, .9f * s, 0f, 180f, java.awt.geom.Arc2D.CHORD)); line(.28f, .1f, .36f, .28f); line(.72f, .1f, .64f, .28f); fill(box(x + .33f * s, y + .46f * s, .08f * s, .08f * s, .04f * s), c); fill(box(x + .59f * s, y + .46f * s, .08f * s, .08f * s, .04f * s), c) }
                 "HOME" -> { line(.08f, .5f, .5f, .1f, .92f, .5f); line(.2f, .42f, .2f, .9f, .8f, .9f, .8f, .42f) }
                 "HELP" -> { rect(.05f, .14f, .9f, .6f, .1f); line(.32f, .92f, .68f, .92f); line(.42f, .3f, .62f, .44f, .42f, .58f, .42f, .3f) }
                 "SETTINGS" -> { for ((i, k) in listOf(.66f, .3f, .56f).withIndex()) { val v = .2f + i * .3f; line(.06f, v, .94f, v); fill(box(x + (k - .1f) * s, y + (v - .1f) * s, .2f * s, .2f * s, .1f * s), c) } }
@@ -270,58 +279,86 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
 
         private fun home() {
             val b = banner!!
-            val shape = box(b.x, b.y, b.width, b.height, 26f)
-            g.paint = LinearGradientPaint(b.x, 0f, b.x + b.width, 0f, floatArrayOf(0f, .34f, .58f), arrayOf(Color(23, 23, 23, 245), Color(23, 23, 23, 184), Color(23, 23, 23, 0))); g.fill(shape)
-            g.paint = Color(233, 200, 114, 71); g.stroke = BasicStroke(0.9f); g.draw(shape)
+            val shape = box(b.x, b.y, b.width, b.height, 16f)
+            g.paint = LinearGradientPaint(b.x, 0f, b.x + b.width, 0f, floatArrayOf(0f, .34f, .62f), arrayOf(Color(14, 14, 14, 225), Color(14, 14, 14, 130), Color(14, 14, 14, 0))); g.fill(shape)
+            g.paint = EDGE; g.stroke = BasicStroke(1f); g.draw(shape)
             val ready = receiver.webAddress != null
             val status = if (ready) "Ready" else "Connect this computer to a network"
             g.font = BODY.deriveFont(Font.BOLD, 13f)
-            fill(box(b.x + 28, b.y + 24, g.fontMetrics.stringWidth(status) + 44f, 30f, 15f), Color(255, 255, 255, 31))
-            fill(box(b.x + 40, b.y + 34.5f, 9f, 9f, 4.5f), if (ready) GOOD else DANGER)
-            text(status, b.x + 58, b.y + 44, 13f, bold = true)
-            var size = 50f
-            while (size > 26 && HEADING.deriveFont(size).getStringBounds(settings.name, g.fontRenderContext).width > b.width * 0.6) size -= 2
-            text(settings.name, b.x + 27, b.y + 108, size, face = HEADING, width = b.width * 0.7f)
-            lines("Pick this name on the device\nyou want to share.", b.x + 28, b.y + 140, 400f, 16f, Color(0xD6CFBF))
+            val foot = b.y + b.height
+            var size = if (b.height > 260) 64f else 48f
+            framed(b.x + 26, foot - 92 - size, g.fontMetrics.stringWidth(status) + 44f, 30f, 15f, Color(23, 23, 23, 204), Color(0x333333))
+            fill(box(b.x + 38, foot - 81.5f - size, 9f, 9f, 4.5f), if (ready) GOOD else DANGER)
+            text(status, b.x + 56, foot - 72.5f - size, 13f, bold = true)
+            while (size > 26 && HEADING.deriveFont(size).getStringBounds(settings.name, g.fontRenderContext).width > b.width * 0.7) size -= 2
+            text(settings.name, b.x + 25, foot - 54, size, face = HEADING, width = b.width * 0.8f)
+            text("Pick this name on the device you want to share.", b.x + 26, foot - 24, 15.5f, Color(0xD6D1CA))
 
+            var y = foot + 30
+            text("Share from", b.x + 2, y, 16f, bold = true)
+            y += 12
             val gap = 12f
             val tile = (b.width - gap * 2) / 3
-            val y = b.y + b.height + gap + 4
             data class Way(val icon: String, val who: String, val how: String)
-            listOf(Way("phone", "iPhone, iPad, Mac", "Control Centre,\nScreen Mirroring"), Way("phone", "Android phone", "The AirCast app,\nShare"),
-                Way("laptop", "Another computer", "In a browser, open\n${receiver.webAddress ?: "…"}")).forEachIndexed { i, way ->
+            listOf(Way("phone", "iPhone, iPad, Mac", "Control Centre,\nScreen Mirroring"), Way("android", "Android phone", "The AirCast app,\nShare"),
+                Way("laptop", "Another computer", "In a browser\n${receiver.webAddress ?: "…"}")).forEachIndexed { i, way ->
                 val x = b.x + i * (tile + gap)
-                val on = choice(x, y, tile, 112f, 18f, { surface(x, y, tile, 112f) }) { page = Page.HELP }
-                text(way.who, x + 18, y + 34, 17f, if (on) INK else CREAM, bold = true)
-                lines(way.how, x + 18, y + 58, tile - 90, 13.5f, if (on) INK else MUTED)
-                icon(way.icon, x + tile - 66, y + 44, 48f, if (on) INK else Color(226, 182, 76, 190))
+                card(x, y, tile, 82f) { page = Page.HELP }
+                badge(way.icon, x + 14, y + 20, 42f)
+                text(way.who, x + 70, y + 29, 15.5f, bold = true, width = tile - 80)
+                lines(way.how, x + 70, y + 48, tile - 74, 12.5f)
             }
-            var below = y + 112 + gap + 4
+            y += 82 + gap
+            val left = (b.width - gap) * .53f
+            panel("phone", "Remembered devices", b.x, y, left)
+            val known = settings.load().map { it.name }.takeLast(4).reversed()
+            if (known.isEmpty()) lines("None yet. Devices you allow show up in this list and connect without asking.", b.x + 18, y + 62, left - 36, 13.5f)
+            known.forEachIndexed { i, name -> line(i, b.x, y, left); text(name, b.x + 18, y + 61 + i * 30, 13.5f, bold = true, width = left - 36) }
+            val x = b.x + left + gap; val width = b.width - left - gap
+            panel("laptop", "This computer", x, y, width)
+            listOf("Address" to (receiver.webAddress ?: "Not connected"), "Screens at once" to "Up to 4", "Resolution" to resolution(),
+                "New devices" to when (settings.mode) { AccessMode.ASK -> "Ask first"; AccessMode.PIN -> "Need a PIN"; AccessMode.OPEN -> "Always allowed" }).forEachIndexed { i, (name, value) ->
+                line(i, x, y, width)
+                text(name, x + 18, y + 61 + i * 30, 13.5f, MUTED)
+                g.font = BODY.deriveFont(Font.BOLD, 13.5f)
+                text(value, x + width - 18 - g.fontMetrics.stringWidth(value), y + 61 + i * 30, 13.5f, bold = true)
+            }
+            var below = y + PANEL + gap
             val trouble = receiver.problems
-            if (trouble.isNotEmpty()) below = lines("Not running: ${trouble.joinToString(", ")}. Another casting app may be using the same port, or the firewall may be blocking AirCast.", b.x + 4, below + 16, b.width - 8, 14f, DANGER) + 4
+            if (trouble.isNotEmpty()) below = lines("Not running: ${trouble.joinToString(", ")}. Another casting app may be using the same port, or the firewall may be blocking AirCast.", b.x + 4, below + 14, b.width - 8, 14f, DANGER) + 4
             update?.let { v ->
-                val on = choice(b.x, below, b.width, 52f, 14f, { surface(b.x, below, b.width, 52f, 14f) }) { actions.openLink(DOWNLOADS) }
-                text("AirCast $v is ready", b.x + 18, below + 32, 16f, if (on) INK else CREAM, bold = true)
-                text("Open the download page", b.x + b.width - 200, below + 32, 14f, if (on) INK else GOLD)
+                card(b.x, below, b.width, 52f) { actions.openLink(DOWNLOADS) }
+                text("AirCast $v is ready", b.x + 18, below + 32, 16f, bold = true)
+                text("Open the download page", b.x + b.width - 200, below + 32, 14f, GOLD)
             }
         }
+
+        private fun panel(icon: String, title: String, x: Float, y: Float, width: Float) {
+            card(x, y, width, PANEL) { page = Page.SETTINGS }
+            icon(icon, x + 18, y + 14, 17f, MUTED)
+            text(title, x + 45, y + 28, 15.5f, bold = true)
+        }
+
+        private fun line(i: Int, x: Float, y: Float, width: Float) { if (i > 0) fill(Rectangle2D.Float(x + 18, y + 41 + i * 30, width - 36, 1f), EDGE) }
+
+        private fun resolution() = settings.resolution.let { if (it == 0) "Automatic" else if (it == 2160) "4K" else "${it}p" }
 
         private fun help() {
             text("How to share", 248f, 70f, 34f, face = HEADING)
             val name = "“${settings.name}”"
             val cards = listOf(
                 Triple("phone", "iPhone, iPad, Mac", "1. Connect it to the same network as this computer.\n2. Open Control Centre and choose Screen Mirroring.\n3. Pick $name.\n\nTo send one video or song, tap the AirPlay button inside the app instead."),
-                Triple("phone", "Android phone", "1. Install the AirCast app on the phone.\n2. Open it and stay on Share.\n3. Choose $name.\n\nThe Cast button in Google's apps lists only devices certified by Google, so AirCast cannot appear there. DLNA apps such as VLC work."),
-                Triple("laptop", "Windows, Chromebook, Linux", "1. Open Chrome or Edge.\n2. Go to ${receiver.webAddress ?: "…"}\n3. Accept the certificate: Advanced, then Proceed.\n4. Choose Share screen. For sound, switch on “Also share audio”."))
+                Triple("android", "Android phone", "1. Install the AirCast app on the phone.\n2. Open it and stay on Share.\n3. Choose $name.\n\nThe Cast button in Google's apps lists only devices certified by Google, so AirCast cannot appear there. DLNA apps such as VLC work."),
+                Triple("laptop", "Another computer", "1. Open Chrome or Edge.\n2. Go to ${receiver.webAddress ?: "…"}\n3. Accept the certificate: Advanced, then Proceed.\n4. Choose Share screen. For sound, switch on “Also share audio”."))
             val tile = (w - 288 - 24) / 3
             cards.forEachIndexed { i, (icon, who, how) ->
                 val x = 248 + i * (tile + 12)
-                surface(x, 96f, tile, h - 190)
-                icon(icon, x + 20, 116f, 36f, GOLD)
+                surface(x, 96f, tile, min(h - 190, 350f))
+                badge(icon, x + 20, 116f, 42f)
                 text(who, x + 20, 184f, 17f, bold = true, width = tile - 36)
                 lines(how, x + 20, 210f, tile - 40, 14f)
             }
-            text("Films from services such as Netflix show a black picture when mirrored, because those apps block it.", 250f, h - 58, 13f, MUTED, width = w - 290)
+            text("Films from services such as Netflix show a black picture when mirrored, because those apps block it.", 250f, min(h - 58, 482f), 13f, MUTED, width = w - 290)
         }
 
         private fun settings() {
@@ -330,13 +367,13 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             fun row(name: String, detail: String, value: String, on: Boolean? = null, action: () -> Unit) {
                 val x = 248f; val width = w - 288
                 val top = y
-                val lit = choice(x, top, width, 54f, 14f, { surface(x, top, width, 54f, 14f) }, action)
-                text(name, x + 18, top + 23, 16f, if (lit) INK else CREAM, bold = true)
-                text(detail, x + 18, top + 42, 12.5f, if (lit) INK else MUTED, width = width - 210)
+                card(x, top, width, 54f, action)
+                text(name, x + 18, top + 23, 16f, bold = true)
+                text(detail, x + 18, top + 42, 12.5f, MUTED, width = width - 210)
                 if (on != null) {
-                    fill(box(x + width - 62, top + 15, 42f, 24f, 12f), if (on) (if (lit) INK else GOLD) else HIGH)
-                    fill(box(x + width - (if (on) 40 else 58), top + 19, 16f, 16f, 8f), if (on) (if (lit) GOLD else INK) else MUTED)
-                } else { g.font = BODY.deriveFont(Font.BOLD, 15f); val s = g.fontMetrics.stringWidth(value).coerceAtMost(240); text(value, x + width - 20 - s, top + 33, 15f, if (lit) INK else GOLD, bold = true, width = 240f) }
+                    fill(box(x + width - 62, top + 15, 42f, 24f, 12f), if (on) DEEP else Color(0x333333))
+                    fill(box(x + width - (if (on) 40 else 58), top + 19, 16f, 16f, 8f), if (on) INK else MUTED)
+                } else { g.font = BODY.deriveFont(Font.BOLD, 15f); val s = g.fontMetrics.stringWidth(value).coerceAtMost(240); text(value, x + width - 20 - s, top + 33, 15f, GOLD, bold = true, width = 240f) }
                 y += 60
             }
             val e = editing
@@ -347,7 +384,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             val known = settings.load().size
             row("Remembered devices", "They connect without asking. Click to forget them all", known.toString()) { receiver.access.forgetAll(); say("AirCast will ask again") }
             val sizes = listOf(0, 720, 1080, 1440, 2160)
-            row("iPhone and Mac resolution", "Automatic follows this display", settings.resolution.let { if (it == 0) "Automatic" else if (it == 2160) "4K" else "${it}p" }) { settings.resolution = sizes[(sizes.indexOf(settings.resolution) + 1) % sizes.size]; actions.restartReceivers() }
+            row("iPhone and Mac resolution", "Automatic follows this display", resolution()) { settings.resolution = sizes[(sizes.indexOf(settings.resolution) + 1) % sizes.size]; actions.restartReceivers() }
             val delays = listOf(40, 70, 100, 150, 250, 400)
             row("Delay", "Raise it if something stutters, lower it for games", "${settings.delayMs} ms") { settings.delayMs = delays[(delays.indexOf(settings.delayMs) + 1) % delays.size] }
             row("Fill the display", "Switch to full screen when something is shared", "", settings.fullScreen) { settings.fullScreen = !settings.fullScreen }
@@ -387,10 +424,10 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             val width = list.size * size + 16
             val x = (w - width) / 2; val y = h - 106
             g.paint = LinearGradientPaint(0f, h - 190, 0f, h, floatArrayOf(0f, 1f), arrayOf(Color(0, 0, 0, 0), Color(0, 0, 0, 170))); g.fill(Rectangle2D.Float(0f, h - 190, w, 190f))
-            fill(box(x, y, width, 80f, 26f), Color(23, 23, 23, 240))
+            fill(box(x, y, width, 80f, 18f), Color(23, 23, 23, 240))
             list.forEachIndexed { i, c ->
                 val cx = x + 8 + i * size
-                val on = choice(cx, y + 8, size, 64f, 18f, null, c.act)
+                val on = choice(cx, y + 8, size, 64f, 12f, null, c.act)
                 val color = if (on) INK else if (c.on) GOLD else CREAM
                 icon(c.icon, cx + size / 2 - 12, y + 17, 24f, color)
                 middle(c.label, y + 61, 12.5f, color, bold = true, centre = cx + size / 2)
@@ -400,7 +437,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
 
         private fun song(title: String, artist: String, cover: BufferedImage?) {
             fill(Rectangle2D.Float(0f, 0f, w, h), GROUND)
-            g.paint = RadialGradientPaint(Point2D.Float(w * .3f, h * .4f), w * .6f, floatArrayOf(0f, 1f), arrayOf(Color(217, 169, 58, 50), Color(0, 0, 0, 0))); g.fill(Rectangle2D.Float(0f, 0f, w, h))
+            g.paint = RadialGradientPaint(Point2D.Float(w * .3f, h * .4f), w * .6f, floatArrayOf(0f, 1f), arrayOf(Color(245, 183, 10, 26), Color(10, 10, 10, 0))); g.fill(Rectangle2D.Float(0f, 0f, w, h))
             val side = 280f; val x = w / 2 - 330; val y = h / 2 - 180
             surface(x, y, side, side, 20f)
             if (cover != null) { g.clip = box(x, y, side, side, 20f); g.drawImage(cover, x.toInt(), y.toInt(), side.toInt(), side.toInt(), null); g.clip = null } else mark(x + 80, y + 85, 120f)
@@ -419,7 +456,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
 
         fun pin(code: String) {
             val x = w / 2 - 210; val y = h / 2 - 90
-            surface(x, y, 420f, 180f, 26f)
+            surface(x, y, 420f, 180f, 18f)
             middle("Enter this PIN on your device", y + 48, 17f, MUTED)
             middle(code.toList().joinToString(" "), y + 130, 68f, face = HEADING)
         }
@@ -427,7 +464,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
         fun question(r: AccessControl.Request) {
             fill(Rectangle2D.Float(0f, 0f, w, h), Color(0, 0, 0, 170))
             val x = w / 2 - 290; val y = h / 2 - 110
-            surface(x, y, 580f, 220f, 26f)
+            surface(x, y, 580f, 220f, 18f)
             text("${r.name} wants to connect", x + 34, y + 58, 27f, face = HEADING, width = 512f)
             lines("Through ${r.via}. AirCast remembers the devices you allow. You can remove them in Settings.", x + 34, y + 92, 512f, 15f)
             val first = button("Allow", x + 34, y + 146, true) { r.answer(true) }
@@ -453,14 +490,23 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
 
     companion object {
         const val DOWNLOADS = "https://github.com/Jackpison/AirCast/releases/latest"
-        val GROUND = Color(0x171717)
-        private val HIGH = Color(0x313131)
-        private val CREAM = Color(0xF7F2E6)
-        private val MUTED = Color(0xAAA499)
-        private val GOLD = Color(0xE2B64C)
-        private val INK = Color(0x171208)
-        private val GOOD = Color(0x8FD694)
-        private val DANGER = Color(0xFF7B6B)
+        /** What the home page needs below its banner, and how high its two panels are. */
+        private const val PANEL = 170f
+        private const val BELOW = 42f + 82 + 12 + PANEL + 34
+        // The colours of the TV app: app/src/main/res/values/colors.xml
+        val GROUND = Color(0x0A0A0A)
+        private val CARD = Color(0x171717)
+        private val EDGE = Color(0x2A2A2A)
+        private val HIGH = Color(0x222222)
+        private val CREAM = Color(0xFFFFFF)
+        private val MUTED = Color(0xB5AFA8)
+        private val GOLD = Color(0xFBBF24)
+        private val DEEP = Color(0xF5B70A)
+        private val TINT = Color(245, 183, 10, 31)
+        private val CHOSEN = Color(0x2A2312)
+        private val INK = Color(0x1A1405)
+        private val GOOD = Color(0x4ADE80)
+        private val DANGER = Color(0xF87171)
         private val HEADING: Font = Interface::class.java.getResourceAsStream("/bricolage-bold.ttf")!!.use { Font.createFont(Font.TRUETYPE_FONT, it) }
         private val BODY = Font(when (Computer.kind) { Computer.Kind.WINDOWS -> "Segoe UI"; Computer.Kind.MAC -> "Helvetica Neue"; Computer.Kind.LINUX -> "Noto Sans" }, Font.PLAIN, 16)
     }

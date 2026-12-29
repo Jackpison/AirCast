@@ -28,27 +28,27 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
     private val share = ScreenShareService
 
     override fun build(): LinearLayout {
+        if (share.phase == Phase.IDLE) return idle()
         val page = ui.column(heading("Share this phone"), gap = 12)
         when (share.phase) {
-            Phase.IDLE -> idle(page)
             Phase.PIN -> pin(page)
             else -> {
                 val state = when (share.phase) { Phase.CONNECTING -> "Connecting"; Phase.WAITING -> "Waiting for the TV"; else -> "Sharing" }
                 val text = when (share.phase) { Phase.WAITING -> "Choose Allow with the TV remote."; Phase.SHARING -> "Your screen is on the TV. You can use other apps now."; else -> "This takes a second or two." }
-                page.addView(ui.card(ui.text(state, 14f, ui.accent, 500), ui.display(share.tvName, 32f), ui.text(text, 16f, ui.muted), gap = 8), Ui.wide())
+                page.addView(ui.banner(ui.column(ui.chip(state, if (share.phase == Phase.SHARING) ui.good else ui.accent), ui.display(share.tvName, 32f), ui.text(text, 16f, SOFT), gap = 8).inBanner()), Ui.wide())
                 page.addView(ui.button(if (share.phase == Phase.SHARING) "Stop sharing" else "Cancel", primary = true) { share.stop(host) }, Ui.wide())
             }
         }
         return page
     }
 
-    private fun idle(page: LinearLayout) {
+    private fun idle(): LinearLayout {
+        val page = ui.column(ui.banner(ui.column(ui.display("Share this phone", 34f), ui.text(when {
+            tvs.isNotEmpty() -> "Choose where to show it."
+            searching -> "Looking for AirCast on your network…"
+            else -> "Nothing found. Open AirCast on the TV or computer, and connect both to the same Wi-Fi."
+        }, 17f, SOFT), gap = 6).inBanner()), gap = 12)
         share.message?.let { page.addView(ui.text(it, 16f, ui.danger)) }
-        page.addView(ui.text(when {
-            tvs.isNotEmpty() -> "Choose a TV"
-            searching -> "Looking for TVs running AirCast…"
-            else -> "No TV found. Open AirCast on the TV and connect both to the same Wi-Fi."
-        }, 17f, ui.muted))
         tvs.forEach { tv -> page.addView(ui.item(R.drawable.ic_tv, tv.name, tv.host) { connect(tv) }, Ui.wide()) }
         page.addView(ui.row(ui.button("Search again") { search() }, ui.button("Enter address") { typeAddress() }, gap = 12))
         page.addView(ui.label("How it is sent"))
@@ -59,6 +59,7 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
             host.sheet.choose("Picture quality", listOf(720, 1080, 1440, 2160).filter { it <= maxOf(1080, SurfaceEncoder.limit) }, prefs.shareQuality,
                 { Sheet.Option(PictureLimits.label(it), if (it > 1080) "Needs fast Wi-Fi" else null) }) { prefs.shareQuality = it; refresh() }
         }, Ui.wide())
+        return page
     }
 
     private fun pin(page: LinearLayout) {

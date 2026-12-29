@@ -25,12 +25,17 @@ abstract class Page(protected val host: MainActivity) {
     /** Where the remote starts on this page. */
     open val firstFocus: View? get() = view.focusables().firstOrNull()
 
+    protected companion object { const val SOFT = 0xFFD6D1CA.toInt() }
+
     protected fun heading(t: String) = ui.display(t, if (ui.compact) 30f else 34f).apply { setPadding(0, 0, 0, ui.dp(6)) }
+
+    /** The room around words in a banner. On a TV, the light keeps the right half to itself. */
+    protected fun LinearLayout.inBanner() = apply { setPadding(ui.dp(if (ui.compact) 22 else 28), ui.dp(20), ui.dp(if (ui.compact) 22 else 250), ui.dp(20)) }
 
     protected fun LinearLayout.pad() = apply {
         clipToPadding = false; clipChildren = false // focused items grow a little
         val side = ui.dp(if (ui.compact) 20 else 40)
-        setPadding(side, ui.dp(if (ui.compact) 28 else 34), side, ui.dp(30))
+        setPadding(side, ui.dp(28), side, ui.dp(26))
     }
 }
 

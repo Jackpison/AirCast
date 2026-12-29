@@ -13,4 +13,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "AirCast"
-include(":core", ":app", ":desktop")
+include(":core", ":desktop")
+// The desktop app builds without the Android SDK: ./gradlew -PdesktopOnly :desktop:run
+if (!providers.gradleProperty("desktopOnly").isPresent) include(":app")

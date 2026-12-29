@@ -89,6 +89,8 @@ jobs:
           - { name: Raspberry Pi, os: ubuntu-22.04-arm }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
+    env:
+      ORG_GRADLE_PROJECT_desktopOnly: "true"
     defaults:
       run:
         shell: bash

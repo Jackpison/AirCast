@@ -1,6 +1,7 @@
 package com.aircast.app.ui
 
 import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
 import com.aircast.app.App
 import com.aircast.app.NetworkInfo
@@ -10,6 +11,7 @@ import com.aircast.app.ReceiverService
 import com.aircast.app.Updater
 import com.aircast.app.media.Hub
 import com.aircast.app.media.PictureLimits
+import com.aircast.core.AccessMode
 
 /** What to pick on the other device, and whether everything is ready for it. */
 class HomePage(host: MainActivity) : ColumnPage(host) {
@@ -19,16 +21,19 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
     }
 
     override fun build(): LinearLayout {
-        if (ReceiverService.running == null) return ui.column(heading("Receive on this device"),
-            ui.text("Let phones and computers on this network show their screen here.", 17f, ui.muted),
+        if (ReceiverService.running == null) return ui.column(ui.banner(ui.column(ui.display("Receive on this device", 32f),
+            ui.text("Let phones and computers on this network show their screen here.", 17f, SOFT),
             ui.button("Start receiving", primary = true) { prefs.receiving = true; ReceiverService.start(host); App.later(600) { host.refresh() } }
-                .apply { layoutParams = Ui.hug() }, gap = 14)
+                .apply { layoutParams = Ui.hug().apply { topMargin = ui.dp(8) } }, gap = 8).inBanner()))
 
         val network = Networks.find(host)
         val page = ui.column(hero(network), gap = 12)
         notices(page)
-        page.addView(ui.grid(ways(), across = 3), Ui.wide())
-        page.addView(ui.grid(facts(network), across = 3), Ui.wide())
+        page.addView(ui.section("Share from"), Ui.wide())
+        if (ui.compact) ways().forEach { page.addView(it, Ui.wide()) } else page.addView(ui.grid(ways(), across = 3), Ui.wide())
+        val panels = listOf(recent(), device(network))
+        if (ui.compact) panels.forEach { page.addView(it, Ui.wide()) }
+        else page.addView(ui.row(gap = 12).apply { panels.forEachIndexed { i, p -> addView(p, LinearLayout.LayoutParams(0, MATCH_PARENT, if (i == 0) 1.12f else 1f)) } }, Ui.wide())
         if (ui.compact) page.addView(ui.button("Stop receiving") { prefs.receiving = false; ReceiverService.stop(host); App.later(300) { host.refresh() } }, Ui.wide())
         return page
     }
@@ -39,10 +44,10 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
         val busy = !Hub.isIdle
         val status = when { busy -> "Playing now"; ready -> "Ready"; network == null -> "No network"; else -> "Starting…" }
         val words = ui.column(ui.chip(status, if (ready) ui.good else ui.danger),
-            ui.headline(prefs.name, if (ui.compact) listOf(42f, 34f, 28f) else listOf(54f, 46f, 38f, 32f), if (ui.compact) host.resources.configuration.screenWidthDp - 88 else 292)
-                .apply { setPadding(0, ui.dp(14), 0, ui.dp(8)) },
-            ui.text(if (network == null) "Connect this device to Wi-Fi to start casting." else "Pick this name on the device\nyou want to share.", 17f, 0xFFD6CFBF.toInt()))
-        words.setPadding(ui.dp(28), ui.dp(24), ui.dp(if (ui.compact) 28 else 330), ui.dp(24))
+            ui.headline(prefs.name, if (ui.compact) listOf(42f, 34f, 28f) else listOf(46f, 40f, 34f, 30f), if (ui.compact) host.resources.configuration.screenWidthDp - 88 else 390)
+                .apply { setPadding(0, ui.dp(12), 0, ui.dp(6)) },
+            ui.text(if (network == null) "Connect this device to Wi-Fi to start casting." else "Pick this name on the device you want to share.", 16f, SOFT))
+        words.inBanner()
         if (busy) words.addView(ui.button("Back to what's playing", primary = true) { app.show(PlayerActivity::class.java) }, Ui.hug().apply { topMargin = ui.dp(14) })
         return ui.banner(words)
     }
@@ -67,22 +72,30 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
             way(R.drawable.ic_laptop, "Computer", prefs.webCast, "In a browser\n${ReceiverService.webAddress ?: "…"}", "windows"))
     }
 
-    private fun facts(network: NetworkInfo?): List<View> {
-        fun fact(icon: Int, name: String, value: String, detail: String?) = ui.card(
-            ui.row(ui.icon(icon, 16, ui.muted), ui.text(name, 14f, ui.muted, 500), gap = 8), ui.text(value, 17f, weight = 500, lines = 1),
-            ui.text(detail.orEmpty(), 13f, ui.muted, lines = 2), gap = 3).apply { setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14)) }
-        val last = app.history.entries().firstOrNull()
-        return listOf(
-            fact(R.drawable.ic_wifi, "Network", network?.let { listOf(it.kind, it.detail.substringBefore(", ")).filter(String::isNotEmpty).joinToString(" · ") } ?: "Not connected",
-                network?.let { n -> listOfNotNull(n.detail.substringAfter(", ", "").ifEmpty { null }, advice(n)).joinToString(". ").ifEmpty { n.address.hostAddress } }),
-            fact(R.drawable.ic_tv, "Picture", picture?.first ?: "Checking…", picture?.second),
-            fact(R.drawable.ic_phone, "Last connected", last?.name ?: "Nobody yet", last?.let { "${it.what}, ${Features.ago(it.at)}" } ?: "Devices that share here are listed under Features"))
+    /** Who shared here last. */
+    private fun recent(): View {
+        val last = app.history.entries().take(3)
+        return ui.panel(R.drawable.ic_swap, "Recent", if (last.isEmpty()) listOf(ui.text("Nothing yet. Devices that share here show up in this list.", 14f, ui.muted).apply { setPadding(0, ui.dp(6), 0, ui.dp(10)) })
+            else last.map { ui.event(glyph(it.name, it.what), it.name, it.what, Features.ago(it.at)) }) { host.open(MainActivity.Section.FEATURES) }
     }
 
+    private fun glyph(name: String, what: String) = when {
+        "mirror" !in what.lowercase() -> R.drawable.ic_movie
+        listOf("mac", "windows", "laptop", "browser", "chrome", "linux").any { it in "$name $what".lowercase() } -> R.drawable.ic_laptop
+        else -> R.drawable.ic_phone
+    }
+
+    /** How well this device is set up for it. */
+    private fun device(network: NetworkInfo?) = ui.panel(if (App.isTv) R.drawable.ic_tv else R.drawable.ic_phone, if (App.isTv) "This TV" else "This device", listOfNotNull(
+        ui.fact("Network", network?.let { listOf(it.kind, it.detail.replace(", ", " · ")).filter(String::isNotEmpty).joinToString(" · ") } ?: "Not connected"),
+        network?.let { n -> advice(n)?.let { ui.fact("Signal", it) } },
+        ui.fact("Picture", picture?.first ?: "Checking…"),
+        ui.fact("New devices", when (prefs.accessMode) { AccessMode.ASK -> "Ask first"; AccessMode.PIN -> "Need a PIN"; AccessMode.OPEN -> "Always allowed" }))) { host.open(MainActivity.Section.SETTINGS) }
+
     private fun advice(n: NetworkInfo) = when {
-        n.detail.startsWith("2.4") -> "Use 5 GHz Wi-Fi for smoother video"
-        n.megabits in 1..59 -> "Weak signal. Move closer to the router"
-        n.megabits > 0 -> "Fast enough for smooth video"
+        n.detail.startsWith("2.4") -> "5 GHz would be smoother"
+        n.megabits in 1..59 -> "Weak, move it closer"
+        n.megabits > 0 -> "Fast enough for video"
         else -> null
     }
 

@@ -42,7 +42,8 @@ class InterfaceTest {
         for (p in Interface.Page.entries) for ((w, h) in listOf(1590 to 915, 3840 to 2160, 640 to 380, 1000 to 1400)) {
             ui.page = p
             val i = paint("${p.name.lowercase()}-$w", w, h)
-            assertTrue("$p at $w", (0 until w step 7).map { i.getRGB(it, h / 4) }.distinct().size > 5)
+            val colors = HashSet<Int>(); for (y in 0 until h step 5) for (x in w / 4 until w step 5) colors += i.getRGB(x, y)
+            assertTrue("$p at $w: ${colors.size}", colors.size > 40)
         }
         ui.page = Interface.Page.HOME
         val i = paint("home")

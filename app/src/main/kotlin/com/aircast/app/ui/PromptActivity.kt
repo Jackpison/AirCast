@@ -79,7 +79,7 @@ abstract class PromptActivity : Activity(), Prompts.Host {
             ui.text("Enter this PIN on your device", 18f, ui.muted),
             ui.display(pin!!.toList().joinToString(" "), 68f).apply { contentDescription = "PIN $pin" }, gap = 8,
         )
-        panel.background = ui.surface(26)
+        panel.background = ui.surface(18)
         panel.elevation = ui.dp(24).toFloat()
         panel.setPadding(ui.dp(34), ui.dp(30), ui.dp(34), ui.dp(32))
         val shade = FrameLayout(this).apply {

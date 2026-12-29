@@ -5,13 +5,12 @@ from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "desktop/icons"
-mark = (ROOT / "docs/mark.svg").read_text().replace("><path", '><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0C2"/>'
-    '<stop offset=".5" stop-color="#E2B64C"/><stop offset="1" stop-color="#A87A1C"/></linearGradient></defs><path', 1).replace('fill="#E2B64C"', 'fill="url(#g)"')
+mark = (ROOT / "docs/mark.svg").read_text()
 
 
 def render(size, margin):
     page = (f'<style>svg{{width:100%;display:block}}</style><body style="margin:0;background:transparent"><div style="box-sizing:border-box;margin:{size * margin}px;width:{size * (1 - 2 * margin)}px;'
-            f'height:{size * (1 - 2 * margin)}px;border-radius:{size * .2}px;background:radial-gradient(120% 140% at 85% 0%,#4a3a17,#1f1b12 45%,#171717);padding:{size * .145}px {size * .135}px">{mark}</div></body>')
+            f'height:{size * (1 - 2 * margin)}px;border-radius:{size * .2}px;background:radial-gradient(70% 70% at 50% 50%,#453509,#1a160c 65%,#0c0c0c);padding:{size * .145}px {size * .135}px">{mark}</div></body>')
     with tempfile.TemporaryDirectory() as d:
         script = (f"const {{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage({{viewport:{{width:{size},height:{size}}}}});"
                   f"await p.setContent({page!r});await p.screenshot({{path:'{d}/i.png',omitBackground:true}});await b.close()}})()")

@@ -93,13 +93,13 @@ class MainActivity : PromptActivity(), Hub.Listener {
 
     private fun build() {
         root.removeAllViews()
-        root.background = ui.room()
+        root.setBackgroundColor(ui.ground)
         tabs.clear()
         content = FrameLayout(this)
         val compact = ui.compact
         val bar = LinearLayout(this).apply {
             orientation = if (compact) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            background = if (compact) android.graphics.drawable.ColorDrawable(ui.raised) else ui.box(0x14FFFFFF, 0)
+            setBackgroundColor(getColor(R.color.menu))
             gravity = Gravity.CENTER
             clipChildren = false; clipToPadding = false
             if (!compact) setPadding(ui.dp(16), ui.dp(30), ui.dp(16), ui.dp(24))
@@ -115,7 +115,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
         }
         val frame = LinearLayout(this).apply { orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL }
         if (compact) { frame.addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)); frame.addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
-        else { frame.addView(bar, LinearLayout.LayoutParams(ui.dp(MENU), MATCH_PARENT)); frame.addView(content, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)) }
+        else { frame.addView(bar, LinearLayout.LayoutParams(ui.dp(MENU), MATCH_PARENT)); frame.addView(View(this).apply { setBackgroundColor(getColor(R.color.edge)) }, LinearLayout.LayoutParams(1, MATCH_PARENT)); frame.addView(content, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)) }
         root.addView(frame, Ui.fill())
         show(section)
         tabs[section]?.post { if (root.findFocus() == null) tabs[section]?.requestFocus() }
@@ -163,8 +163,8 @@ class MainActivity : PromptActivity(), Hub.Listener {
 
     private fun paintTabs() = tabs.forEach { (s, v) ->
         val on = s == section
-        v.background = ui.states(ui.box(if (on && !ui.compact) 0x2EE2B64C else android.graphics.Color.TRANSPARENT, 14), ui.lit())
-        val colors = ui.swap(if (on) ui.accent else ui.muted, ui.onAccent)
+        v.background = ui.states(ui.box(if (on && !ui.compact) ui.chosen else android.graphics.Color.TRANSPARENT, 10), ui.solid())
+        val colors = ui.swap(if (on) ui.accent else if (ui.compact) ui.muted else ui.cream, ui.onAccent)
         v as LinearLayout
         (v.getChildAt(0) as ImageView).imageTintList = colors
         (v.getChildAt(1) as TextView).setTextColor(colors)
