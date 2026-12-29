@@ -345,9 +345,20 @@ static int mdns_query_type_matches(uint16_t query_type, uint16_t record_type)
     return query_type == record_type || query_type == DNS_TYPE_ANY;
 }
 
+/* AirCast: the app knows the home network best; guessing can end up on a VPN or a virtual network. */
+static uint32_t preferred_ipv4;
+
+void mdnsd_prefer_ipv4(uint32_t addr)
+{
+    preferred_ipv4 = addr;
+}
+
 static uint32_t mdns_get_default_ipv4(void)
 {
     uint32_t addr = 0;
+    if (preferred_ipv4) {
+        return preferred_ipv4;
+    }
 #ifdef _WIN32
     ULONG buflen = 15000;
     PIP_ADAPTER_ADDRESSES pAddresses = NULL;

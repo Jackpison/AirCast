@@ -1,6 +1,9 @@
-// JNI layer for com.aircast.app.airplay.AirPlayNative.
+// JNI layer for com.aircast.core.AirPlayNative.
+#include <cstdio>
 #include <cstdlib>
+#ifdef __ANDROID__
 #include <android/log.h>
+#endif
 #include <jni.h>
 #include <pthread.h>
 
@@ -16,15 +19,24 @@ static pthread_key_t g_detach_key;
 
 static struct {
     jmethodID video, videoSize, videoPaused, audioFormat, audio, audioFlush, volume, metadata, coverArt, progress,
-        clientRequest, clientPaired, clientKnown, showPin, mirrorStopped, allDisconnected, connectionLost, playUrl,
+        clientRequest, clientPaired, clientKnown, showPin, mirrorStopped, allDisconnected, playUrl,
         seek, rate, stopUrl, playbackInfo;
 } M;
+
+// Android and other Javas disagree on the type of the first argument. As daemons, these threads cannot hold up the exit.
+static jint attach(JNIEnv **e) {
+#ifdef __ANDROID__
+    return g_vm->AttachCurrentThread(e, nullptr);
+#else
+    return g_vm->AttachCurrentThreadAsDaemon(reinterpret_cast<void **>(e), nullptr);
+#endif
+}
 
 // The library's threads are plain pthreads: attach on first use, detach when the thread ends.
 static JNIEnv *env() {
     JNIEnv *e = nullptr;
     if (g_vm->GetEnv(reinterpret_cast<void **>(&e), JNI_VERSION_1_6) == JNI_EDETACHED) {
-        if (g_vm->AttachCurrentThread(&e, nullptr) != JNI_OK) abort();
+        if (attach(&e) != JNI_OK) abort();
         pthread_setspecific(g_detach_key, e);
     }
     return e;
@@ -93,7 +105,6 @@ static bool clientKnown(const char *pk) {
 static void showPin(const char *pin) { Frame f; CALL(showPin, text(f.e, pin)); }
 static void mirrorStopped() { Frame f; CALL(mirrorStopped); }
 static void allDisconnected() { Frame f; CALL(allDisconnected); }
-static void connectionLost() { Frame f; CALL(connectionLost); }
 static void playUrl(const char *url, float start) { Frame f; CALL(playUrl, text(f.e, url), (jfloat) start); }
 static void seek(float s) { Frame f; CALL(seek, (jfloat) s); }
 static void rate(float r) { Frame f; CALL(rate, (jfloat) r); }
@@ -112,9 +123,12 @@ static void playbackInfo(ac_playback_t *o) {
     o->ready = v[5] != 0; o->buffer_empty = v[6] != 0; o->buffer_full = v[7] != 0; o->ended = v[8] != 0;
 }
 static void logLine(int level, const char *msg) {
-    int p = level <= 3 ? ANDROID_LOG_ERROR : level == 4 ? ANDROID_LOG_WARN : level <= 6 ? ANDROID_LOG_INFO
-                                                                                        : ANDROID_LOG_DEBUG;
+#ifdef __ANDROID__
+    int p = level <= 3 ? ANDROID_LOG_ERROR : level == 4 ? ANDROID_LOG_WARN : level <= 6 ? ANDROID_LOG_INFO : ANDROID_LOG_DEBUG;
     __android_log_write(p, TAG, msg);
+#else
+    if (level <= 4) fprintf(stderr, TAG ": %s\n", msg);
+#endif
 }
 
 extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *) {
@@ -123,10 +137,10 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *) {
     return JNI_VERSION_1_6;
 }
 
-#define NATIVE(ret, name) extern "C" JNIEXPORT ret JNICALL Java_com_aircast_app_airplay_AirPlayNative_##name
+#define NATIVE(ret, name) extern "C" JNIEXPORT ret JNICALL Java_com_aircast_core_AirPlayNative_##name
 
 NATIVE(jint, start)(JNIEnv *e, jobject, jobject listener, jbyteArray name, jbyteArray hw, jstring keyFile, jint w,
-                    jint h, jint fps, jboolean h265, jboolean cast, jboolean pin, jint port, jstring languages) {
+                    jint h, jint fps, jboolean h265, jboolean cast, jboolean pin, jint port, jstring languages, jbyteArray address) {
     ac_stop();
     if (g_listener) e->DeleteGlobalRef(g_listener);
     g_listener = e->NewGlobalRef(listener);
@@ -148,7 +162,6 @@ NATIVE(jint, start)(JNIEnv *e, jobject, jobject listener, jbyteArray name, jbyte
     BIND(showPin, "([B)V");
     BIND(mirrorStopped, "()V");
     BIND(allDisconnected, "()V");
-    BIND(connectionLost, "()V");
     BIND(playUrl, "([BF)V");
     BIND(seek, "(F)V");
     BIND(rate, "(F)V");
@@ -171,6 +184,7 @@ NATIVE(jint, start)(JNIEnv *e, jobject, jobject listener, jbyteArray name, jbyte
     cfg.width = w; cfg.height = h; cfg.fps = fps;
     cfg.h265 = h265; cfg.video_cast = cast; cfg.require_pin = pin;
     cfg.port = (unsigned short) port;
+    if (e->GetArrayLength(address) == 4) e->GetByteArrayRegion(address, 0, 4, reinterpret_cast<jbyte *>(&cfg.ipv4));
 
     ac_callbacks_t cb = {};
     cb.video = video; cb.video_size = videoSize; cb.video_paused = videoPaused;
@@ -178,7 +192,7 @@ NATIVE(jint, start)(JNIEnv *e, jobject, jobject listener, jbyteArray name, jbyte
     cb.metadata = metadata; cb.cover_art = coverArt; cb.progress = progress;
     cb.client_request = clientRequest; cb.client_paired = clientPaired; cb.client_known = clientKnown;
     cb.show_pin = showPin; cb.mirror_stopped = mirrorStopped; cb.all_disconnected = allDisconnected;
-    cb.connection_lost = connectionLost; cb.play_url = playUrl; cb.seek = seek; cb.rate = rate;
+    cb.play_url = playUrl; cb.seek = seek; cb.rate = rate;
     cb.stop_url = stopUrl; cb.playback_info = playbackInfo; cb.log = logLine;
     int port_or_error = ac_start(&cfg, &cb);
     e->ReleaseStringUTFChars(keyFile, key);

@@ -1,5 +1,5 @@
 /* AirCast - plain C wrapper around the UxPlay AirPlay library.
- * Has no Android dependency, so native-test/ can run it on a desktop. */
+ * Has no Android dependency: the desktop app and native/test use it too. */
 #ifndef AIRCAST_AIRPLAY_SERVER_H
 #define AIRCAST_AIRPLAY_SERVER_H
 
@@ -20,6 +20,7 @@ typedef struct {
     bool video_cast;            /* offer AirPlay video (URL/HLS) as well as mirroring */
     bool require_pin;           /* on-screen PIN for new devices */
     unsigned short port;        /* 0 = any */
+    uint32_t ipv4;              /* address on the home network, network byte order; 0 = guess */
 } ac_config_t;
 
 typedef struct {
@@ -46,7 +47,6 @@ typedef struct {
     void (*show_pin)(const char *pin);
     void (*mirror_stopped)(void);
     void (*all_disconnected)(void);
-    void (*connection_lost)(void);
     void (*play_url)(const char *url, float start_s);
     void (*seek)(float position_s);
     void (*rate)(float rate);

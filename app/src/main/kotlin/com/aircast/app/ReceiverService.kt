@@ -32,6 +32,7 @@ import com.aircast.core.MediaControl
 import com.aircast.core.MediaItemInfo
 import com.aircast.core.Ssdp
 import com.aircast.core.SsdpResponder
+import com.aircast.core.WebPages
 import java.net.InetAddress
 
 /** Keeps every receiver running and follows the network as it comes, goes and changes. */
@@ -117,7 +118,7 @@ class ReceiverService : Service() {
         fun part(name: String, start: () -> Unit) = try { start() } catch (e: Exception) { Log.e(TAG, "$name failed to start", e); failed += name }
 
         val receiver = CastReceiver(app.access, ::openCast)
-        val web = WebPages(app)
+        val web = WebPages({ prefs.name }, SharedFiles)
         val identity = prefs.identity()
         if (prefs.webCast) part("Browser sharing") {
             https = HttpServer(8443, identity.serverContext(), "AirCast-https",
@@ -147,18 +148,28 @@ class ReceiverService : Service() {
             }
             ssdp = SsdpResponder(local, prefs.uuid, targets)
         }
-        if (prefs.airPlay) part("AirPlay") {
-            val a = AirPlayReceiver(app)
-            if (!a.start()) throw IllegalStateException("AirPlay did not start")
-            airPlay = a
-        }
+        if (prefs.airPlay) part("AirPlay") { startAirPlay() }
         problems = failed
         webAddress = http?.let { "${local.hostAddress}:${it.port}" }
         secureAddress = https?.let { "https://${local.hostAddress}:${it.port}" }
         publish()
     }
 
+    private fun startAirPlay() {
+        val a = AirPlayReceiver(app, address ?: return)
+        if (a.start()) { airPlay = a; return }
+        // Just after the TV starts, the network may not carry announcements yet.
+        work.postDelayed(retryAirPlay, 4000)
+        throw IllegalStateException("AirPlay did not start")
+    }
+
+    private val retryAirPlay = Runnable {
+        if (stopping || airPlay != null) return@Runnable
+        runCatching { startAirPlay() }.onSuccess { problems = problems - "AirPlay"; publish() }
+    }
+
     private fun stopAll() {
+        work.removeCallbacks(retryAirPlay)
         app.access.cancel() // or a waiting question would hold up the shutdown
         airPlay?.stop(); airPlay = null
         ssdp?.close(); ssdp = null

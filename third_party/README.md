@@ -8,6 +8,8 @@
 
 ## Changes to UxPlay
 
+The desktop app also uses [LWJGL](https://www.lwjgl.org/) (BSD-3-Clause), and [FFmpeg](https://ffmpeg.org/) (LGPL-2.1+) through [JavaCPP Presets](https://github.com/bytedeco/javacpp-presets) (Apache-2.0). Gradle downloads them.
+
 AirCast's changes are marked `AirCast` in the source where they are not obvious.
 
 **Security**
@@ -22,5 +24,8 @@ AirCast's changes are marked `AirCast` in the source where they are not obvious.
 - `mdnsd/dnssd_mdnsd.c`: the mDNS host name comes from the device id, not `gethostname()`.
 - `httpd.c`: larger receive buffer, and request bodies grow by doubling.
 - `airplay_video.c`: English is used when no language is set. This was a crash.
+- `raop.c`, `raop_handlers.h`: a device's streams end before the app is told that it has gone. A last picture could open a new screen that nobody owned.
+- `httpd.c`: connections that are removed on request go within a tenth of a second, and the port stays open for a new one.
+- `mdnsd/mdnsd.c`: announces on the address the app names, instead of guessing the network.
 
-`native-test/attack_test.py` and `native-test/fuzz.py` check these.
+`native/test/fake_sender.py`, `attack_test.py` and `fuzz.py` check these.

@@ -9,6 +9,7 @@
 
 #include "dnssd.h"
 #include "logger.h"
+#include "mdnsd/mdnsd.h"
 #include "raop.h"
 
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -52,11 +53,16 @@ static void on_conn_init(void *cls) { (void) cls; atomic_fetch_add(&g_connection
 
 static void on_conn_destroy(void *cls) {
     (void) cls;
-    if (atomic_fetch_sub(&g_connections, 1) == 1) g_cb.all_disconnected();
+    if (atomic_fetch_sub(&g_connections, 1) != 1) return;
+    raop_destroy_airplay_video(g_raop, -1);
+    g_cb.all_disconnected();
 }
 
 static void on_conn_feedback(void *cls) { (void) cls; }
-static void on_conn_reset(void *cls, int reason) { (void) cls; (void) reason; g_cb.connection_lost(); }
+
+/* The picture's connection broke. Only what is connected right now goes: the device may already be coming back. */
+static void on_conn_reset(void *cls, int reason) { (void) cls; (void) reason; raop_remove_known_connections(g_raop); }
+
 static void on_audio_flush(void *cls) { (void) cls; g_cb.audio_flush(); }
 static void on_video_flush(void *cls) { (void) cls; }
 
@@ -269,11 +275,18 @@ int ac_start(const ac_config_t *c, const ac_callbacks_t *callbacks) {
     raop_set_dnssd(g_raop, g_dnssd);
 
     g_port = c->port;
-    if (raop_start_httpd(g_raop, &g_port) < 0) { result = -4; goto fail; }
+    if (raop_start_httpd(g_raop, &g_port) < 0) {
+        /* Taken, as on a Mac with its own AirPlay receiver. The announcement carries the port, so any other will do. */
+        g_port = 0;
+        if (raop_start_httpd(g_raop, &g_port) < 0) { result = -4; goto fail; }
+    }
     raop_set_port(g_raop, g_port);
 
+    mdnsd_prefer_ipv4(c->ipv4);
     if ((err = dnssd_register_raop(g_dnssd, g_port)) || (err = dnssd_register_airplay(g_dnssd, g_port))) {
-        g_cb.log(LOGGER_ERR, "mDNS announcement failed");
+        char why[80];
+        snprintf(why, sizeof(why), "mDNS announcement failed: %s", strerror(abs(err)));
+        g_cb.log(LOGGER_ERR, why);
         result = -5;
         goto fail;
     }
@@ -295,10 +308,7 @@ void ac_stop(void) {
 
 void ac_disconnect_clients(void) {
     pthread_mutex_lock(&g_lock);
-    if (g_raop) {
-        raop_stop_httpd(g_raop);
-        raop_destroy_airplay_video(g_raop, -1);
-        if (raop_start_httpd(g_raop, &g_port) < 0) g_cb.log(LOGGER_ERR, "Could not reopen the AirPlay port");
-    }
+    /* The port stays open, so a device can come straight back. */
+    if (g_raop) raop_remove_known_connections(g_raop);
     pthread_mutex_unlock(&g_lock);
 }

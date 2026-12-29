@@ -41,7 +41,6 @@ static bool known(const char *pk) { (void) pk; return false; }
 static void pin(const char *p) { SAY("pin %s", p); }
 static void mirror_stopped(void) { SAY("mirror_stopped"); }
 static void all_disconnected(void) { SAY("all_disconnected"); }
-static void lost(void) { SAY("lost"); }
 static void play(const char *u, float s) { SAY("play %s %.1f", u, s); }
 static void seek(float s) { SAY("seek %.1f", s); }
 static void rate(float r) { SAY("rate %.1f", r); }
@@ -61,7 +60,7 @@ int main(int argc, char **argv) {
         .width = 1920, .height = 1080, .fps = 60, .video_cast = true,
         .require_pin = argc > 2 && !strcmp(argv[2], "pin") };
     ac_callbacks_t cb = { video, video_size, paused, audio_format, audio, nothing, volume, blob, blob, progress,
-        request, paired, known, pin, mirror_stopped, all_disconnected, lost, play, seek, rate, stop_url, info, logger };
+        request, paired, known, pin, mirror_stopped, all_disconnected, play, seek, rate, stop_url, info, logger };
     signal(SIGTERM, on_signal); signal(SIGINT, on_signal); signal(SIGUSR1, on_signal);
     int port = ac_start(&c, &cb);
     SAY("port %d", port);

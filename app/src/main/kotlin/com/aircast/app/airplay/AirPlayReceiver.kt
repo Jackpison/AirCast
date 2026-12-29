@@ -10,6 +10,8 @@ import com.aircast.app.media.MirrorSession
 import com.aircast.app.media.PictureLimits
 import com.aircast.core.AccessControl
 import com.aircast.core.AccessMode
+import com.aircast.core.AirPlayNative
+import com.aircast.core.Approval
 import com.aircast.core.Cast
 import com.aircast.core.MediaControl
 import com.aircast.core.MediaItemInfo
@@ -20,7 +22,7 @@ import com.aircast.core.isWebLink
 import java.io.File
 
 /** Receives screen mirroring, music and video from Apple devices. */
-class AirPlayReceiver(private val app: App) : AirPlayNative.Listener {
+class AirPlayReceiver(private val app: App, private val address: java.net.InetAddress) : AirPlayNative.Listener {
     private val prefs = app.prefs
     private val media get() = Hub.media
     @Volatile private var client = "Apple device"
@@ -32,15 +34,17 @@ class AirPlayReceiver(private val app: App) : AirPlayNative.Listener {
     @Volatile private var playingUrl = false
     @Volatile private var refusedMirror = false
     @Volatile private var pinShown = false
+    private val approval = Approval(app.access) { allowed -> if (!allowed) { refusedMirror = true; drop() } }
     private var coding = AudioOutput.Coding.AAC_ELD
     private val musicClock = SyncClock(0)
 
     fun start(): Boolean {
         val height = PictureLimits.airPlayHeight(app)
+        AirPlayNative.load()
         val port = AirPlayNative.start(this, prefs.announcedName("AirPlay").toByteArray(), prefs.airPlayId,
             File(app.filesDir, "airplay.pem").path, height * 16 / 9, height, 60,
             h265 = prefs.hevc && height > 1080, videoCast = true, requirePin = prefs.accessMode == AccessMode.PIN, port = 7000,
-            languages = android.os.LocaleList.getDefault().toLanguageTags().replace(',', ':'))
+            languages = android.os.LocaleList.getDefault().toLanguageTags().replace(',', ':'), address = address.address)
         Log.i(TAG, "AirPlay started: $port")
         return port > 0
     }
@@ -61,12 +65,14 @@ class AirPlayReceiver(private val app: App) : AirPlayNative.Listener {
     // --- Screen ---
 
     override fun videoSize(width: Int, height: Int, h265: Boolean) {
+        if (approval.hold(0) { videoSize(width, height, h265) }) return
         val f = Cast.VideoFormat(if (h265) "h265" else "h264", width.coerceAtLeast(16), height.coerceAtLeast(16))
         size = f
         session?.videoFormat(f)
     }
 
     override fun video(data: ByteArray, ptsUs: Long, h265: Boolean) {
+        if (approval.hold(data.size) { video(data, ptsUs, h265) }) return
         if (refusedMirror) return
         val s = session ?: Hub.open(client, "AirPlay", askKeyFrame = {}, disconnect = ::drop).also {
             session = it
@@ -80,16 +86,16 @@ class AirPlayReceiver(private val app: App) : AirPlayNative.Listener {
 
     override fun videoPaused(paused: Boolean) = Unit // the last picture simply stays
 
-    override fun mirrorStopped() { session?.finished(); session = null; refusedMirror = false }
+    override fun mirrorStopped() { approval.drop(); session?.finished(); session = null; refusedMirror = false }
 
     override fun allDisconnected() {
+        approval.cancel()
         endAll()
         if (playingUrl) stopUrl()
         refusedMirror = false
         hidePin()
     }
 
-    override fun connectionLost() = drop()
 
     // --- Sound ---
 
@@ -100,6 +106,7 @@ class AirPlayReceiver(private val app: App) : AirPlayNative.Listener {
     }
 
     override fun audio(data: ByteArray, ptsUs: Long, ct: Int) {
+        if (refusedMirror || approval.isWaiting) return
         val s = session
         if (s != null) {
             if (!s.hasAudio) { s.audioFormat(coding, 44_100, 2); s.setGain(gain) }
@@ -151,12 +158,13 @@ class AirPlayReceiver(private val app: App) : AirPlayNative.Listener {
         val allowed = when {
             access.mode == AccessMode.PIN -> true // the library has checked it
             access.mode == AccessMode.OPEN || access.isKnown(key) -> true
-            session != null || music != null || playingUrl -> {
+            session != null || music != null || playingUrl || (approval.isWaiting && !approval.isAbout(key)) -> {
                 // Waiting here would freeze the device that is already sharing. A yes counts for the next try.
                 App.background { access.ask(key, who, "AirPlay", 30_000) }
                 false
             }
-            else -> access.ask(key, who, "AirPlay", 20_000)
+            name.isEmpty() -> access.ask(key, who, "AirPlay", 20_000) // only a link: nothing shows yet
+            else -> approval.begin(key, who)
         }
         if (allowed) { client = who; refusedMirror = false; hidePin() }
         return allowed
@@ -174,7 +182,7 @@ class AirPlayReceiver(private val app: App) : AirPlayNative.Listener {
 
     override fun playUrl(url: ByteArray, start: Float) {
         val link = String(url)
-        if (!isWebLink(link)) return
+        if (!isWebLink(link) || !approval.await { !refusedMirror }) return
         playingUrl = true
         media.play(MediaItemInfo(link, title = "From $client"), (start * 1000).toLong(), from = client,
             owner = MediaPlayer.Owner(onClosedOnTv = { playingUrl = false; drop() }))

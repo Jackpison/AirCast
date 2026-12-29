@@ -159,7 +159,11 @@ conn_admit(raop_conn_t *conn) {
     for (int n = 1; (other = (raop_conn_t *) httpd_get_connection_by_type(raop->httpd, CONNECTION_TYPE_RAOP, n)); n++) {
         if (other == conn || !other->admitted) continue;
         replaces = true;
-        if (other->raop_rtp_mirror) raop_rtp_mirror_stop(other->raop_rtp_mirror);
+        /* Gone at once, so that ending this connection later does not end the new client's picture. */
+        if (other->raop_rtp_mirror) {
+            raop_rtp_mirror_destroy(other->raop_rtp_mirror);
+            other->raop_rtp_mirror = NULL;
+        }
         if (other->raop_rtp) raop_rtp_stop(other->raop_rtp);
         if (other->raop_ntp) raop_ntp_stop(other->raop_ntp);
     }
@@ -648,10 +652,6 @@ conn_destroy(void *ptr) {
         raop->admittedlen = 0;
     }
 
-    if (raop->callbacks.conn_destroy) {
-        raop->callbacks.conn_destroy(raop->callbacks.cls);
-    }
-
     if (conn->raop_rtp) {
         /* This is done in case TEARDOWN was not called */
         raop_rtp_destroy(conn->raop_rtp);
@@ -659,9 +659,17 @@ conn_destroy(void *ptr) {
     if (conn->raop_rtp_mirror) {
         /* This is done in case TEARDOWN was not called */
         raop_rtp_mirror_destroy(conn->raop_rtp_mirror);
+        if (raop->callbacks.video_reset) {
+            raop->callbacks.video_reset(raop->callbacks.cls, RESET_TYPE_RTP_SHUTDOWN);
+        }
     }
     if (conn->raop_ntp) {
         raop_ntp_destroy(conn->raop_ntp);
+    }
+
+    /* AirCast: told only now, or a last picture could still arrive after the news that everybody has gone */
+    if (raop->callbacks.conn_destroy) {
+        raop->callbacks.conn_destroy(raop->callbacks.cls);
     }
 
     if (raop->callbacks.video_flush) {

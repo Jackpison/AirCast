@@ -396,9 +396,9 @@ httpd_thread(void *arg)
         }
         MUTEX_UNLOCK(httpd->run_mutex);
 
-        /* Set timeout value to 5ms */
-        tv.tv_sec = 1;
-        tv.tv_usec = 5000;
+        /* AirCast: short, because connections are also removed on request from other threads */
+        tv.tv_sec = 0;
+        tv.tv_usec = 100000;
 
         /* Get the correct nfds value and set rfds */
         FD_ZERO(&rfds);

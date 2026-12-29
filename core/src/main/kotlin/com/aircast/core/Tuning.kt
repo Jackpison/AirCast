@@ -28,6 +28,13 @@ class SyncClock(latencyUs: Long) {
         return ptsUs + offset + latencyUs
     }
 
+    /**
+     * The same for a sample that must not move the clock. iPhones send sound a quarter of a second before
+     * it is due, so learning from it would put the sound ahead of the picture. Null without a usable clock.
+     */
+    @Synchronized fun follow(ptsUs: Long, nowUs: Long): Long? =
+        if (offset == Long.MAX_VALUE || abs(nowUs - ptsUs - offset) > RESET_US) null else ptsUs + offset + latencyUs
+
     @Synchronized fun reset() { offset = Long.MAX_VALUE }
 
     private companion object {
@@ -36,18 +43,24 @@ class SyncClock(latencyUs: Long) {
     }
 }
 
-/** What to do with the next block of sound, given how far playback is from where it should be. */
-object AudioSync {
+/** Decides what to do with each block of sound, to keep it with the picture without ever silencing it. */
+class AudioSync {
+    private var catchingUp = false
+
     sealed interface Action
     data object Play : Action
     data object Drop : Action
     data class Pad(val us: Long) : Action
 
-    /** [playAtUs] is when the block would be heard if queued now; [targetUs] is when it should be. */
-    fun decide(playAtUs: Long, targetUs: Long): Action {
+    /**
+     * [playAtUs] is when the block would be heard if queued now, and [targetUs] when it should be.
+     * Dropping only helps while much is queued ([queuedUs]): a TV that is slow by itself plays late, not never.
+     */
+    fun decide(playAtUs: Long, targetUs: Long, queuedUs: Long): Action {
         val late = playAtUs - targetUs
+        catchingUp = if (catchingUp) late > 20_000 && queuedUs > 60_000 else late > 120_000 && queuedUs > 160_000
         return when {
-            late > 120_000 -> Drop
+            catchingUp -> Drop
             late < -60_000 -> Pad(min(-late, 500_000))
             else -> Play
         }

@@ -7,26 +7,35 @@ import org.json.JSONObject
 data class Release(val version: String, val apkUrl: String, val size: Long, val sha256: String?, val notes: String) {
     /** What changed, without Markdown symbols or the install steps, which are of no use in the app. */
     val changes: String
-        get() = notes.lineSequence().takeWhile { !it.startsWith("## Install") }.filterNot { it.startsWith("## What's new") }
+        get() = notes.lineSequence().takeWhile { it != "---" && !it.startsWith("## Install") }.filterNot { it.startsWith("## What's new") }
             .joinToString("\n") { it.replace(HEADING, "").replace(BULLET, "• ").replace(LINK, "$1").replace("**", "").replace("`", "") }
             .replace(BLANK_LINES, "\n\n").trim()
 
     companion object {
-        const val APK = "AirCast.apk"
         private val HEADING = Regex("^#+ +")
         private val BULLET = Regex("^ *[-*] +")
         private val LINK = Regex("""\[([^\]]*)]\([^)]*\)""")
         private val BLANK_LINES = Regex("\n{3,}")
 
-        /** Reads GitHub's "latest release" answer. Null when it has no APK that we would trust to download. */
-        fun parse(json: String): Release? = try {
+        /**
+         * Reads GitHub's "latest release" answer. Null when it has no APK that we would trust to download.
+         * [kinds] are the files that suit this device, the best first, such as "TV-arm" for AirCast-0.2.0-TV-arm.apk.
+         */
+        fun parse(json: String, kinds: List<String>): Release? = try {
             val o = JSONObject(json)
+            val version = o.getString("tag_name").removePrefix("v")
             val assets = o.getJSONArray("assets")
-            val apk = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.optString("name") == APK }
+            val files = (0 until assets.length()).map { assets.getJSONObject(it) }.associateBy { it.optString("name") }
+            val apk = kinds.firstNotNullOfOrNull { files["AirCast-$version-$it.apk"] }
             val url = apk?.optString("browser_download_url").orEmpty()
             if (apk == null || o.optBoolean("draft") || !url.startsWith("https://github.com/")) null
-            else Release(o.getString("tag_name").removePrefix("v"), url, apk.optLong("size"),
+            else Release(version, url, apk.optLong("size"),
                 apk.optString("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")?.lowercase(), o.optString("body").trim())
+        } catch (e: JSONException) { null }
+
+        /** Only the version, for computers, where the owner chooses the download. */
+        fun version(json: String): String? = try {
+            JSONObject(json).takeUnless { it.optBoolean("draft") }?.getString("tag_name")?.removePrefix("v")?.takeIf { numbers(it) != null }
         } catch (e: JSONException) { null }
 
         /** Compares versions such as 0.2.0 and 0.10.1 number by number. */

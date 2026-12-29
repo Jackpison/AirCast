@@ -246,7 +246,7 @@ $("share").addEventListener("click", async () => {
     stream = await navigator.mediaDevices.getDisplayMedia({
       video: { width: { max: mode.width }, height: { max: mode.width * 9 / 16 }, frameRate: { ideal: mode.fps } },
       audio: $("sound").checked ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: true } : false,
-      systemAudio: "include", selfBrowserSurface: "exclude",
+      systemAudio: "include", windowAudio: "system", selfBrowserSurface: "exclude",
     });
   } catch (e) {
     if (e.name !== "NotAllowedError") fail(`The screen could not be captured. ${e.message}`);

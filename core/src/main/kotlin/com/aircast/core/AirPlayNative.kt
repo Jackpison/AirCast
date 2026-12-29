@@ -1,7 +1,15 @@
-package com.aircast.app.airplay
+package com.aircast.core
 
+/** The AirPlay library in native/. Android and computers use the same one. */
 object AirPlayNative {
-    init { System.loadLibrary("aircast") }
+    private var loaded = false
+
+    /** Has to come before anything else. [path] is for computers, where the library is not part of an installed app. */
+    @Synchronized fun load(path: String? = null) {
+        if (loaded) return
+        if (path == null) System.loadLibrary("aircast") else System.load(path)
+        loaded = true
+    }
 
     /** Called from the library's own threads. Text arrives as UTF-8 bytes. */
     interface Listener {
@@ -21,7 +29,6 @@ object AirPlayNative {
         fun showPin(pin: ByteArray)
         fun mirrorStopped()
         fun allDisconnected()
-        fun connectionLost()
         fun playUrl(url: ByteArray, start: Float)
         fun seek(position: Float)
         fun rate(rate: Float)
@@ -29,9 +36,9 @@ object AirPlayNative {
         fun playbackInfo(out: DoubleArray)
     }
 
-    /** Returns the port, or a negative error code. */
+    /** [address] is this device's IPv4 address on the home network. Returns the port, or a negative error code. */
     external fun start(listener: Listener, name: ByteArray, deviceId: ByteArray, keyFile: String, width: Int, height: Int,
-                       fps: Int, h265: Boolean, videoCast: Boolean, requirePin: Boolean, port: Int, languages: String): Int
+                       fps: Int, h265: Boolean, videoCast: Boolean, requirePin: Boolean, port: Int, languages: String, address: ByteArray): Int
     external fun stop()
     external fun disconnectClients()
 }

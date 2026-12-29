@@ -1372,14 +1372,14 @@ raop_handler_teardown(raop_conn_t *conn,
             }
         }
     } else if (teardown_110) {
+        /* AirCast: first the stream, then the news. The other way round, a last picture opened a new screen. */
+        if (conn->raop_rtp_mirror) {
+            raop_rtp_mirror_stop(conn->raop_rtp_mirror);
+        }
         if (raop->hls_pending) {
             raop->callbacks.video_reset(raop->callbacks.cls, RESET_TYPE_RTP_TO_HLS_TEARDOWN);
         } else {
             raop->callbacks.video_reset(raop->callbacks.cls, RESET_TYPE_RTP_SHUTDOWN);
-        }
-        if (conn->raop_rtp_mirror) {
-        /* Stop our video RTP session */
-            raop_rtp_mirror_stop(conn->raop_rtp_mirror);
         }
     } else {
         /* Destroy our sessions */

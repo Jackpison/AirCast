@@ -1,5 +1,8 @@
 package com.aircast.app
 
+import com.aircast.app.media.Recordings
+import com.aircast.app.media.Subtitles
+import com.aircast.core.WebPages
 import java.security.SecureRandom
 
 /** Unlocks file transfer in the browser while the matching screen is open on the TV. */
@@ -15,4 +18,11 @@ object ShareCode {
         if (++wrong >= 10) code = null
         return false
     }
+}
+
+/** What the browser can reach with that code. */
+object SharedFiles : WebPages.Files {
+    override fun check(code: String?) = ShareCode.check(code)
+    override fun recordings() = Recordings.list()
+    override fun saveSubtitle(name: String, data: ByteArray) = Subtitles.save(name, data)
 }

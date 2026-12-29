@@ -5,7 +5,9 @@ import android.media.AudioFormat
 import android.media.AudioTimestamp
 import android.media.AudioTrack
 import android.media.MediaCodec
+import android.media.MediaCodecList
 import android.media.MediaFormat
+import android.os.Build
 import android.os.Process
 import android.util.Log
 import com.aircast.core.AlacDecoder
@@ -30,21 +32,27 @@ class AudioOutput {
     @Volatile private var muted = false
     @Volatile private var flush = false
 
-    private var format: Format? = null
+    private var wanted: Format? = null
+    private var format: Format? = null // null while nothing is set up
+    private var retryAt = 0L
     private var track: AudioTrack? = null
     private var decoder: MediaCodec? = null
     private var alac: AlacDecoder? = null
+    private var sync = AudioSync()
     private var written = 0L // frames
+    private var lastPlayed = 0L
+    private var movedAt = 0L
     private val stamp = AudioTimestamp()
 
     private val thread = Thread(::run, "AirCast-audio").apply { start() }
 
-    fun setFormat(coding: Coding, rate: Int, channels: Int) { queue.offer(Block(null, 0, Format(coding, rate, channels))) }
-
-    fun submit(data: ByteArray, playAtUs: Long) {
-        // When full, the sound is hopelessly late anyway.
-        if (!queue.offer(Block(data, playAtUs, null))) queue.poll()
+    fun setFormat(coding: Coding, rate: Int, channels: Int) {
+        val block = Block(null, 0, Format(coding, rate, channels))
+        while (!queue.offer(block)) queue.poll()
     }
+
+    /** When the queue is full, the sound is hopelessly late anyway. */
+    fun submit(data: ByteArray, playAtUs: Long) { queue.offer(Block(data, playAtUs, null)) }
 
     fun flush() { queue.removeAll { it.format == null }; flush = true }
 
@@ -59,26 +67,33 @@ class AudioOutput {
         try {
             while (running) {
                 val block = queue.poll(500, TimeUnit.MILLISECONDS)
-                if (flush) { flush = false; runCatching { track?.pause(); track?.flush(); written = 0; track?.play(); decoder?.flush() } }
-                if (block == null) continue
-                if (block.format != null) configure(block.format) else decode(block.data!!, block.playAtUs)
+                try {
+                    // The decoder is left alone: flushed before its first output, it would forget its setup and stay silent.
+                    if (flush) { flush = false; track?.let { it.pause(); it.flush(); start(it) } }
+                    if (block == null) continue
+                    if (block.format != null) { wanted = block.format; retryAt = 0 }
+                    if (wanted != format && System.nanoTime() >= retryAt) configure(wanted!!)
+                    if (block.data != null) decode(block.data, block.playAtUs)
+                } catch (e: InterruptedException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Sound failed, trying again", e)
+                    close()
+                    retryAt = System.nanoTime() + RETRY_NS
+                }
             }
         } catch (_: InterruptedException) {
-        } catch (e: Exception) {
-            Log.e(TAG, "Audio stopped", e)
         } finally {
             close()
         }
     }
 
     private fun configure(f: Format) {
-        if (f == format) return
         close()
-        format = f
         when (f.coding) {
             Coding.PCM -> {}
             Coding.ALAC -> alac = AlacDecoder()
-            else -> decoder = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_AUDIO_AAC).apply {
+            else -> decoder = createAacDecoder().apply {
                 val media = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, f.rate, f.channels)
                 // AudioSpecificConfig for 44.1 kHz stereo: AAC-ELD with 480-sample frames, or AAC-LC.
                 val config = if (f.coding == Coding.AAC_ELD) byteArrayOf(0xF8.toByte(), 0xE8.toByte(), 0x50, 0) else byteArrayOf(0x12, 0x10)
@@ -96,9 +111,38 @@ class AudioOutput {
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
             .setBufferSizeInBytes(maxOf(minimum * 2, f.rate * f.channels * 2 / 4)) // at least 250 ms
             .build()
-        written = 0
+        if (Build.VERSION.SDK_INT >= 31) track!!.setStartThresholdInFrames(f.rate / 50)
+        format = f
         applyVolume()
-        track!!.play()
+        start(track!!)
+        Log.i(TAG, "Playing ${f.coding} at ${f.rate} Hz with ${runCatching { decoder?.name }.getOrNull() ?: "no decoder"}")
+    }
+
+    /** Android's own decoder knows AAC-ELD, which iPhones use. The ones TV makers add often do not. */
+    private fun createAacDecoder(): MediaCodec {
+        val own = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull { c ->
+            !c.isEncoder && (c.name.startsWith("c2.android.") || c.name.startsWith("OMX.google.")) &&
+                c.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_AUDIO_AAC, true) }
+        }
+        return own?.let { runCatching { MediaCodec.createByCodecName(it.name) }.getOrNull() }
+            ?: MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+    }
+
+    private fun start(t: AudioTrack) {
+        written = 0; lastPlayed = 0; movedAt = System.nanoTime() / 1000
+        sync = AudioSync()
+        t.play()
+        fill(t)
+    }
+
+    /**
+     * Android starts a track only once its buffer is full, and again after every pause in the sound. Waiting for real
+     * sound to fill it would make that sound late, and late sound is dropped: it would never start. So silence fills it.
+     */
+    private fun fill(t: AudioTrack) {
+        val silence = ByteArray(t.bufferSizeInFrames * t.channelCount * 2)
+        val n = t.write(silence, 0, silence.size, AudioTrack.WRITE_NON_BLOCKING)
+        if (n > 0) written += n / (t.channelCount * 2)
     }
 
     private fun decode(data: ByteArray, playAtUs: Long) {
@@ -128,7 +172,6 @@ class AudioOutput {
                     }
                 } catch (e: IllegalStateException) {
                     Log.w(TAG, "Audio decoder restarted", e)
-                    format = null
                     configure(f)
                 }
             }
@@ -140,7 +183,12 @@ class AudioOutput {
         val t = track ?: return
         tap?.invoke(playAtUs, pcm, f.rate, f.channels)
         val frame = f.channels * 2
-        when (val action = AudioSync.decide(heardAt(t, f.rate), playAtUs)) {
+        val now = System.nanoTime() / 1000
+        val played = t.playbackHeadPosition.toLong()
+        if (played != lastPlayed) { lastPlayed = played; movedAt = now }
+        else if (now - movedAt > STALLED_US) { movedAt = now; fill(t) }
+        val queued = (written - played).toInt().coerceAtLeast(0) * 1_000_000L / f.rate // the position wraps at 32 bits
+        when (val action = sync.decide(heardAt(t, f.rate, now, queued), playAtUs, queued)) {
             AudioSync.Drop -> return
             is AudioSync.Pad -> write(t, ByteArray((action.us * f.rate / 1_000_000).toInt() * frame), frame)
             AudioSync.Play -> {}
@@ -151,17 +199,15 @@ class AudioOutput {
     private fun write(t: AudioTrack, pcm: ByteArray, frame: Int) {
         val n = t.write(pcm, 0, pcm.size - pcm.size % frame)
         if (n > 0) written += n / frame
-        else if (n < 0) { val f = format; format = null; if (f != null) configure(f) } // output device changed
+        else if (n < 0) format?.let(::configure) // output device changed
     }
 
     /** When a block written now would be heard, in System.nanoTime() microseconds. */
-    private fun heardAt(t: AudioTrack, rate: Int): Long {
-        val now = System.nanoTime() / 1000
+    private fun heardAt(t: AudioTrack, rate: Int, now: Long, queuedUs: Long): Long {
         if (t.getTimestamp(stamp) && stamp.framePosition > 0 && now - stamp.nanoTime / 1000 in 0..5_000_000) {
             return maxOf(now, stamp.nanoTime / 1000 + (written - stamp.framePosition) * 1_000_000 / rate)
         }
-        val played = t.playbackHeadPosition.toLong() and 0xFFFFFFFFL
-        return now + (written - played).coerceAtLeast(0) * 1_000_000 / rate + ASSUMED_OUTPUT_US
+        return now + queuedUs + ASSUMED_OUTPUT_US
     }
 
     private fun close() {
@@ -176,5 +222,7 @@ class AudioOutput {
     private companion object {
         const val TAG = "AirCastAudio"
         const val ASSUMED_OUTPUT_US = 40_000L
+        const val STALLED_US = 150_000L
+        const val RETRY_NS = 1_000_000_000L
     }
 }

@@ -4,7 +4,7 @@ const { chromium } = require("playwright");
 const { spawn, execFileSync } = require("child_process");
 const fs = require("fs"), os = require("os"), path = require("path"), assert = require("assert");
 
-const pages = path.join(__dirname, "../app/src/main/assets/web");
+const pages = path.join(__dirname, "../main/resources/web");
 const wait = async (what, test, ms = 15000) => { const end = Date.now() + ms; while (!test()) { if (Date.now() > end) throw new Error(`Timed out: ${what}`); await new Promise((r) => setTimeout(r, 50)); } };
 
 async function run(mode) {

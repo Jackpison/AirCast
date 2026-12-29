@@ -37,7 +37,7 @@ class AccessControl(
 
     private val random = SecureRandom()
     private val asking = Any()
-    private val refusedUntil = ConcurrentHashMap<String, Long>()
+    private val refusals = ConcurrentHashMap<String, Refusal>()
     private val guests = ConcurrentHashMap<String, Long>()
     @Volatile private var pending: Request? = null
     private var pin: String? = null
@@ -77,18 +77,28 @@ class AccessControl(
             show(null)
             when {
                 request.allowed -> if (guest) guests[id] = clock() + GUEST_MS else remember(id, name)
-                answered && !request.cancelled -> refusedUntil[source] = clock() + REFUSAL_MS
+                answered && !request.cancelled -> refuse(source)
             }
             return request.allowed
         }
     }
 
-    /** Takes the current question away, so that nothing keeps waiting for it. */
-    fun cancel() { pending?.apply { cancelled = true; done.countDown() } }
+    /** Takes the current question away, or only one about [id], so that nothing keeps waiting for it. */
+    fun cancel(id: String? = null) { pending?.takeIf { id == null || it.id == id }?.apply { cancelled = true; done.countDown() } }
 
-    private fun isRefused(source: String): Boolean {
-        refusedUntil.values.removeAll { it <= clock() }
-        return refusedUntil.containsKey(source)
+    private class Refusal(val until: Long, val forgetAt: Long)
+
+    /** The first no can be a slip on the remote, so it soon passes. Whoever goes on asking waits longer. */
+    private fun refuse(source: String) {
+        val now = clock()
+        val again = refusals[source]?.let { it.forgetAt > now } == true
+        refusals[source] = Refusal(now + if (again) REFUSAL_MS else FIRST_REFUSAL_MS, now + REFUSAL_MEMORY_MS)
+    }
+
+    fun isRefused(source: String): Boolean {
+        val now = clock()
+        refusals.values.removeAll { it.forgetAt <= now }
+        return (refusals[source]?.until ?: 0) > now
     }
 
     /** Shows a PIN and returns it; the same one is reused while it is still valid. */
@@ -128,7 +138,9 @@ class AccessControl(
 
         private const val PIN_MS = 120_000L
         private const val LOCK_MS = 60_000L
+        private const val FIRST_REFUSAL_MS = 8_000L
         private const val REFUSAL_MS = 60_000L
+        private const val REFUSAL_MEMORY_MS = 600_000L
         private const val GUEST_MS = 12 * 3_600_000L
     }
 }

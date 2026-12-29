@@ -20,9 +20,32 @@ class TuningTest {
     }
 
     @Test fun `audio stays close to the picture`() {
-        assertEquals(AudioSync.Play, AudioSync.decide(100_000, 90_000))
-        assertEquals(AudioSync.Drop, AudioSync.decide(300_000, 100_000))
-        assertEquals(AudioSync.Pad(100_000), AudioSync.decide(0, 100_000))
+        val s = AudioSync()
+        assertEquals(AudioSync.Play, s.decide(100_000, 90_000, 50_000))
+        assertEquals(AudioSync.Pad(100_000), s.decide(0, 100_000, 0))
+        assertEquals(AudioSync.Drop, s.decide(300_000, 100_000, 250_000))
+        assertEquals("until it has caught up", AudioSync.Drop, s.decide(160_000, 100_000, 100_000))
+        assertEquals(AudioSync.Play, s.decide(110_000, 100_000, 80_000))
+    }
+
+    @Test fun `a TV that is slow by itself still plays`() {
+        val s = AudioSync()
+        var queued = 0L
+        var played = 0
+        repeat(2000) { // 10 ms blocks on a TV that adds 400 ms
+            if (s.decide(400_000 + queued, 100_000, queued) == AudioSync.Play) { played++; queued += 10_000 }
+            queued = maxOf(0, queued - 10_000)
+        }
+        assertEquals(2000, played)
+    }
+
+    @Test fun `sound that is sent ahead stays with the picture`() {
+        val c = SyncClock(100_000)
+        assertNull(c.follow(0, 0))
+        val picture = c.target(1_000_000, 5_030_000)
+        assertEquals(picture, c.follow(1_000_000, 4_780_000)) // sent 0.25 s before the picture of the same moment
+        assertEquals("the picture's timing is unchanged", picture + 16_667, c.target(1_016_667, 5_046_667))
+        assertNull("an unrelated clock is not followed", c.follow(90_000_000, 5_000_000))
     }
 
     @Test fun `bitrate backs off fast and recovers slowly`() {

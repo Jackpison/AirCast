@@ -15,7 +15,7 @@ dependencies {
 }
 tasks.test { testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }
 
-// Prints the class path for web-test/cast.test.js, which runs WebDemo.
+// Prints the class path for src/webTest/cast.test.js, which runs WebDemo.
 tasks.register("webDemoClasspath") {
     dependsOn(tasks.testClasses)
     val path = sourceSets.test.get().runtimeClasspath

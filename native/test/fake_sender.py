@@ -239,6 +239,67 @@ def main():
         check(True, "receiver can drop the sender")
         status, _ = Rtsp(port).request("GET", "/info")
         check(status == 200, "and accepts a new connection afterwards")
+
+        # Connecting and leaving again and again, politely and not, while pictures keep coming.
+        def share():
+            """Connects like a phone that is let in at once. Returns its connection and a picture stream that never pauses."""
+            r = Rtsp(port)
+            r.request("POST", "/fp-setup", b"FPLY\x03\x01\x01\x00\x00\x00\x00\x04\x02\x00\x00\xbb", "application/octet-stream")
+            r.request("POST", "/fp-setup", m3, "application/octet-stream")
+            status, _ = r.plist("SETUP", url, {"ekey": ekey, "eiv": iv, "et": 32, "deviceID": "AA:BB:CC:DD:EE:FF", "name": "Fake iPhone",
+                "model": "iPhone15,2", "timingProtocol": "NTP", "timingPort": timing.getsockname()[1], "isScreenMirroringSession": True})
+            assert status == 200, status
+            _, res = r.plist("SETUP", url, {"streams": [{"type": 110, "streamConnectionID": stream_id}]})
+            r.request("RECORD", url)
+            sock = socket.create_connection(("127.0.0.1", res["streams"][0]["dataPort"]), 5)
+            cipher = Cipher(algorithms.AES(stream("Key")), modes.CTR(stream("IV"))).encryptor()
+            sock.sendall(packet(1, (0x16, 0x01), avcc, time.monotonic()))
+            stop = threading.Event()
+
+            def pump():
+                try:
+                    for nal in pictures * 200:
+                        if stop.is_set():
+                            return
+                        sock.sendall(packet(0, (0, 0), cipher.update(struct.pack(">I", len(nal)) + nal), time.monotonic()))
+                        time.sleep(0.002)
+                except OSError:
+                    pass
+            thread = threading.Thread(target=pump, daemon=True); thread.start()
+            return r, sock, stop, thread
+
+        def last(*words):
+            return next((l.split()[0] for l in reversed(lines) if l.split()[0] in words), None)
+
+        for i, how in enumerate(["teardown", "stream teardown", "close", "reset", "drop"] * 4):
+            lines.clear()
+            r, sock, stop, thread = share()
+            wait_for("video", 5)
+            if how == "teardown":
+                r.request("TEARDOWN", url)
+            elif how == "stream teardown":
+                r.plist("TEARDOWN", url, {"streams": [{"type": 110}]}); r.request("TEARDOWN", url)
+            elif how == "reset":
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0)); sock.close()
+            elif how == "drop":
+                rx.send_signal(signal.SIGUSR1)
+            if how not in ("drop", "reset"):
+                r.f.close(); r.s.close()
+            if i % 2 == 0: # otherwise straight on to the next connection, before the old one is cleaned up
+                wait_for("mirror_stopped"); wait_for("all_disconnected")
+                time.sleep(0.15)
+                check(last("video", "mirror_stopped", "all_disconnected") != "video", f"after a {how}, no late picture opens a screen again")
+            else:
+                stopped = len([l for l in lines if l == "mirror_stopped"])
+                r2, sock2, stop2, thread2 = share()
+                wait_for("mirror_stopped", max(1, stopped))
+                time.sleep(0.4)
+                seen = len(lines); time.sleep(0.2)
+                check(any(l.startswith("video") for l in lines[seen:]) and last("video", "mirror_stopped") == "video", f"after a {how}, an instant reconnect keeps its picture")
+                stop2.set(); thread2.join(5); sock2.close(); r2.f.close(); r2.s.close()
+                wait_for("all_disconnected")
+            stop.set(); thread.join(5); sock.close()
+
         rx.send_signal(signal.SIGTERM)
         check(rx.wait(15) == 0, "clean shutdown")
 

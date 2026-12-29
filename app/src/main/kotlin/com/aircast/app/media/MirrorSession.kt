@@ -22,6 +22,7 @@ class MirrorSession(
 
     private val prefs = App.instance.prefs
     private val clock = SyncClock(prefs.delayMs * 1000L)
+    private val soundClock = SyncClock(prefs.delayMs * 1000L) // until there is a picture to follow
     private val bytes = AtomicLong()
     private val frames = AtomicLong()
     private var statsAt = System.nanoTime()
@@ -80,7 +81,8 @@ class MirrorSession(
     fun sound(ptsUs: Long, data: ByteArray) {
         if (ended || !audio.isInitialized()) return
         bytes.addAndGet(data.size.toLong())
-        audio.value.submit(data, clock.target(ptsUs, System.nanoTime() / 1000))
+        val now = System.nanoTime() / 1000
+        audio.value.submit(data, clock.follow(ptsUs, now) ?: soundClock.target(ptsUs, now))
     }
 
     fun flushAudio() { if (audio.isInitialized()) audio.value.flush() }
