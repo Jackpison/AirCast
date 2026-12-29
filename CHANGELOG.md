@@ -6,8 +6,14 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 
 ## [0.2.1] - 2026-12-29
 
+### Changed
+
+- The phone app has four tabs instead of six. Features and Help are in Settings, which opens as a short list.
+- Typing the TV's address starts with the numbers of your own network, on a number pad, with Connect in view above the keyboard.
+
 ### Fixed
 
+- The Fire TV home screen shows AirCast as a full tile, not as a small icon on grey.
 - The phone app now finds the TV on routers that block the usual way of searching, and while a VPN is on. When nothing answers, it looks through the home network itself.
 - Less lag when a video starts: the TV no longer holds back pictures from an iPhone in case they come out of order.
 - The first moment of sound is no longer cut off after a silence.

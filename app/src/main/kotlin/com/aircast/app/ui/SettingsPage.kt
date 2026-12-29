@@ -15,21 +15,27 @@ import com.aircast.app.R
 import com.aircast.app.ReceiverService
 import com.aircast.app.Updater
 
-/** All settings: groups beside their contents on a TV, one list on a phone. */
+/** All settings: groups beside their contents on a TV, one after the other on a phone. */
 class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
     private val choices = Choices(host)
-    private inner class Group(val name: String, val icon: Int, val fill: LinearLayout.() -> Unit) { val id = View.generateViewId() }
+    private inner class Group(val name: String, val icon: Int, val about: () -> String, val fill: LinearLayout.() -> Unit) { val id = View.generateViewId() }
 
     private val groups = listOf(
-        Group("This device", R.drawable.ic_tv) { device() },
-        Group("Ways to connect", R.drawable.ic_wifi) { connections() },
-        Group("Who can connect", R.drawable.ic_lock) { access() },
-        Group("Picture", R.drawable.ic_image) { picture() },
-        Group("Recording", R.drawable.ic_record) { recording() },
-        Group("Running", R.drawable.ic_power) { running() },
-        Group("Updates and about", R.drawable.ic_update) { about() },
+        Group("This device", R.drawable.ic_tv, { prefs.name }) { device() },
+        Group("Ways to connect", R.drawable.ic_wifi, { "AirPlay, AirCast app, browsers and DLNA" }) { connections() },
+        Group("Who can connect", R.drawable.ic_lock, { choices.access.value }) { access() },
+        Group("Picture", R.drawable.ic_image, { "Resolution, delay and number of screens" }) { picture() },
+        Group("Recording", R.drawable.ic_record, { choices.recording.value }) { recording() },
+        Group("Running", R.drawable.ic_power, { "Background, opening animation and history" }) { running() },
+        Group("Updates and about", R.drawable.ic_update, { (Updater.state as? Updater.Available)?.let { "Version ${it.release.version} is ready" } ?: "Version ${BuildConfig.VERSION_NAME}" }) { about() },
     )
     private var group = groups.firstOrNull { it.name == topic } ?: groups.first()
+    /** On a phone: whether [group] is open, or the list of all groups. */
+    private var inside = ui.compact && groups.any { it.name == topic }
+    override val canGoBack get() = inside
+    override fun back() = inside.also { if (it) enter(null) }
+    private fun enter(g: Group?) { inside = g != null; if (g != null) group = g; fill(fresh = true) }
+
     private val pane = Pane(host)
     override val view: View = if (ui.compact) pane else LinearLayout(host).apply {
         val menu = ui.column(heading("Settings"), gap = 4)
@@ -58,8 +64,13 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
 
     private fun fill(fresh: Boolean) {
         if (ui.compact) {
-            val page = ui.column(heading("Settings"), gap = 8)
-            groups.forEach { page.addView(ui.label(it.name)); it.fill(page) }
+            val page = ui.column(heading(if (inside) group.name else "Settings"), gap = 8)
+            if (inside) group.fill(page) else {
+                groups.forEach { g -> page.addView(ui.item(g.icon, g.name, g.about()) { enter(g) }, Ui.wide()) }
+                page.addView(ui.label("More"))
+                page.addView(ui.item(R.drawable.ic_apps, "Features", "Everything AirCast can do") { host.open(MainActivity.Section.FEATURES) }, Ui.wide())
+                page.addView(ui.item(R.drawable.ic_help, "Help", "How to share from each device") { host.open(MainActivity.Section.HELP) }, Ui.wide())
+            }
             pane.show(page.pad(), fresh)
             return
         }

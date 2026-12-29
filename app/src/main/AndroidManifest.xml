@@ -29,7 +29,6 @@
     <application
         android:name=".App"
         android:allowBackup="false"
-        android:banner="@drawable/banner"
         android:dataExtractionRules="@xml/no_backup"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
@@ -40,12 +39,10 @@
         android:usesCleartextTraffic="true"
         tools:targetApi="34">
 
-        <!-- Fire TV shows this activity's icon, not the banner, so ic_tile is a wide picture on TVs and the usual icon on phones. -->
         <activity
             android:name=".ui.MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
             android:exported="true"
-            android:icon="@mipmap/ic_tile"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustPan">
             <intent-filter>

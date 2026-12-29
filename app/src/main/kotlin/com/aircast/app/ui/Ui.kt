@@ -212,7 +212,7 @@ class Ui(val c: Context) {
         clipToOutline = true
         addView(Backdrop(this@Ui), fill())
         addView(words, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, if (compact) Gravity.BOTTOM else Gravity.CENTER_VERTICAL))
-        minimumHeight = dp(if (compact) 250 else 164)
+        minimumHeight = dp(if (compact) 214 else 164)
     }
 
     /** Fills a list that has nothing in it yet, and says how to change that. */

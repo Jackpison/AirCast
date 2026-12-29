@@ -11,6 +11,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -34,6 +35,10 @@ class MainActivity : PromptActivity(), Hub.Listener {
     private val prefs get() = App.instance.prefs
     private val sections = Section.entries.filter { it != if (App.isTv) Section.SHARE else Section.RECORDINGS }
     private var section = sections.first()
+
+    /** The bar of a phone has room for four. The others open from Settings there. */
+    private val inSettings = setOf(Section.FEATURES, Section.HELP)
+    private fun parent(s: Section) = if (ui.compact && s in inSettings) Section.SETTINGS else sections.first()
     private lateinit var content: FrameLayout
     private lateinit var page: Page
     private val tabs = HashMap<Section, View>()
@@ -45,6 +50,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         state?.getString("section")?.let { s -> section = sections.firstOrNull { it.name == s } ?: section }
+        if (ui.compact) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) // or the keyboard covers the buttons below a field
         build()
         if (!opened && state == null && prefs.intro && animates(this)) intro = Intro(ui) { intro?.let(root::removeView); intro = null }.also { root.addView(it, Ui.fill()); it.play() }
         opened = true
@@ -105,10 +111,10 @@ class MainActivity : PromptActivity(), Hub.Listener {
             setBackgroundColor(getColor(R.color.menu))
             gravity = Gravity.CENTER
             clipChildren = false; clipToPadding = false
-            if (!compact) setPadding(ui.dp(16), ui.dp(30), ui.dp(16), ui.dp(24))
+            if (compact) setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4)) else setPadding(ui.dp(16), ui.dp(30), ui.dp(16), ui.dp(24))
         }
         status = null
-        if (compact) sections.forEach { bar.addView(tab(it), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }
+        if (compact) sections.filter { it !in inSettings }.forEach { bar.addView(tab(it), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }
         else {
             val mark = ImageView(this).apply { setImageResource(R.drawable.ic_mark); layoutParams = LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)) }
             bar.addView(ui.row(mark, ui.display("AirCast", 22f), gap = 12).apply { setPadding(ui.dp(12), 0, 0, ui.dp(20)) }, Ui.wide())
@@ -117,7 +123,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
             status = ui.column(gap = 2).apply { setPadding(ui.dp(14), 0, 0, 0) }.also { bar.addView(it, Ui.wide()) }
         }
         val frame = LinearLayout(this).apply { orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL }
-        if (compact) { frame.addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)); frame.addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
+        if (compact) { frame.addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)); frame.addView(View(this).apply { setBackgroundColor(getColor(R.color.edge)) }, LinearLayout.LayoutParams(MATCH_PARENT, 1)); frame.addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
         else { frame.addView(bar, LinearLayout.LayoutParams(ui.dp(MENU), MATCH_PARENT)); frame.addView(View(this).apply { setBackgroundColor(getColor(R.color.edge)) }, LinearLayout.LayoutParams(1, MATCH_PARENT)); frame.addView(content, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)) }
         root.addView(frame, Ui.fill())
         show(section)
@@ -127,10 +133,10 @@ class MainActivity : PromptActivity(), Hub.Listener {
     private fun tab(s: Section) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
-        setPadding(0, ui.dp(10), 0, ui.dp(if (ui.compact) 12 else 10))
+        setPadding(0, ui.dp(8), 0, ui.dp(8))
         val title = if (s == Section.HOME && !App.isTv) "Receive" else s.title
         contentDescription = title
-        addView(ImageView(context).apply { setImageResource(s.icon); isDuplicateParentStateEnabled = true }, LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)))
+        addView(ImageView(context).apply { setImageResource(s.icon); isDuplicateParentStateEnabled = true; setPadding(0, ui.dp(4), 0, ui.dp(4)) }, LinearLayout.LayoutParams(ui.dp(60), ui.dp(32)))
         addView(ui.text(title, 12f, weight = 500).apply { gravity = Gravity.CENTER; isDuplicateParentStateEnabled = true; setPadding(0, ui.dp(4), 0, 0) },
             LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         ui.clickable(this) { open(s) }
@@ -165,8 +171,10 @@ class MainActivity : PromptActivity(), Hub.Listener {
     }
 
     private fun paintTabs() = tabs.forEach { (s, v) ->
-        val on = s == section
-        v.background = ui.states(ui.box(if (on && !ui.compact) ui.chosen else android.graphics.Color.TRANSPARENT, 14), if (ui.compact) ui.box(ui.chosen, 14) else ui.aimed())
+        val on = s == section || (section in inSettings && parent(section) == s)
+        val rest = ui.box(if (on) ui.chosen else android.graphics.Color.TRANSPARENT, if (ui.compact) 16 else 14)
+        // On a phone the open page is marked behind its picture alone, which leaves the bar calm.
+        if (ui.compact) (v as LinearLayout).getChildAt(0).background = ui.states(rest, ui.box(ui.chosen, 16)) else v.background = ui.states(rest, ui.aimed())
         val colors = ui.swap(if (on) ui.accent else if (ui.compact) ui.muted else ui.cream, ui.accent)
         v as LinearLayout
         (v.getChildAt(0) as ImageView).imageTintList = colors
@@ -229,7 +237,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         intro?.let { if (e.action == KeyEvent.ACTION_UP) it.skip(); return true }
         if (e.keyCode == KeyEvent.KEYCODE_BACK && !isCovered && (section != sections.first() || page.canGoBack)) {
-            if (e.action == KeyEvent.ACTION_UP && !page.back()) { show(sections.first()); tabs[section]?.requestFocus() }
+            if (e.action == KeyEvent.ACTION_UP && !page.back()) { show(if (section == sections.first()) section else parent(section)); tabs[section]?.requestFocus() }
             return true
         }
         return super.dispatchKeyEvent(e)

@@ -3,6 +3,7 @@ package com.aircast.app.ui
 import android.graphics.Color
 import android.text.InputFilter
 import android.text.InputType
+import android.text.method.DigitsKeyListener
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -70,10 +71,11 @@ class Sheet(private val host: PromptActivity) {
 
     fun ask(title: String, value: String, type: Int, detail: String? = null, yes: String = "Save", maxLength: Int = 200, onCancel: () -> Unit = {}, done: (String) -> Unit) {
         val field = EditText(host).apply {
-            setText(value); setSelection(text.length)
-            inputType = type; setSingleLine(); textSize = if (type == InputType.TYPE_CLASS_NUMBER) 32f else 20f
+            inputType = type; setSingleLine(); textSize = if (type == InputType.TYPE_CLASS_NUMBER) 32f else if (type == ADDRESS) 26f else 20f
+            if (type == ADDRESS) keyListener = DigitsKeyListener.getInstance("0123456789.") // the number pad with a dot
             imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
             filters = arrayOf(InputFilter.LengthFilter(maxLength))
+            setText(value); setSelection(text.length)
         }
         val submit = { onDismiss = null; close(); done(field.text.toString().trim()) }
         field.setOnEditorActionListener { _, _, _ -> submit(); true }
@@ -85,6 +87,8 @@ class Sheet(private val host: PromptActivity) {
         onDismiss = onCancel
         field.post { field.requestFocus() }
     }
+
+    companion object { const val ADDRESS = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL }
 
     fun close() {
         val s = shade ?: return
