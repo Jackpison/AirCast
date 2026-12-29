@@ -21,6 +21,7 @@ class HelpPage(host: MainActivity, private var topic: String?) : ColumnPage(host
             addView(ui.grid(devices.map { (key, guide) -> ui.poster(guide.icon, guide.short!!, tall = if (ui.compact) 116 else 140) { go(key) } }, across = 4), Ui.wide())
             addView(ui.section("Good to know"))
             addView(ui.group().apply { rest.forEach { (key, guide) -> addView(ui.line(guide.icon, guide.name) { go(key) }, Ui.wide()) } }, Ui.wide())
+            addView(ui.text("AirCast ${com.aircast.app.BuildConfig.VERSION_NAME} is free software under the GNU GPL v3, built on UxPlay, OpenSSL, libplist and Media3. Source code: github.com/Jackpison/AirCast", 14f, ui.muted).apply { setPadding(ui.dp(4), ui.dp(6), 0, 0) })
         }
         val steps = ui.card(gap = 18)
         g.steps.forEachIndexed { i, s ->
@@ -54,7 +55,7 @@ class HelpPage(host: MainActivity, private var topic: String?) : ColumnPage(host
             "windows" to Guide("Windows, Chromebook or Linux", R.drawable.ic_laptop, listOf("Open Chrome or Edge.", "Go to $address", "Follow the link. The browser warns about the certificate: choose Advanced, then Proceed. It is this device's own, so no public authority can vouch for it.", "Choose Share screen and pick what to show.", "For sound, switch on “Also share audio” in the window where you pick the screen."), short = "Other computer"),
             "firetv" to Guide("Opening by itself on Fire TV", R.drawable.ic_settings, listOf("On the Fire TV: Settings › My Fire TV › About, press OK on the name seven times, then turn on ADB debugging under Developer options.", "On a computer with adb: adb connect ${Networks.find(host)?.address?.hostAddress ?: "TV-ADDRESS"}", "Then: adb shell appops set com.aircast.app SYSTEM_ALERT_WINDOW allow", "Turn ADB debugging off again."),
                 "Without this, casting works whenever AirCast is open on the TV."),
-            "trouble" to Guide("Something is not working", R.drawable.ic_help, listOf("The name does not appear: check that both devices use the same Wi-Fi, not a guest network, and that no VPN is on.", "The picture stutters: use 5 GHz Wi-Fi, set iPhone and Mac resolution to 1080p, or raise Delay in Settings.", "Sound without picture: turn off Hardware decoding in Settings and try again.", "It stopped working: disconnect, close AirCast and open it again.")),
+            "trouble" to Guide("Something is not working", R.drawable.ic_help, listOf("The name does not appear: check that both devices use the same Wi-Fi, not a guest network, and that no VPN is on.", "The picture stutters: use 5 GHz Wi-Fi, set Resolution to 1080p, or raise Delay, under Settings › Picture & sound.", "Sound without picture: turn off Hardware decoding under Settings › Picture & sound and try again.", "It stopped working: disconnect, close AirCast and open it again.")),
         )
     }
 }

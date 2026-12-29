@@ -6,12 +6,13 @@ import org.json.JSONObject
 /** A published version of AirCast, as GitHub describes it. */
 data class Release(val version: String, val apkUrl: String, val size: Long, val sha256: String?, val notes: String) {
     /** What changed, without Markdown symbols or the install steps, which are of no use in the app. */
-    val changes: String
-        get() = notes.lineSequence().takeWhile { it != "---" && !it.startsWith("## Install") }.filterNot { it.startsWith("## What's new") }
+    val changes get() = plain(notes)
+
+    companion object {
+        fun plain(notes: String) = notes.lineSequence().takeWhile { it != "---" && !it.startsWith("## Install") }.filterNot { it.startsWith("## What's new") }
             .joinToString("\n") { it.replace(HEADING, "").replace(BULLET, "• ").replace(LINK, "$1").replace("**", "").replace("`", "") }
             .replace(BLANK_LINES, "\n\n").trim()
 
-    companion object {
         private val HEADING = Regex("^#+ +")
         private val BULLET = Regex("^ *[-*] +")
         private val LINK = Regex("""\[([^\]]*)]\([^)]*\)""")

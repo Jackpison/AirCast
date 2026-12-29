@@ -1,35 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only on TVs: being ready after a power cut, coming up when a phone casts, and updating without a computer. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<!-- Only on TVs: being ready after a power cut, coming up when a phone casts, and a tile of their own. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Lets a cast open the player while another app is on screen (Android 10 and later). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- In-app updates. Android still asks before installing. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
-    <!-- Fire TV makes its tile from the icon and ignores the banner. An adaptive icon would become a small circle on grey,
-         so the TV app has no such icon at all: its icon is the wide picture. -->
-    <application
-        android:banner="@drawable/tile"
-        android:icon="@drawable/tile"
-        tools:replace="android:icon">
-        <activity
-            android:name=".ui.MainActivity"
-            android:exported="true">
+    <application android:banner="@drawable/tile">
+        <!-- The entry on the home screen. Android TV shows its banner. Fire TV ignores the banner of apps from outside its
+             store, squeezes this icon into a square and puts it on a silver tile, so the icon is made for that. Everything
+             else, such as the list of apps in Android TV's settings, shows the normal icon of the application.
+             Fire TV keeps the picture of an entry it knows, so a new picture there needs a new name here. -->
+        <activity-alias
+            android:name=".Home"
+            android:banner="@drawable/tile"
+            android:exported="true"
+            android:icon="@drawable/tile_fire"
+            android:label="@string/app_name"
+            android:targetActivity=".ui.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
-
-        <receiver
-            android:name=".Updater$Result"
-            android:exported="false" />
+        </activity-alias>
 
         <receiver
             android:name=".BootReceiver"

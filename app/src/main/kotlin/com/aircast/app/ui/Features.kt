@@ -65,7 +65,7 @@ class Features(private val host: MainActivity) {
         "Picture and sound" to listOf(picture, games, pick(R.drawable.ic_history, "Delay", "Raise it if something stutters", choices.delay),
             switch(R.drawable.ic_image, "HEVC", "Needed for 4K from Apple devices", prefs.hevc, restart = true) { prefs.hevc = it }),
         "Connecting" to listOf(access,
-            Feature(R.drawable.ic_check, "Remembered devices", "These connect without asking", app.access.devices().size.toString()) { forgetDevices(host) },
+            Feature(R.drawable.ic_check, "Allowed devices", "These connect without asking", app.access.devices().size.toString()) { forgetDevices(host) },
             switch(R.drawable.ic_phone, "AirPlay", "iPhone, iPad and Mac", prefs.airPlay, restart = true) { prefs.airPlay = it },
             switch(R.drawable.ic_laptop, "App and browsers", "Android, Windows and Chromebook", prefs.webCast, restart = true) { prefs.webCast = it },
             switch(R.drawable.ic_server, "DLNA", "Media apps such as VLC", prefs.dlna, restart = true) { prefs.dlna = it }, recent),
@@ -80,8 +80,8 @@ class Features(private val host: MainActivity) {
             if (BuildConfig.FLAVOR != "tv") null else switch(R.drawable.ic_power, "Start with the TV", "Ready as soon as it is on", prefs.startOnBoot) { prefs.startOnBoot = it },
             switch(R.drawable.ic_tv, "In the background", "Receive while other apps are open", prefs.background) { prefs.background = it },
             switch(R.drawable.ic_music, "Keep music playing", "When you leave the player", prefs.keepPlaying) { prefs.keepPlaying = it },
-            Feature(R.drawable.ic_update, "Updates", if (Updater.installs) "Installed from inside the app" else "Opens the download page", (Updater.state as? Updater.Available)?.release?.version ?: BuildConfig.VERSION_NAME) {
-                host.open(Section.SETTINGS, "Updates and about")
+            Feature(R.drawable.ic_update, "Updates", "Installed from inside the app", (Updater.state as? Updater.Available)?.release?.version ?: BuildConfig.VERSION_NAME) {
+                host.open(Section.SETTINGS, "Updates")
             }),
     )
 
@@ -99,8 +99,8 @@ class Features(private val host: MainActivity) {
 fun forgetDevices(host: MainActivity) {
     val access = App.instance.access
     val known = access.devices()
-    if (known.isEmpty()) { host.sheet.tell("Remembered devices", "None yet. Devices you allow are listed here."); return }
-    val sheet = host.sheet.options("Remembered devices", "Choose one to forget it. It has to ask again next time.")
+    if (known.isEmpty()) { host.sheet.tell("Allowed devices", "None yet. Devices you allow are listed here."); return }
+    val sheet = host.sheet.options("Allowed devices", "Choose one to forget it. It has to ask again next time.")
     known.forEach { d -> sheet.add(Sheet.Option(d.name, icon = R.drawable.ic_phone)) { access.forget(d.id); host.refresh() } }
     sheet.add(Sheet.Option("Forget all", icon = R.drawable.ic_trash)) { access.forgetAll(); host.refresh() }
 }

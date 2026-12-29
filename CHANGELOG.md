@@ -4,6 +4,21 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
+## [0.2.2] - 2026-12-29
+
+### Changed
+
+- The phone app looks for the TV in four ways at once, also the way an iPhone does, and for longer. When it finds none, it says why.
+- The phone app installs its updates itself, instead of opening the download page.
+- Settings has six clear sections: General, Connections, Security, Picture & sound, Recording and Updates. Each shows what is set, and rarely needed options are under Advanced.
+- Updates always shows what is new in your version.
+
+### Fixed
+
+- The Fire TV tile is one clean picture. Fire TV squeezes the icons of apps from outside its store into a square on silver, so it now gets a logo made for that. Android TV keeps its own tile.
+- The TV address can be typed as the TV shows it: ":8080" is already there, as many number pads have no colon.
+- A wrong or unreachable address is explained before Android asks to share the screen.
+
 ## [0.2.1] - 2026-12-29
 
 ### Changed

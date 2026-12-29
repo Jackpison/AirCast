@@ -162,7 +162,7 @@ class MediaPage(host: MainActivity, topic: String? = null) : ColumnPage(host) {
     /** Shows where to go in a browser; the code works only while this list is open. */
     private fun transfer(page: LinearLayout, what: String) {
         val address = ReceiverService.webAddress?.takeIf { ReceiverService.secureAddress != null }
-        if (address == null) { page.addView(ui.text("$what, turn on receiving and “AirCast app and browsers” in Settings.", 16f, ui.muted)); return }
+        if (address == null) { page.addView(ui.text("$what, turn on receiving and “Android and browsers” in Settings.", 16f, ui.muted)); return }
         val code = ShareCode.code ?: ShareCode.open()
         page.addView(ui.card(ui.text(what, 16f, ui.muted), ui.text("Open $address, choose Files, and enter $code", 20f, weight = 500),
             ui.text("The code stops working when you leave this list.", 14f, ui.muted)), Ui.wide().apply { topMargin = ui.dp(10) })

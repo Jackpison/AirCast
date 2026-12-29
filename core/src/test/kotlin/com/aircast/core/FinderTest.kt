@@ -42,4 +42,34 @@ class FinderTest {
         assertEquals(253, n.size)
         assertTrue("192.168.1.1" in n && "192.168.1.254" in n && "192.168.1.20" !in n)
     }
+
+    @Test fun `finds a TV at a typed address, on any port it may have taken`() {
+        val web = WebPages({ "Fire TV" }, id = "abc")
+        HttpServer(0, name = "test") { web.plain(it, 8444) }.use { s ->
+            assertEquals("Fire TV", Finder.at("127.0.0.1", s.port)?.name)
+        }
+        assertNull(Finder.at("127.0.0.1", 1))
+    }
+
+    @Test fun `tells devices that are there from addresses that are empty`() {
+        val alive = CopyOnWriteArrayList<String>()
+        Finder.look(listOf(InetAddress.getByName("127.0.0.3")), 1, { alive += it.hostAddress }) {}
+        assertEquals(listOf("127.0.0.3"), alive) // it refuses, so it is there
+        assertEquals(Finder.Missing.NOT_OPEN, Finder.missing("127.0.0.3"))
+    }
+
+    @Test fun `hears who answers a question for AirPlay`() {
+        java.net.DatagramSocket(0, here).use { tv ->
+            Thread {
+                val p = java.net.DatagramPacket(ByteArray(500), 500)
+                tv.receive(p)
+                val asked = p.data.copyOf(p.length)
+                asked[2] = 0x84.toByte() // the same words, as an answer
+                tv.send(java.net.DatagramPacket(asked, asked.size, p.socketAddress))
+            }.apply { isDaemon = true }.start()
+            val heard = CopyOnWriteArrayList<InetAddress>()
+            Finder.airPlay(null, 1, 0, here, tv.localPort) { heard += it }
+            assertEquals(listOf(here), heard)
+        }
+    }
 }

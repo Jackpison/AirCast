@@ -94,7 +94,7 @@ If a firewall is on, open TCP ports 7000, 8080 and 8444 and the UDP ports for di
 
 ### Updates
 
-On a TV, AirCast looks for a new version once a day while it is open, and shows it on the home screen. The first time, Android asks you to allow AirCast to install apps. You can also check under **Settings › Updates and about**, or switch the daily check off there.
+On TVs and phones, AirCast looks for a new version once a day while it is open, and shows it on its first page or under Settings. The first time, Android asks you to allow AirCast to install apps. You can also check under **Settings › Updates**, or switch the daily check off there.
 
 An update is installed only if it matches the checksum on GitHub and is signed with the same key as the app you have.
 
@@ -106,7 +106,7 @@ AirCast shows incoming screens whenever it is open. To let it also appear over o
 adb shell appops set com.aircast.app SYSTEM_ALERT_WINDOW allow
 ```
 
-On Android TV, Google TV and phones, use **Settings › Open by itself over other apps** in AirCast instead.
+On Android TV, Google TV and phones, use **Settings › General › Open by itself over other apps** in AirCast instead.
 
 ## 4K
 
@@ -147,7 +147,8 @@ On Android TV, Google TV and phones, use **Settings › Open by itself over othe
 | Every screen of the app, on TV and phone | Rendered and driven with a simulated remote |
 | The whole app on an emulated Android 11 TV | A simulated iPhone was approved with the remote, and its picture and sound played; an older version found, downloaded and installed an update |
 | Real iPhone 15 Pro Max to a Fire TV Stick and an Android TV | Picture and sound work well with 0.2.0 on the Fire TV Stick. The quicker video start of 0.2.1 is **not yet** confirmed there |
-| Real Android phone, Windows PC, Steam Deck and Raspberry Pi | **Not yet** |
+| Real Android phone to a Fire TV Stick | The phone app did not find the TV up to 0.2.1. The new search of 0.2.2 is **not yet** confirmed there |
+| Real Windows PC, Steam Deck and Raspberry Pi | **Not yet** |
 
 ## Build
 
@@ -202,7 +203,7 @@ The second needs Python with `cryptography`, and ffmpeg; the third needs Playwri
 ### Release
 
 1. Set `versionName` in `app/build.gradle.kts`, give that version a section in [CHANGELOG.md](CHANGELOG.md), and push.
-2. On GitHub, open **Releases › Draft a new release**, type the tag `v` plus that version, such as `v0.2.1`, and publish. Leave the title and notes empty. Pushing the tag with git works too.
+2. On GitHub, open **Releases › Draft a new release**, type the tag `v` plus that version, such as `v0.2.2`, and publish. Leave the title and notes empty. Pushing the tag with git works too.
 
 Work goes to the `dev` branch first, and to `main` once every check has passed there.
 
