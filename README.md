@@ -5,20 +5,12 @@
 <p align="center"><b>Turn the TV you already have into a wireless screen for every phone and laptop at home.</b><br>Free and open source. No account, no ads, no paid version.</p>
 
 <p align="center">
-  <a href="https://jackpison.github.io/AirCast/#tv"><img src="docs/img/button-tv.png" width="408" alt="Get AirCast for TV"></a>
-  <a href="https://jackpison.github.io/AirCast/#android"><img src="docs/img/button-android.png" width="408" alt="Get AirCast for Android"></a>
+  <a href="https://jackpison.github.io/AirCast/#tv"><img src="docs/img/button-tv.png" width="200" alt="Download for TV"></a><a href="https://jackpison.github.io/AirCast/#android"><img src="docs/img/button-android.png" width="239" alt="Download for Android"></a>
   <br>
-  <a href="https://jackpison.github.io/AirCast/#windows"><img src="docs/img/button-windows.png" width="160" alt="Windows"></a>
-  <a href="https://jackpison.github.io/AirCast/#mac"><img src="docs/img/button-mac.png" width="160" alt="Mac"></a>
-  <a href="https://jackpison.github.io/AirCast/#linux"><img src="docs/img/button-linux.png" width="160" alt="Linux"></a>
-  <a href="https://jackpison.github.io/AirCast/#linux"><img src="docs/img/button-steam-deck.png" width="160" alt="Steam Deck"></a>
-  <a href="https://jackpison.github.io/AirCast/#raspberry-pi"><img src="docs/img/button-raspberry-pi.png" width="160" alt="Raspberry Pi"></a>
-  <br>
-  <a href="https://jackpison.github.io/AirCast/"><img src="docs/img/button-website.png" width="160" alt="Website"></a>
-  <a href="#install"><img src="docs/img/button-install.png" width="160" alt="How to install"></a>
-  <a href="#questions"><img src="docs/img/button-problem.png" width="160" alt="Get help"></a>
-  <a href="https://github.com/sponsors/Jackpison"><img src="docs/img/button-sponsor.png" width="160" alt="Sponsor"></a>
+  <a href="https://jackpison.github.io/AirCast/#windows"><img src="docs/img/button-windows.png" width="142" alt="Windows"></a><a href="https://jackpison.github.io/AirCast/#mac"><img src="docs/img/button-mac.png" width="103" alt="Mac"></a><a href="https://jackpison.github.io/AirCast/#linux"><img src="docs/img/button-linux.png" width="112" alt="Linux"></a><a href="https://jackpison.github.io/AirCast/#linux"><img src="docs/img/button-steam-deck.png" width="163" alt="Steam Deck"></a><a href="https://jackpison.github.io/AirCast/#raspberry-pi"><img src="docs/img/button-raspberry-pi.png" width="169" alt="Raspberry Pi"></a>
 </p>
+
+<p align="center"><a href="https://jackpison.github.io/AirCast/">Website</a> · <a href="#install">How to install</a> · <a href="#questions">Questions</a> · <a href="CONTRIBUTING.md">Build it yourself</a> · <a href="https://github.com/sponsors/Jackpison">Sponsor</a></p>
 
 <p align="center">
   <a href="../../releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Jackpison/AirCast?label=release&color=F5B70A&labelColor=1C1C1C"></a>
