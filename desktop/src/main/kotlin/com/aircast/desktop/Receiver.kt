@@ -61,7 +61,7 @@ class Receiver(private val settings: Settings, private val changed: () -> Unit) 
         fun part(name: String, start: () -> Unit) = try { start() } catch (e: Exception) { System.err.println("AirCast: $name did not start: $e"); problems = problems + name }
 
         val receiver = CastReceiver(access, ::openCast)
-        val web = WebPages({ settings.name })
+        val web = WebPages({ settings.name }, id = settings.uuid)
         part("Browser sharing") {
             https = HttpServer(Cast.PORT, settings.identity().serverContext(), "AirCast-https", onWebSocket = { r, ws -> if (r.path == Cast.PATH) receiver.serve(ws) }) { web.secure(it) }
         }

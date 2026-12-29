@@ -4,6 +4,27 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
+## [0.2.1] - 2026-12-29
+
+### Changed
+
+- A new logo, a folded A in white and gold, on every app, the Fire TV tile, the installer and the website. The opening animation unfolds it.
+- A calmer, tidier design on TVs, phones and computers. Settings and lists are grouped, every icon belongs to one set, and gold marks only what is chosen or switched on.
+- Media opens with large cards for videos, music and photos. Help does the same for each kind of device.
+- Empty pages say what to do next, and the phone shows when it is looking for a TV.
+- The phone app has four tabs instead of six. Features and Help are in Settings, which opens as a short list.
+- Typing the TV's address starts with the numbers of your own network, on a number pad, with Connect in view above the keyboard.
+
+### Fixed
+
+- The PIN stands in the middle of the screen, and the rest is dimmed.
+- The Fire TV home screen shows AirCast as a full tile, not as a small icon on grey.
+- The phone app now finds the TV on routers that block the usual way of searching, and while a VPN is on. When nothing answers, it looks through the home network itself.
+- Less lag when a video starts: the TV no longer holds back pictures from an iPhone in case they come out of order.
+- The moving banner stops as soon as a device connects, so that a small TV stick has its video chip free for the picture.
+- The first moment of sound is no longer cut off after a silence.
+- Videos sent as a link, such as YouTube, start after half a second of loading instead of a full second.
+
 ## [0.2.0] - 2026-12-29
 
 If you have 0.1.0, install this version by hand once. From here on, the TV app updates itself.

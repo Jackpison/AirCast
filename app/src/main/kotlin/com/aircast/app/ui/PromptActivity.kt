@@ -23,7 +23,7 @@ abstract class PromptActivity : Activity(), Prompts.Host {
     /** Panels that take over the remote, the topmost last. */
     private val overlays = ArrayList<View>()
     private var before: View? = null
-    protected val isCovered get() = overlays.isNotEmpty()
+    val isCovered get() = overlays.isNotEmpty()
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -37,6 +37,7 @@ abstract class PromptActivity : Activity(), Prompts.Host {
     fun addOverlay(v: View) {
         if (overlays.isEmpty()) before = root.findFocus()
         overlays += v
+        LoopView.restNow()
         root.addView(v, Ui.fill())
         prompt?.takeIf { it !== v }?.bringToFront() // a question about access stays on top
         holdFocus()
@@ -77,13 +78,14 @@ abstract class PromptActivity : Activity(), Prompts.Host {
             ).also { allow.post { allow.requestFocus() } }
         } else ui.column(
             ui.text("Enter this PIN on your device", 18f, ui.muted),
-            ui.display(pin!!.toList().joinToString(" "), 68f).apply { contentDescription = "PIN $pin" }, gap = 8,
-        )
+            ui.display(pin!!, 72f).apply { letterSpacing = .16f; setPadding(ui.dp(12), 0, 0, 0) }.apply { contentDescription = "PIN $pin" }, gap = 8,
+        ).apply { gravity = Gravity.CENTER_HORIZONTAL }
         panel.background = ui.surface(18)
         panel.elevation = ui.dp(24).toFloat()
         panel.setPadding(ui.dp(34), ui.dp(30), ui.dp(34), ui.dp(32))
         val shade = FrameLayout(this).apply {
-            if (request != null) { setBackgroundColor(Color.argb(170, 0, 0, 0)); isClickable = true; isFocusable = false }
+            setBackgroundColor(Color.argb(170, 0, 0, 0))
+            if (request != null) { isClickable = true; isFocusable = false }
             addView(panel, FrameLayout.LayoutParams(if (request != null && !ui.compact) ui.dp(560) else WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER)
                 .apply { setMargins(ui.dp(20), 0, ui.dp(20), 0) })
         }

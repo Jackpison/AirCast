@@ -1,0 +1,45 @@
+package com.aircast.core
+
+import org.junit.Assert.*
+import org.junit.Test
+import java.net.InetAddress
+import java.util.concurrent.CopyOnWriteArrayList
+
+class FinderTest {
+    private val here = InetAddress.getByName("127.0.0.1")
+
+    private fun look(port: Int): List<Finder.Receiver> {
+        val found = CopyOnWriteArrayList<Finder.Receiver>()
+        // 127.0.0.2 to 9 are this machine too; the server says which of them was asked.
+        Finder.look((1..9).map { InetAddress.getByName("127.0.0.$it") }, port) { found += it }
+        return found.sortedBy { it.host }
+    }
+
+    @Test fun `finds a TV by its web page alone`() {
+        val web = WebPages({ "Bed & <Bath>" }, id = "abc")
+        HttpServer(0, name = "test") { web.plain(it, 8444) }.use { s ->
+            val found = look(s.port)
+            assertEquals(Finder.Receiver("abc", "Bed & <Bath>", "127.0.0.1", 8444), found.first())
+            assertEquals(9, found.size)
+        }
+    }
+
+    @Test fun `finds a TV that runs 0_2_0, which does not say its id`() {
+        val web = WebPages({ "Fire TV" })
+        HttpServer(0, name = "test") { web.plain(it, 8445) }.use { s -> assertEquals(Finder.Receiver("", "Fire TV", "127.0.0.1", 8445), look(s.port).first()) }
+    }
+
+    @Test fun `leaves everything else alone`() {
+        HttpServer(0, name = "test") { HttpResponse.text(200, "a printer") }.use { assertTrue(look(it.port).isEmpty()) }
+        val web = WebPages({ "TV" })
+        HttpServer(0, name = "test") { web.plain(it, null) }.use { assertTrue("sharing is off", look(it.port).isEmpty()) }
+        val elsewhere = String(web.plain(HttpRequest("GET", "/", emptyMap(), emptyMap(), ByteArray(0), here, here), 1).body)
+        assertNull("a link to another device", Finder.read(elsewhere, "10.0.0.9", ""))
+    }
+
+    @Test fun `looks at the home network and not at itself`() {
+        val n = Finder.neighbours(InetAddress.getByName("192.168.1.20")).map { it.hostAddress }
+        assertEquals(253, n.size)
+        assertTrue("192.168.1.1" in n && "192.168.1.254" in n && "192.168.1.20" !in n)
+    }
+}

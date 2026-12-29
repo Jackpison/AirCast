@@ -194,7 +194,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
         private fun menu() {
             fill(Rectangle2D.Float(0f, 0f, 208f, h), Color(0x0E0E0E)); fill(Rectangle2D.Float(207f, 0f, 1f, h), EDGE)
             mark(28f, 32f, 34f)
-            text("AirCast", 74f, 57f, 22f, face = HEADING)
+            text("Cast", 74f + text("Air", 74f, 57f, 22f, face = HEADING), 57f, 22f, GOLD, face = HEADING)
             Page.entries.forEachIndexed { i, p ->
                 val y = 92f + i * 50
                 val here = page == p
@@ -236,7 +236,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
                 Way("laptop", "Another computer", "In a browser\n${receiver.webAddress ?: "…"}")).forEachIndexed { i, way ->
                 val x = b.x + i * (tile + gap)
                 card(x, y, tile, 82f) { page = Page.HELP }
-                badge(way.icon, x + 14, y + 20, 42f)
+                badge(way.icon, x + 14, y + 20, 42f, golden = true)
                 text(way.who, x + 70, y + 29, 15.5f, bold = true, width = tile - 80)
                 lines(way.how, x + 70, y + 48, tile - 74, 12.5f)
             }
@@ -273,6 +273,14 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
 
         private fun line(i: Int, x: Float, y: Float, width: Float) { if (i > 0) fill(Rectangle2D.Float(x + 18, y + 41 + i * 30, width - 36, 1f), EDGE) }
 
+        /** A line in a card that holds several, with a hairline above all but the first. */
+        private fun line(i: Int, x: Float, y: Float, width: Float, height: Float, act: () -> Unit) {
+            val on = focus == spots.size
+            spots += Spot(Rectangle2D.Float(x, y, width, height), act)
+            if (i > 0) fill(Rectangle2D.Float(x + 14, y, width - 28, 1f), EDGE)
+            if (on) framed(x + 4, y + 3, width - 8, height - 5, 13f, HIGH, DEEP, 2f)
+        }
+
         private fun resolution() = settings.resolution.let { if (it == 0) "Automatic" else if (it == 2160) "4K" else "${it}p" }
 
         private fun title(s: String) = text(s, 248f, 70f, 34f, face = HEADING)
@@ -298,9 +306,9 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             list.forEachIndexed { i, f ->
                 val x = 248 + i % 3 * (width + gap); val y = 96 + i / 3 * (height + gap)
                 card(x, y, width, height, f.act)
-                badge(f.icon, x + 14, y + 13, 34f)
+                badge(f.icon, x + 14, y + 13, 34f, golden = f.on == true)
                 if (f.on != null) toggle(x + width - 56, y + 18, f.on)
-                f.value?.let { v -> g.font = BODY.deriveFont(Font.BOLD, 14f); text(v, x + width - 16 - g.fontMetrics.stringWidth(v), y + 35, 14f, GOLD, bold = true) }
+                f.value?.let { v -> g.font = BODY.deriveFont(Font.BOLD, 14f); text(v, x + width - 16 - g.fontMetrics.stringWidth(v), y + 35, 14f, SOFT, bold = true) }
                 text(f.name, x + 15, y + height - 34, 15.5f, bold = true, width = width - 28)
                 text(f.detail, x + 15, y + height - 15, 12.5f, MUTED, width = width - 28)
             }
@@ -308,22 +316,24 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
 
         /** As many lines as fit. The wheel and the arrow keys reach the others. */
         private fun <T> list(all: List<T>, y: Float, icon: (T) -> String, name: (T) -> String, detail: (T) -> String, value: String, act: (T) -> Unit) {
-            val step = 62f
+            val step = 56f
             length = all.size; rows = max(1, ((h - y - 34) / step).toInt()); first = first.coerceIn(0, max(0, length - rows))
             val begin = spots.size
-            all.drop(first).take(rows).forEachIndexed { i, item ->
+            val shown = all.drop(first).take(rows)
+            surface(248f, y, w - 288, shown.size * step)
+            shown.forEachIndexed { i, item ->
                 val top = y + i * step
-                card(248f, top, w - 288, 54f) { act(item) }
-                badge(icon(item), 260f, top + 10, 34f)
+                line(i, 248f, top, w - 288, step) { act(item) }
+                badge(icon(item), 262f, top + 11, 34f)
                 g.font = BODY.deriveFont(Font.BOLD, 14f)
                 val right = g.fontMetrics.stringWidth(value)
                 text(name(item), 308f, top + 24, 15.5f, bold = true, width = w - 288 - 100 - right)
                 text(detail(item), 308f, top + 42, 12.5f, MUTED, width = w - 288 - 100 - right)
-                text(value, w - 60 - right, top + 33, 14f, GOLD, bold = true)
+                text(value, w - 60 - right, top + 33, 14f, SOFT, bold = true)
             }
             listed = begin until spots.size
             if (length > rows) {
-                val space = rows * step - 8; val part = max(24f, space * rows / length)
+                val space = rows * step; val part = max(24f, space * rows / length)
                 fill(box(w - 32, y, 4f, space, 2f), EDGE); fill(box(w - 32, y + (space - part) * first / (length - rows), 4f, part, 2f), GOLD)
                 middle("${first + 1} to ${min(length, first + rows)} of $length", h - 14, 12.5f, MUTED, centre = 248 + (w - 288) / 2)
             }
@@ -383,7 +393,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             cards.forEachIndexed { i, (icon, who, how) ->
                 val x = 248 + i * (tile + 12)
                 surface(x, 96f, tile, min(h - 190, 350f))
-                badge(icon, x + 20, 116f, 42f)
+                badge(icon, x + 20, 116f, 42f, golden = true)
                 text(who, x + 20, 184f, 17f, bold = true, width = tile - 36)
                 lines(how, x + 20, 210f, tile - 40, 14f)
             }
@@ -392,17 +402,18 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
 
         private fun settings() {
             title("Settings")
-            var y = 92f
+            var y = 96f; var at = 0
+            surface(248f, y, w - 288, 7 * 56f)
             fun row(name: String, detail: String, value: String, on: Boolean? = null, action: () -> Unit) {
                 val x = 248f; val width = w - 288
                 val top = y
-                card(x, top, width, 54f, action)
+                line(at++, x, top, width, 56f, action)
                 text(name, x + 18, top + 23, 16f, bold = true)
                 text(detail, x + 18, top + 42, 12.5f, MUTED, width = width - 210)
                 if (on != null) {
                     toggle(x + width - 62, top + 15, on)
-                } else { g.font = BODY.deriveFont(Font.BOLD, 15f); val s = g.fontMetrics.stringWidth(value).coerceAtMost(240); text(value, x + width - 20 - s, top + 33, 15f, GOLD, bold = true, width = 240f) }
-                y += 60
+                } else { g.font = BODY.deriveFont(Font.BOLD, 15f); val s = g.fontMetrics.stringWidth(value).coerceAtMost(240); text(value, x + width - 20 - s, top + 33, 15f, SOFT, bold = true, width = 240f) }
+                y += 56
             }
             val e = editing
             row("Name", if (e != null) "Type the new name, then press Enter" else "What others see when they look for this computer", if (e != null) "$e|" else settings.name) { if (e == null) editing = StringBuilder(settings.name) else press() }

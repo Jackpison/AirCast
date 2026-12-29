@@ -1,21 +1,16 @@
 package com.aircast.app.send
 
-import android.net.Uri
 import com.aircast.app.App
 import com.aircast.core.Cast
-import com.aircast.core.Ssdp
+import com.aircast.core.Finder
 import java.net.InetAddress
-import java.net.URI
 
 /** An AirCast TV found on the network, or typed in by address. */
 data class Tv(val id: String, val name: String, val host: String, val port: Int) {
     companion object {
-        /** Blocks for a few seconds, reporting TVs as they answer. */
-        fun search(local: InetAddress?, seconds: Int = 4, found: (Tv) -> Unit) = Ssdp.search(Ssdp.AIRCAST_TYPE, local, seconds) { f ->
-            val uri = runCatching { URI(f.location) }.getOrNull() ?: return@search
-            val id = f.headers["x-aircast-id"] ?: return@search
-            if (id == App.instance.prefs.uuid) return@search // this device
-            found(Tv(id, Uri.decode(f.headers["x-aircast-name"] ?: "AirCast"), f.address.hostAddress!!, uri.port))
+        /** Blocks for a few seconds, reporting TVs as they are found. */
+        fun search(local: InetAddress?, found: (Tv) -> Unit) = Finder.search(local) { r ->
+            if (r.id != App.instance.prefs.uuid) found(Tv(r.id.ifEmpty { r.host }, r.name, r.host, r.port)) // not this device
         }
 
         fun typed(address: String): Tv? {

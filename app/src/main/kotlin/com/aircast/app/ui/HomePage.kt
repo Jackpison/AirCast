@@ -21,16 +21,23 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
     }
 
     override fun build(): LinearLayout {
-        if (ReceiverService.running == null) return ui.column(ui.banner(ui.column(ui.display("Receive on this device", 32f),
-            ui.text("Let phones and computers on this network show their screen here.", 17f, SOFT),
-            ui.button("Start receiving", primary = true) { prefs.receiving = true; ReceiverService.start(host); App.later(600) { host.refresh() } }
-                .apply { layoutParams = Ui.hug().apply { topMargin = ui.dp(8) } }, gap = 8).inBanner()))
+        val page = ui.column(gap = 12)
+        if (ui.compact) page.addView(brand())
+        if (ReceiverService.running == null) {
+            page.addView(ui.banner(ui.column(ui.display("Receive a screen", 32f),
+                ui.text("Show another phone or a computer on this device.", 16f, ui.soft),
+                ui.button("Start receiving", primary = true) { prefs.receiving = true; ReceiverService.start(host); App.later(600) { host.refresh() } }
+                    .apply { layoutParams = Ui.hug().apply { topMargin = ui.dp(10) } }, gap = 6).inBanner()), Ui.wide())
+            page.addView(ui.section("Works with"), Ui.wide())
+            page.addView(ways(), Ui.wide())
+            return page
+        }
 
         val network = Networks.find(host)
-        val page = ui.column(hero(network), gap = 12)
+        page.addView(hero(network), Ui.wide())
         notices(page)
         page.addView(ui.section("Share from"), Ui.wide())
-        if (ui.compact) ways().forEach { page.addView(it, Ui.wide()) } else page.addView(ui.grid(ways(), across = 3), Ui.wide())
+        page.addView(ways(), Ui.wide())
         val panels = listOf(recent(), device(network))
         if (ui.compact) panels.forEach { page.addView(it, Ui.wide()) }
         else page.addView(ui.row(gap = 12).apply { panels.forEachIndexed { i, p -> addView(p, LinearLayout.LayoutParams(0, MATCH_PARENT, if (i == 0) 1.12f else 1f)) } }, Ui.wide())
@@ -46,7 +53,7 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
         val words = ui.column(ui.chip(status, if (ready) ui.good else ui.danger),
             ui.headline(prefs.name, if (ui.compact) listOf(42f, 34f, 28f) else listOf(46f, 40f, 34f, 30f), if (ui.compact) host.resources.configuration.screenWidthDp - 88 else 390)
                 .apply { setPadding(0, ui.dp(12), 0, ui.dp(6)) },
-            ui.text(if (network == null) "Connect this device to Wi-Fi to start casting." else "Pick this name on the device you want to share.", 16f, SOFT))
+            ui.text(if (network == null) "Connect this device to Wi-Fi to start casting." else "Pick this name on the device you want to share.", 16f, ui.soft))
         words.inBanner()
         if (busy) words.addView(ui.button("Back to what's playing", primary = true) { app.show(PlayerActivity::class.java) }, Ui.hug().apply { topMargin = ui.dp(14) })
         return ui.banner(words)
@@ -57,25 +64,29 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
             page.addView(ui.text("Not running: ${it.joinToString(", ")}. Another casting app may be using the same port. Close it, then restart AirCast.", 16f, ui.danger), Ui.wide())
         }
         when (val u = Updater.state) {
-            is Updater.Available -> page.addView(ui.item(R.drawable.ic_update, "AirCast ${u.release.version} is ready", "Press OK to update") { host.update(u.release) }, Ui.wide())
-            is Updater.Downloading -> page.addView(ui.item(R.drawable.ic_update, "Downloading AirCast ${u.release.version}", null, "${u.percent}%") {}, Ui.wide())
+            is Updater.Available -> page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_update, "AirCast ${u.release.version} is ready", if (App.isTv) "Press OK to update" else "Tap to update") { host.update(u.release) }, Ui.wide()) }, Ui.wide())
+            is Updater.Downloading -> page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_update, "Downloading AirCast ${u.release.version}", null, "${u.percent}%", more = false) {}, Ui.wide()) }, Ui.wide())
             else -> Unit
         }
     }
 
-    private fun ways(): List<View> {
-        fun way(icon: Int, who: String, on: Boolean, how: String, topic: String) =
-            ui.device(icon, who, if (on) how else "Switched off in Settings") { host.open(MainActivity.Section.HELP, topic) }
-        return listOf(
+    private fun ways(): View {
+        fun way(icon: Int, who: String, on: Boolean, how: String, topic: String): View {
+            val detail = if (on) how else "Switched off in Settings"
+            val open = { host.open(MainActivity.Section.HELP, topic) }
+            return if (ui.compact) ui.line(icon, who, detail.replace("\n", " "), onClick = open) else ui.device(icon, who, detail, open)
+        }
+        val all = listOf(
             way(R.drawable.ic_phone, "iPhone & Mac", prefs.airPlay, "Control Centre,\nScreen Mirroring", "iphone"),
             way(R.drawable.ic_android, "Android phone", prefs.webCast, "AirCast app,\nShare", "android"),
-            way(R.drawable.ic_laptop, "Computer", prefs.webCast, "In a browser\n${ReceiverService.webAddress ?: "…"}", "windows"))
+            way(R.drawable.ic_laptop, "Computer", prefs.webCast, if (ReceiverService.webAddress == null) "Chrome or Edge,\nnothing to install" else "In a browser\n${ReceiverService.webAddress}", "windows"))
+        return if (ui.compact) ui.group().apply { all.forEach { addView(it, Ui.wide()) } } else ui.grid(all, across = 3)
     }
 
     /** Who shared here last. */
     private fun recent(): View {
         val last = app.history.entries().take(3)
-        return ui.panel(R.drawable.ic_swap, "Recent", if (last.isEmpty()) listOf(ui.text("Nothing yet. Devices that share here show up in this list.", 14f, ui.muted).apply { setPadding(0, ui.dp(6), 0, ui.dp(10)) })
+        return ui.panel(R.drawable.ic_history, "Recent", if (last.isEmpty()) listOf(ui.text("Nothing yet. Devices that share here show up in this list.", 14f, ui.muted).apply { setPadding(0, ui.dp(6), 0, ui.dp(10)) })
             else last.map { ui.event(glyph(it.name, it.what), it.name, it.what, Features.ago(it.at)) }) { host.open(MainActivity.Section.FEATURES) }
     }
 

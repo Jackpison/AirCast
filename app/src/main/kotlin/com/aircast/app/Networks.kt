@@ -2,6 +2,7 @@ package com.aircast.app
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import java.net.Inet4Address
@@ -9,7 +10,7 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 
 /** How this device is connected. [megabits] is the link speed, or 0 when unknown. */
-data class NetworkInfo(val address: InetAddress, val kind: String, val detail: String, val megabits: Int = 0)
+data class NetworkInfo(val address: InetAddress, val kind: String, val detail: String, val megabits: Int = 0, val network: Network? = null)
 
 object Networks {
     fun connectivity(c: Context) = c.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -23,7 +24,7 @@ object Networks {
                 val caps = manager.getNetworkCapabilities(n) ?: continue
                 if (!caps.hasTransport(transport) || caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
                 val ip = manager.getLinkProperties(n)?.linkAddresses?.map { it.address }?.firstOrNull { it is Inet4Address && !it.isLinkLocalAddress } ?: continue
-                return if (transport == NetworkCapabilities.TRANSPORT_WIFI) wifi(c, ip) else NetworkInfo(ip, kind, "", 1000)
+                return if (transport == NetworkCapabilities.TRANSPORT_WIFI) wifi(c, ip).copy(network = n) else NetworkInfo(ip, kind, "", 1000, n)
             }
         }
         return runCatching {
@@ -33,6 +34,12 @@ object Networks {
                 ?.let { NetworkInfo(it, "Network", "") }
         }.getOrNull()
     }
+
+    /**
+     * Makes this phone reach the TV over the home network, also while a VPN is on or while Android prefers mobile data
+     * because the Wi-Fi has no internet. Null, or a VPN that forbids it, leaves everything as it was.
+     */
+    fun prefer(c: Context, home: NetworkInfo?) { runCatching { connectivity(c).bindProcessToNetwork(home?.network) } }
 
     @Suppress("DEPRECATION")
     private fun wifi(c: Context, ip: InetAddress): NetworkInfo {

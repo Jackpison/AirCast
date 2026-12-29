@@ -18,6 +18,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import com.aircast.app.App
 import com.aircast.app.R
+import com.aircast.app.media.Hub
 
 /** False when animations are switched off in the settings of the device. */
 fun animates(c: Context) = Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
@@ -43,7 +44,8 @@ class Backdrop(ui: Ui) : FrameLayout(ui.c) {
 
 /**
  * Plays a short silent video over and over, without the pause that players make at the seam: the file starts with a
- * complete picture, so its packets can simply go round. It rests while hidden, and after some minutes without the remote.
+ * complete picture, so its packets can simply go round. It rests while hidden or covered, while a device shares its screen,
+ * and after some minutes without the remote. A small TV stick needs its video chip for the picture that is about to come.
  */
 @SuppressLint("ViewConstructor")
 class LoopView(c: Context, private val video: Int, private val videoWidth: Int, private val videoHeight: Int) : TextureView(c), TextureView.SurfaceTextureListener {
@@ -59,7 +61,8 @@ class LoopView(c: Context, private val video: Int, private val videoWidth: Int, 
     /** Moves on, for another few minutes. */
     fun play() {
         App.cancel(rest)
-        if (!isAvailable || !isShown || windowVisibility != VISIBLE || !animates(context)) return
+        if (!isAvailable || !isShown || windowVisibility != VISIBLE || !Hub.isIdle || (context as? PromptActivity)?.isCovered == true || !animates(context)) return
+        current = this
         App.later(REST_MS, rest)
         if (player == null) player = Player(Surface(surfaceTexture), before).apply { start() }
     }
@@ -133,5 +136,12 @@ class LoopView(c: Context, private val video: Int, private val videoWidth: Int, 
         }
     }
 
-    private companion object { const val REST_MS = 180_000L; const val RETRY_MS = 3_000L }
+    companion object {
+        private const val REST_MS = 180_000L
+        private const val RETRY_MS = 3_000L
+        private var current: LoopView? = null
+
+        /** Frees the video chip at once. The next step of the remote starts the banner again, if nothing speaks against it. */
+        fun restNow() { current?.stop(); current = null }
+    }
 }

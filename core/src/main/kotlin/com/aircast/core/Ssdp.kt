@@ -44,6 +44,8 @@ object Ssdp {
         MulticastSocket(InetSocketAddress(local, 0)).use { socket ->
             if (local != null) NetworkInterface.getByInetAddress(local)?.let { socket.networkInterface = it }
             socket.timeToLive = 4
+            socket.broadcast = true
+            val everyone = local?.let(Finder::broadcast) // passes routers that hold multicast back
             val query = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\n" +
                 "MX: 1\r\nST: $type\r\n\r\n").toByteArray()
             val end = System.nanoTime() + seconds * 1_000_000_000L
@@ -53,7 +55,9 @@ object Ssdp {
             socket.soTimeout = 200
             while (System.nanoTime() < end) {
                 if (sent < 3 && System.nanoTime() > nextQuery) {
-                    socket.send(DatagramPacket(query, query.size, GROUP, PORT))
+                    // One way may be closed while the other works.
+                    val sentTo = listOfNotNull(GROUP, everyone).count { to -> runCatching { socket.send(DatagramPacket(query, query.size, to, PORT)) }.isSuccess }
+                    if (sentTo == 0) throw IOException("The network takes no questions")
                     sent++
                     nextQuery = System.nanoTime() + 500_000_000L
                 }

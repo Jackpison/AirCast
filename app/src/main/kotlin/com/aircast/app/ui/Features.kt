@@ -47,11 +47,11 @@ class Features(private val host: MainActivity) {
     private val recent: Feature
         get() {
             val entries = app.history.entries()
-            return Feature(R.drawable.ic_phone, "Recent", entries.firstOrNull()?.let { "${it.name}, ${ago(it.at)}" } ?: "Devices that shared here", entries.size.takeIf { it > 0 }?.toString()) {
+            return Feature(R.drawable.ic_history, "Recent", entries.firstOrNull()?.let { "${it.name}, ${ago(it.at)}" } ?: "Devices that shared here", entries.size.takeIf { it > 0 }?.toString()) {
                 if (entries.isEmpty()) { host.sheet.tell("Recent", "Devices that share their screen here will be listed."); return@Feature }
                 val sheet = host.sheet.options("Recent")
                 entries.take(12).forEach { sheet.add(Sheet.Option(it.name, "${it.what} · ${ago(it.at)}", R.drawable.ic_phone)) {} }
-                sheet.add(Sheet.Option("Clear this list", icon = R.drawable.ic_stop)) { app.history.clear(); host.refresh() }
+                sheet.add(Sheet.Option("Clear this list", icon = R.drawable.ic_trash)) { app.history.clear(); host.refresh() }
             }
         }
 
@@ -62,10 +62,10 @@ class Features(private val host: MainActivity) {
             whileShowing(R.drawable.ic_mute, "Mute", "Silence one screen, keep the others", "Mute"),
             whileShowing(R.drawable.ic_swap, "Switch screens", "Choose which one has the sound", "Switch"),
             switch(R.drawable.ic_wifi, "Connection speed", "Shown when a screen appears", prefs.showSpeed) { prefs.showSpeed = it }),
-        "Picture and sound" to listOf(picture, games, pick(R.drawable.ic_settings, "Delay", "Raise it if something stutters", choices.delay),
+        "Picture and sound" to listOf(picture, games, pick(R.drawable.ic_history, "Delay", "Raise it if something stutters", choices.delay),
             switch(R.drawable.ic_image, "HEVC", "Needed for 4K from Apple devices", prefs.hevc, restart = true) { prefs.hevc = it }),
         "Connecting" to listOf(access,
-            Feature(R.drawable.ic_phone, "Remembered devices", "These connect without asking", app.access.devices().size.toString()) { forgetDevices(host) },
+            Feature(R.drawable.ic_check, "Remembered devices", "These connect without asking", app.access.devices().size.toString()) { forgetDevices(host) },
             switch(R.drawable.ic_phone, "AirPlay", "iPhone, iPad and Mac", prefs.airPlay, restart = true) { prefs.airPlay = it },
             switch(R.drawable.ic_laptop, "App and browsers", "Android, Windows and Chromebook", prefs.webCast, restart = true) { prefs.webCast = it },
             switch(R.drawable.ic_server, "DLNA", "Media apps such as VLC", prefs.dlna, restart = true) { prefs.dlna = it }, recent),
@@ -102,14 +102,14 @@ fun forgetDevices(host: MainActivity) {
     if (known.isEmpty()) { host.sheet.tell("Remembered devices", "None yet. Devices you allow are listed here."); return }
     val sheet = host.sheet.options("Remembered devices", "Choose one to forget it. It has to ask again next time.")
     known.forEach { d -> sheet.add(Sheet.Option(d.name, icon = R.drawable.ic_phone)) { access.forget(d.id); host.refresh() } }
-    sheet.add(Sheet.Option("Forget all", icon = R.drawable.ic_stop)) { access.forgetAll(); host.refresh() }
+    sheet.add(Sheet.Option("Forget all", icon = R.drawable.ic_trash)) { access.forgetAll(); host.refresh() }
 }
 
 /** All features as tiles, by what they are for. */
 class FeaturesPage(host: MainActivity) : ColumnPage(host) {
     private val features = Features(host)
 
-    override fun build(): LinearLayout = ui.column(heading("What AirCast can do"), gap = 8).apply {
-        features.all().forEach { (name, group) -> addView(ui.label(name)); addView(ui.features(group, across = 3), Ui.wide()) }
+    override fun build(): LinearLayout = ui.column(heading("Features", "Everything AirCast can do. Gold means it is on."), gap = 10).apply {
+        features.all().forEach { (name, group) -> addView(ui.section(name)); addView(ui.features(group, across = 3), Ui.wide()) }
     }
 }

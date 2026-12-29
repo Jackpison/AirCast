@@ -12,6 +12,7 @@ a:hover { color: var(--accent); }
 :focus-visible { outline: 3px solid var(--cream); outline-offset: 4px; border-radius: 4px; }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px var(--edge); }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 600; text-decoration: none; }
+.brand b { font-weight: inherit; color: #fbbf24; }
 nav { display: flex; gap: clamp(16px, 3vw, 34px); font-size: 16px; }
 nav a { text-decoration: none; padding: 8px 0; }
 section { padding: clamp(56px, 9vw, 128px) var(--edge) 0; max-width: 1560px; margin: 0 auto; }

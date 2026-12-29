@@ -32,7 +32,7 @@ jobs:
       - name: Check the Gradle wrapper
         run: echo "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
       - name: Test and build
-        run: ./gradlew :core:test :app:testTvReleaseUnitTest :app:testPhoneReleaseUnitTest :app:lintTvRelease :app:assembleTvRelease :app:assemblePhoneRelease --stacktrace
+        run: ./gradlew :core:test :app:testTvReleaseUnitTest :app:testPhoneReleaseUnitTest :app:lintTvRelease :app:lintPhoneRelease :app:assembleTvRelease :app:assemblePhoneRelease --stacktrace
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-build-android

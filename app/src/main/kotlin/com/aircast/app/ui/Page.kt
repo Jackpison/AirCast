@@ -25,9 +25,15 @@ abstract class Page(protected val host: MainActivity) {
     /** Where the remote starts on this page. */
     open val firstFocus: View? get() = view.focusables().firstOrNull()
 
-    protected companion object { const val SOFT = 0xFFD6D1CA.toInt() }
+    /** The name of the page, in the same place on every page. */
+    protected fun heading(t: String, detail: String? = null): LinearLayout = ui.column(ui.display(t, if (ui.compact) 30f else 34f), gap = 4).apply {
+        if (detail != null) addView(ui.text(detail, 16f, ui.muted))
+        setPadding(0, 0, 0, ui.dp(10))
+    }
 
-    protected fun heading(t: String) = ui.display(t, if (ui.compact) 30f else 34f).apply { setPadding(0, 0, 0, ui.dp(6)) }
+    /** AirCast's name above the first pages of a phone, where there is no menu that shows it. */
+    protected fun brand() = ui.row(android.widget.ImageView(host).apply { setImageResource(com.aircast.app.R.drawable.ic_mark); layoutParams = LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)) }, ui.wordmark(20f), gap = 10)
+        .apply { setPadding(0, 0, 0, ui.dp(4)) }
 
     /** The room around words in a banner. On a TV, the light keeps the right half to itself. */
     protected fun LinearLayout.inBanner() = apply { setPadding(ui.dp(if (ui.compact) 22 else 28), ui.dp(20), ui.dp(if (ui.compact) 22 else 250), ui.dp(20)) }

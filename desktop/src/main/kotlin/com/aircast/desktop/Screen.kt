@@ -1,6 +1,7 @@
 package com.aircast.desktop
 
 import com.aircast.core.Cast
+import com.aircast.core.H264Order
 import com.aircast.core.SyncClock
 import java.io.File
 import java.util.concurrent.ArrayBlockingQueue
@@ -101,7 +102,7 @@ class Screen(val name: String, val via: String, latencyMs: Int, private val askK
                 if (waiting && !p.key) { askAgain(); continue }
                 waiting = false
                 try {
-                    (decoder ?: VideoDecoder.live("h264").also { decoder = it; codec = "h264" }).decode(p.data, p.showAtUs) { picture ->
+                    (decoder ?: VideoDecoder.live("h264").also { decoder = it; codec = "h264" }).decode(if (codec == "h264") H264Order.promise(p.data) else p.data, p.showAtUs) { picture ->
                         width = picture.width; height = picture.height
                         frames.incrementAndGet()
                         keep(picture)

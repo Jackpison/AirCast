@@ -146,7 +146,7 @@ On Android TV, Google TV and phones, use **Settings › Open by itself over othe
 | Windows, Linux and Raspberry Pi | Built, tested and started on each system by GitHub, including a recording. The Windows installer installs, updates and uninstalls there, and the portable zip keeps its settings in its folder. On Linux, a simulated iPhone's picture and sound were played too |
 | Every screen of the app, on TV and phone | Rendered and driven with a simulated remote |
 | The whole app on an emulated Android 11 TV | A simulated iPhone was approved with the remote, and its picture and sound played; an older version found, downloaded and installed an update |
-| Real iPhone 15 Pro Max to a Fire TV Stick and an Android TV | The picture is smooth. The sound fix of 0.2.0 is **not yet** confirmed there |
+| Real iPhone 15 Pro Max to a Fire TV Stick and an Android TV | Picture and sound work well with 0.2.0 on the Fire TV Stick. The quicker video start of 0.2.1 is **not yet** confirmed there |
 | Real Android phone, Windows PC, Steam Deck and Raspberry Pi | **Not yet** |
 
 ## Build
