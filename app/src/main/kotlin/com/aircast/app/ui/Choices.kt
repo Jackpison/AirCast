@@ -20,7 +20,7 @@ class Choices(private val host: MainActivity) {
     /** Settings that other devices notice need the receivers to start again. */
     private fun apply(change: () -> Unit) { change(); ReceiverService.restart(host) }
 
-    val access = Choice("New devices", "Choose PIN if people you don't know use this network", listOf(AccessMode.ASK, AccessMode.PIN, AccessMode.OPEN), { prefs.accessMode }, {
+    val access = Choice("New devices", "What happens when a new device connects", listOf(AccessMode.ASK, AccessMode.PIN, AccessMode.OPEN), { prefs.accessMode }, {
         when (it) {
             AccessMode.ASK -> Sheet.Option("Ask me", "You approve each device once with the remote")
             AccessMode.PIN -> Sheet.Option("PIN", "Safest. Each device enters a PIN from the TV once")
@@ -28,7 +28,7 @@ class Choices(private val host: MainActivity) {
         }
     }) { apply { prefs.accessMode = it } }
 
-    val resolution = Choice("iPhone and Mac resolution", "Automatic uses 4K when the TV, its video chip and the network can do it", listOf(0, 720, 1080, 1440, 2160), { prefs.resolution }, {
+    val resolution = Choice("Resolution", "For iPhone, iPad and Mac. Automatic picks the best", listOf(0, 720, 1080, 1440, 2160), { prefs.resolution }, {
         when (it) {
             0 -> Sheet.Option("Automatic", "The best this TV and network can do")
             2160 -> Sheet.Option("4K", "Newer iPhones, iPads and Macs; needs fast Wi-Fi")
@@ -36,7 +36,7 @@ class Choices(private val host: MainActivity) {
         }
     }) { apply { prefs.resolution = it } }
 
-    val delay = Choice("Delay", "Raise it if the picture or sound stutters, lower it for games", listOf(40, 70, 100, 150, 250, 400), { prefs.delayMs }, {
+    val delay = Choice("Delay", "Higher is smoother, lower is quicker for games", listOf(40, 70, 100, 150, 250, 400), { prefs.delayMs }, {
         Sheet.Option("$it ms", when (it) { 40 -> "For games"; 100 -> "Balanced"; 400 -> "For weak Wi-Fi"; else -> null })
     }) { prefs.delayMs = it }
 

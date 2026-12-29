@@ -220,10 +220,6 @@ class MainActivity : PromptActivity(), Hub.Listener {
     // --- Things Android has to answer ---
 
     fun update(release: Release) {
-        if (!Updater.installs) {
-            runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Updater.PAGE))) }.onFailure { App.instance.say("Open ${Updater.PAGE} in a browser") }
-            return
-        }
         if (Updater.mayInstall(this)) { Updater.install(this, release); return }
         sheet.confirm("Let AirCast install its updates",
             "Android asks this once. Switch on AirCast in the list that opens, then come back here." +

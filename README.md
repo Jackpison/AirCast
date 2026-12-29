@@ -14,17 +14,20 @@ Every release has a file for each device. The [website](https://jackpison.github
 
 | To receive on | File |
 |---|---|
-| Fire TV Stick, Android TV, Google TV | `AirCast-X.Y.Z-TV.apk` |
+| Fire TV with Fire OS 6 or newer | `AirCast-X.Y.Z-TV.apk` |
+| Android TV and Google TV with Android 7.1 or newer | `AirCast-X.Y.Z-TV.apk` |
 | Windows 10 or 11 | Installer `AirCast-X.Y.Z-Windows-setup.exe`, or portable `AirCast-X.Y.Z-Windows-portable.zip` |
 | Linux, Steam Deck | `AirCast-X.Y.Z-Linux.AppImage`, or `-Linux.deb` |
 | Raspberry Pi 4 and 5, 64-bit | `AirCast-X.Y.Z-RaspberryPi.deb` |
 
 | To send from | File |
 |---|---|
-| Android phone | `AirCast-X.Y.Z-Phone.apk` |
+| Android phone or tablet, Android 7.1 or newer | `AirCast-X.Y.Z-Android.apk` |
 | iPhone, iPad, Mac, or any browser | Nothing |
 
-`-TV-arm`, `-TV-arm64`, `-TV-x86` and `-TV-x86_64` are smaller TV files for one processor each.
+`TV.apk` runs on all of these TVs. `TV-arm32.apk` (most Fire TV Sticks), `TV-arm64.apk`, `TV-x86.apk` and `TV-x86_64.apk` are the same app for one processor each, and about a third of the size.
+
+It does not run on Fire TV Sticks with Vega OS, on Samsung, LG or Roku TVs, or on Apple TV. Connect a computer or an Android TV box to those.
 
 ## What you can send
 
@@ -78,7 +81,7 @@ adb install AirCast-*-TV.apk
 
 ### On an Android phone
 
-Install `AirCast-X.Y.Z-Phone.apk`. It does not come from the Play Store, so **Google Play Protect** may warn about it or stop it, because it does not know the app and the app can capture the screen. The phone app asks for no permission it does not need: it cannot install apps, start by itself or draw over other apps. If you trust the file, choose **More details › Install anyway**.
+Install `AirCast-X.Y.Z-Android.apk`. It does not come from the Play Store, so **Google Play Protect** may warn about it or stop it, because it does not know the app and the app can capture the screen. The phone app asks for no permission it does not need: it cannot install apps, start by itself or draw over other apps. If you trust the file, choose **More details › Install anyway**.
 
 ### On a computer
 
@@ -94,7 +97,7 @@ If a firewall is on, open TCP ports 7000, 8080 and 8444 and the UDP ports for di
 
 ### Updates
 
-On a TV, AirCast looks for a new version once a day while it is open, and shows it on the home screen. The first time, Android asks you to allow AirCast to install apps. You can also check under **Settings › Updates and about**, or switch the daily check off there.
+On TVs and phones, AirCast looks for a new version once a day while it is open, and shows it on its first page or under Settings. The first time, Android asks you to allow AirCast to install apps. You can also check under **Settings › Updates**, or switch the daily check off there.
 
 An update is installed only if it matches the checksum on GitHub and is signed with the same key as the app you have.
 
@@ -106,7 +109,7 @@ AirCast shows incoming screens whenever it is open. To let it also appear over o
 adb shell appops set com.aircast.app SYSTEM_ALERT_WINDOW allow
 ```
 
-On Android TV, Google TV and phones, use **Settings › Open by itself over other apps** in AirCast instead.
+On Android TV, Google TV and phones, use **Settings › General › Open by itself over other apps** in AirCast instead.
 
 ## 4K
 
@@ -147,7 +150,8 @@ On Android TV, Google TV and phones, use **Settings › Open by itself over othe
 | Every screen of the app, on TV and phone | Rendered and driven with a simulated remote |
 | The whole app on an emulated Android 11 TV | A simulated iPhone was approved with the remote, and its picture and sound played; an older version found, downloaded and installed an update |
 | Real iPhone 15 Pro Max to a Fire TV Stick and an Android TV | Picture and sound work well with 0.2.0 on the Fire TV Stick. The quicker video start of 0.2.1 is **not yet** confirmed there |
-| Real Android phone, Windows PC, Steam Deck and Raspberry Pi | **Not yet** |
+| Real Android phone to a Fire TV Stick | The phone app did not find the TV up to 0.2.1. The new search of 0.2.2 is **not yet** confirmed there |
+| Real Windows PC, Steam Deck and Raspberry Pi | **Not yet** |
 
 ## Build
 
@@ -202,7 +206,7 @@ The second needs Python with `cryptography`, and ffmpeg; the third needs Playwri
 ### Release
 
 1. Set `versionName` in `app/build.gradle.kts`, give that version a section in [CHANGELOG.md](CHANGELOG.md), and push.
-2. On GitHub, open **Releases › Draft a new release**, type the tag `v` plus that version, such as `v0.2.1`, and publish. Leave the title and notes empty. Pushing the tag with git works too.
+2. On GitHub, open **Releases › Draft a new release**, type the tag `v` plus that version, such as `v0.2.2`, and publish. Leave the title and notes empty. Pushing the tag with git works too.
 
 Work goes to the `dev` branch first, and to `main` once every check has passed there.
 

@@ -34,15 +34,12 @@ object Updater {
     data object Installing : State
     data class Failed(val message: String) : State
 
-    const val PAGE = "https://github.com/Jackpison/AirCast/releases/latest"
     private const val LATEST = "https://api.github.com/repos/Jackpison/AirCast/releases/latest"
     private const val MAX_APK = 100_000_000L
 
-    /** The phone app has no permission to install anything, so it opens the download page instead. */
-    val installs = BuildConfig.FLAVOR == "tv"
-
-    private val kinds = if (installs) Build.SUPPORTED_ABIS.mapNotNull { mapOf("armeabi-v7a" to "TV-arm", "arm64-v8a" to "TV-arm64", "x86" to "TV-x86", "x86_64" to "TV-x86_64")[it] } + "TV"
-        else listOf("Phone")
+    /** Installed apps look for exactly these names on a release, so they must stay. */
+    private val kinds = if (BuildConfig.FLAVOR == "tv") Build.SUPPORTED_ABIS.mapNotNull { mapOf("armeabi-v7a" to "TV-arm32", "arm64-v8a" to "TV-arm64", "x86" to "TV-x86", "x86_64" to "TV-x86_64")[it] } + "TV"
+        else listOf("Android")
 
     var state: State = Idle; private set
     var onChanged: (() -> Unit)? = null

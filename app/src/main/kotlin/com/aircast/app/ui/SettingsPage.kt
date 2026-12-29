@@ -16,23 +16,24 @@ import com.aircast.app.BuildConfig
 import com.aircast.app.R
 import com.aircast.app.ReceiverService
 import com.aircast.app.Updater
+import com.aircast.app.media.Recordings
+import com.aircast.core.AccessMode
+import com.aircast.core.Release
 
 /** All settings: groups beside their contents on a TV, one after the other on a phone. */
 class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
     private val choices = Choices(host)
-    private inner class Group(val name: String, val icon: Int, val about: () -> String, val below: LinearLayout.() -> Unit = {}, val fill: LinearLayout.() -> Unit) {
-        val id = View.generateViewId()
-        fun show(page: LinearLayout) { page.addView(ui.group().apply { fill() }, Ui.wide()); page.below() }
-    }
+    private val tv = BuildConfig.FLAVOR == "tv"
+    /** [lead] says what a group is for, [about] what is set in it now. */
+    private inner class Group(val name: String, val icon: Int, val lead: String, val about: () -> String, val fill: LinearLayout.() -> Unit) { val id = View.generateViewId() }
 
     private val groups = listOf(
-        Group("This device", R.drawable.ic_tv, { prefs.name }) { device() },
-        Group("Ways to connect", R.drawable.ic_wifi, { "AirPlay, AirCast app, browsers and DLNA" }) { connections() },
-        Group("Who can connect", R.drawable.ic_lock, { choices.access.value }) { access() },
-        Group("Picture", R.drawable.ic_image, { "Resolution, delay and number of screens" }) { picture() },
-        Group("Recording", R.drawable.ic_record, { choices.recording.value }) { recording() },
-        Group("Running", R.drawable.ic_power, { "Background, opening animation and history" }) { running() },
-        Group("Updates and about", R.drawable.ic_update, { (Updater.state as? Updater.Available)?.let { "Version ${it.release.version} is ready" } ?: "Version ${BuildConfig.VERSION_NAME}" }, { notes() }) { about() },
+        Group("General", if (tv) R.drawable.ic_tv else R.drawable.ic_phone, "The name of this ${if (tv) "TV" else "phone"}, and how AirCast starts", { prefs.name }) { general() },
+        Group("Connections", R.drawable.ic_wifi, "What can share to this ${if (tv) "TV" else "phone"}", ::ways) { connections() },
+        Group("Security", R.drawable.ic_lock, "Who may connect, and what AirCast remembers", { when (prefs.accessMode) { AccessMode.ASK -> "Asks first"; AccessMode.PIN -> "Needs a PIN"; AccessMode.OPEN -> "Allows everyone" } }) { security() },
+        Group("Picture & sound", R.drawable.ic_image, "How a shared screen looks and plays", { choices.resolution.value.let { if (it == "Automatic") "Automatic quality" else "Up to $it" } }) { picture() },
+        Group("Recording", R.drawable.ic_record, "Save what is on the screen as a video", { choices.recording.value }) { recording() },
+        Group("Updates", R.drawable.ic_update, "New versions, and what they bring", { (Updater.state as? Updater.Available)?.let { "${it.release.version} is ready" } ?: "Version ${BuildConfig.VERSION_NAME}" }) { updates() },
     )
     private var group = groups.firstOrNull { it.name == topic } ?: groups.first()
     /** On a phone: whether [group] is open, or the list of all groups. */
@@ -44,7 +45,7 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
     private val pane = Pane(host)
     override val view: View = if (ui.compact) pane else LinearLayout(host).apply {
         val menu = ui.column(heading("Settings").apply { minimumHeight = ui.dp(HEAD) })
-        groups.forEach { g -> menu.addView(ui.line(g.icon, g.name, more = false, onFocus = { select(g) }) { select(g); pane.focusables().firstOrNull()?.requestFocus() }.apply { id = g.id }, Ui.wide()) }
+        groups.forEach { g -> menu.addView(ui.line(g.icon, g.name, g.about(), more = false, onFocus = { select(g) }) { select(g); pane.focusables().firstOrNull()?.requestFocus() }.apply { id = g.id }, Ui.wide()) }
         menu.setPadding(ui.dp(40), ui.dp(28), ui.dp(4), ui.dp(24))
         clipChildren = false
         addView(Pane(host).apply { show(menu) }, LinearLayout.LayoutParams(ui.dp(284), MATCH_PARENT))
@@ -69,14 +70,15 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
         (v.getChildAt(0) as ImageView).imageTintList = colors
         ((v.getChildAt(1) as LinearLayout).getChildAt(0) as TextView).apply { isDuplicateParentStateEnabled = true; setTextColor(ui.swap(if (here) ui.accent else ui.cream, ui.accent)) }
         (v.getChildAt(1) as View).isDuplicateParentStateEnabled = true
+        ((v.getChildAt(1) as LinearLayout).getChildAt(1) as TextView).text = g.about()
     }
 
-    override fun refresh() = fill(fresh = false)
+    override fun refresh() { mark(); fill(fresh = false) }
 
     private fun fill(fresh: Boolean) {
         if (ui.compact) {
-            val page = ui.column(heading(if (inside) group.name else "Settings"), gap = 10)
-            if (inside) group.show(page) else {
+            val page = if (inside) ui.column(heading(group.name, group.lead), gap = 10) else ui.column(heading("Settings"), gap = 10)
+            if (inside) group.fill(page) else {
                 page.addView(ui.group().apply { groups.forEach { g -> addView(ui.line(g.icon, g.name, g.about()) { enter(g) }, Ui.wide()) } }, Ui.wide())
                 page.addView(ui.section("More"))
                 page.addView(ui.group().apply {
@@ -87,9 +89,10 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
             pane.show(page.pad(), fresh)
             return
         }
-        val page = ui.column(gap = 10)
-        group.show(page)
-        page.setPadding(ui.dp(18), ui.dp(28 + HEAD), ui.dp(40), ui.dp(30)) // level with the first group beside it
+        val title = ui.column(ui.text(group.name, 21f, weight = 700), ui.text(group.lead, 15f, ui.muted), gap = 2).apply { minimumHeight = ui.dp(HEAD) }
+        val page = ui.column(title, gap = 10)
+        group.fill(page)
+        page.setPadding(ui.dp(18), ui.dp(28), ui.dp(40), ui.dp(30)) // level with the first group beside it
         // Going left leads back to the group these belong to, not to whichever is nearest.
         page.getTouchables().forEach { it.nextFocusLeftId = group.id }
         pane.show(page, fresh)
@@ -109,75 +112,107 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
 
     // --- Groups ---
 
-    private fun LinearLayout.device() {
-        row("Name", "What others see when they look for this device", prefs.name) {
-            host.sheet.ask("Name", prefs.name, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS, "For example Living room.", maxLength = 40) { v -> apply { prefs.name = v }; host.refresh() }
+    private fun LinearLayout.card(name: String? = null, rows: LinearLayout.() -> Unit) {
+        if (name != null) addView(ui.section(name))
+        addView(ui.group().apply(rows), Ui.wide())
+    }
+
+    private fun ways() = listOfNotNull("AirPlay".takeIf { prefs.airPlay }, "Android".takeIf { prefs.webCast }, "DLNA".takeIf { prefs.dlna }).ifEmpty { listOf("All off") }.joinToString(", ")
+
+    private fun LinearLayout.general() {
+        card {
+            row(if (tv) "TV name" else "Phone name", "Shown on the devices that share to it", prefs.name) {
+                host.sheet.ask(if (tv) "TV name" else "Phone name", prefs.name, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS, "For example Living room.", maxLength = 40) { v -> apply { prefs.name = v }; host.refresh() }
+            }
         }
-        toggle("Show the protocol in the name", "For example “${prefs.name} (AirPlay)”", prefs.showProtocol) { apply { prefs.showProtocol = it } }
+        card("Starting") {
+            if (tv) toggle("Start with the TV", "Ready as soon as the TV is on", prefs.startOnBoot) { prefs.startOnBoot = it }
+            toggle("Run in the background", "Receive while you use other apps", prefs.background) { prefs.background = it }
+            if (tv && Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(host)) row("Open by itself over other apps", "Android asks you to allow this. If nothing opens, see Help › Fire TV", "Allow") {
+                runCatching { host.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${host.packageName}"))) }
+                    .onFailure { host.open(MainActivity.Section.HELP, "firetv") }
+            }
+            toggle("Opening animation", "Show the logo when AirCast opens", prefs.intro) { prefs.intro = it }
+        }
     }
 
     private fun LinearLayout.connections() {
-        toggle("AirPlay", "iPhone, iPad and Mac", prefs.airPlay) { apply { prefs.airPlay = it } }
-        toggle("AirCast app and browsers", "Android, Windows, ChromeOS and other AirCast TVs", prefs.webCast) { apply { prefs.webCast = it } }
-        toggle("DLNA", "Videos, music and photos from media apps", prefs.dlna) { apply { prefs.dlna = it } }
+        card {
+            toggle("AirPlay", "iPhone, iPad and Mac", prefs.airPlay) { apply { prefs.airPlay = it } }
+            toggle("Android and browsers", "The AirCast app, Chrome, Edge and other AirCast TVs", prefs.webCast) { apply { prefs.webCast = it } }
+            toggle("DLNA", "Media apps that send videos, music and photos", prefs.dlna) { apply { prefs.dlna = it } }
+        }
+        card("Advanced") {
+            toggle("Add the type to the name", "“${prefs.name} (AirPlay)”", prefs.showProtocol) { apply { prefs.showProtocol = it } }
+            row("Proxy", "Only for networks that need one for internet video", prefs.proxy.ifEmpty { "None" }) {
+                host.sheet.ask("Proxy", prefs.proxy, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI, "Address and port, such as 10.0.0.5:3128. Leave empty for none.") { v -> prefs.proxy = v; app.applyProxy(); host.refresh() }
+            }
+        }
     }
 
-    private fun LinearLayout.access() {
-        pick(choices.access)
-        row("Remembered devices", "These connect without asking", app.access.devices().size.toString()) { forgetDevices(host) }
+    private fun LinearLayout.security() {
+        card {
+            pick(choices.access)
+            row("Allowed devices", "They connect without asking", app.access.devices().size.toString()) { forgetDevices(host) }
+        }
+        card("Privacy") {
+            row("Clear recent devices", "The list on the home screen", app.history.entries().size.toString()) { app.history.clear(); host.refresh() }
+        }
     }
 
     private fun LinearLayout.picture() {
-        pick(choices.resolution)
-        toggle("HEVC", "Needed for anything above 1080p from Apple devices", prefs.hevc) { apply { prefs.hevc = it } }
-        pick(choices.delay)
-        toggle("Fill the screen", "Crops the picture instead of showing black bars", prefs.fill) { prefs.fill = it }
-        toggle("Hardware decoding", "Keep this on unless the picture is damaged", prefs.hardware) { apply { prefs.hardware = it } }
-        pick(choices.screens)
-        toggle("Show connection speed", "For a few seconds when a screen appears", prefs.showSpeed) { prefs.showSpeed = it }
+        card {
+            pick(choices.resolution)
+            toggle("Fill the screen", "Crop the picture instead of showing black bars", prefs.fill) { prefs.fill = it }
+            pick(choices.delay)
+            pick(choices.screens)
+            toggle("Keep music playing", "After you leave the player", prefs.keepPlaying) { prefs.keepPlaying = it }
+        }
+        card("Advanced") {
+            toggle("HEVC video", "Needed above 1080p from Apple devices", prefs.hevc) { apply { prefs.hevc = it } }
+            toggle("Hardware decoding", "Switch off only if the picture is damaged", prefs.hardware) { apply { prefs.hardware = it } }
+            toggle("Show connection speed", "For a few seconds when a screen appears", prefs.showSpeed) { prefs.showSpeed = it }
+        }
     }
 
-    private fun LinearLayout.recording() {
+    private fun LinearLayout.recording() = card {
         pick(choices.recording)
-        row("Recordings", "Play, copy or delete them under Media", null) { host.open(MainActivity.Section.RECORDINGS) }
+        row("Saved recordings", "Play, copy or delete them", Recordings.list().size.toString()) { host.open(MainActivity.Section.RECORDINGS) }
     }
 
-    private fun LinearLayout.running() {
-        toggle("Stay ready in the background", "Receive while other apps are open", prefs.background) { prefs.background = it }
-        if (BuildConfig.FLAVOR == "tv") toggle("Start with the device", "Ready as soon as the TV is on", prefs.startOnBoot) { prefs.startOnBoot = it }
-        toggle("Keep music playing", "When you leave the player", prefs.keepPlaying) { prefs.keepPlaying = it }
-        if (BuildConfig.FLAVOR == "tv" && Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(host)) row("Open by itself over other apps", "Android needs your permission for this. If nothing opens, see Help › Fire TV.", "Allow") {
-            runCatching { host.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${host.packageName}"))) }
-                .onFailure { host.open(MainActivity.Section.HELP, "firetv") }
+    private fun LinearLayout.updates() {
+        val state = Updater.state
+        val mine = "AirCast ${BuildConfig.VERSION_NAME}"
+        card {
+            when (state) {
+                is Updater.Available -> row("AirCast ${state.release.version} is ready", "You have ${BuildConfig.VERSION_NAME}", "Install") { host.update(state.release) }
+                is Updater.Downloading -> row("Downloading ${state.release.version}", "AirCast closes for a moment when it installs", "${state.percent}%") {}
+                Updater.Installing -> row("Installing", "Confirm it in the window that Android opens", null) {}
+                Updater.Checking -> row(mine, "Looking for a newer version…", null) {}
+                Updater.UpToDate -> row(mine, "This is the newest version", "Check again") { Updater.check() }
+                is Updater.Failed -> row(mine, state.message, "Try again") { Updater.check() }
+                Updater.Idle -> row(mine, checked(), "Check now") { Updater.check() }
+            }
+            toggle("Look for updates every day", "While AirCast is open. It asks before it installs", prefs.updateCheck) { prefs.updateCheck = it }
         }
-        toggle("Opening animation", "Shows the logo for a second when AirCast starts", prefs.intro) { prefs.intro = it }
-        row("Proxy for internet video", "For networks that need one", prefs.proxy.ifEmpty { "None" }) {
-            host.sheet.ask("Proxy", prefs.proxy, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI, "Address and port, such as 10.0.0.5:3128. Leave empty for none.") { v -> prefs.proxy = v; app.applyProxy(); host.refresh() }
-        }
-        row("Clear history", "The recent devices on the home screen", app.history.entries().size.toString()) { app.history.clear(); host.refresh() }
+        val next = (state as? Updater.Available)?.release
+        val changes = next?.changes ?: Release.plain(BuildConfig.CHANGES)
+        if (changes.isEmpty()) return
+        addView(ui.section("What's new in ${next?.version ?: BuildConfig.VERSION_NAME}"))
+        addView(ui.card(ui.text(if (ui.compact) changes else brief(changes), 15f, ui.soft)), Ui.wide())
     }
 
-    private fun LinearLayout.about() {
-        val current = "You have version ${BuildConfig.VERSION_NAME}"
-        when (val s = Updater.state) {
-            is Updater.Available -> row("Update to ${s.release.version}", current, "Install") { host.update(s.release) }
-            is Updater.Downloading -> row("Downloading ${s.release.version}", "AirCast closes for a moment when it installs", "${s.percent}%") {}
-            Updater.Installing -> row("Installing", "Confirm it in the window that Android opens", null) {}
-            Updater.Checking -> row("Checking for updates", current, "…") {}
-            Updater.UpToDate -> row("Check for updates", current, "Up to date") { Updater.check() }
-            is Updater.Failed -> row("Check for updates", s.message, "Try again") { Updater.check() }
-            Updater.Idle -> row("Check for updates", current, null) { Updater.check() }
-        }
-        toggle("Look for updates by itself", "Once a day, while AirCast is open, from its page on GitHub", prefs.updateCheck) { prefs.updateCheck = it }
+    private fun checked(): String {
+        val hours = (System.currentTimeMillis() / 3_600_000).toInt() - prefs.updateCheckedAt
+        return when { prefs.updateCheckedAt == 0 -> "Not checked yet"; hours < 1 -> "Checked just now"; hours < 24 -> "Checked today"; hours < 48 -> "Checked yesterday"; else -> "Checked ${hours / 24} days ago" }
     }
 
-    /** Below the last group. */
-    private fun LinearLayout.notes() {
-        (Updater.state as? Updater.Available)?.release?.changes?.takeIf { it.isNotEmpty() }?.let {
-            addView(ui.section("What's new"))
-            addView(ui.card(ui.text(it.take(1200), 15f, ui.soft)), Ui.wide())
-        }
-        addView(ui.text("AirCast is free software under the GNU GPL v3, built on UxPlay, OpenSSL, libplist and Media3. Source code: github.com/Jackpison/AirCast", 14f, ui.muted).apply { setPadding(ui.dp(4), ui.dp(6), 0, 0) })
+    /** As many whole lines as fit below the rows on a TV, where text alone cannot be scrolled with the remote. */
+    private fun brief(changes: String): String {
+        val lines = changes.lines().let { all -> all.filter { it.startsWith("•") }.ifEmpty { all.filter(String::isNotBlank) } }
+        var room = 10
+        val shown = lines.takeWhile { l -> room -= (l.length + 55) / 56; room >= 0 }
+        return shown.joinToString("\n") + if (shown.size < lines.size) "\nMore on github.com/Jackpison/AirCast/releases" else ""
     }
 
     private companion object { const val HEAD = 60 }

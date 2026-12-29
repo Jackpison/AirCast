@@ -81,7 +81,15 @@ for name, text in {
 }.items():
     (RES / f"drawable/{name}.xml").write_text(text)
 
-# The Fire TV tile, which is also the banner on Android TV.
+# The tile on Fire TV: always a square on a light grey that apps cannot change, so it is see-through and dark. As tall as the
+# tile, with room above and below. The sides swap to black and a deeper gold, because white and pale gold vanish on grey.
+dark = svg("8 11 84 78").replace("#FFFFFF", "#2A2721").replace("#E9E4D6", "#0E0D0B").replace("#8A5600", "#6E4300").replace("#F9BE1E", "#FFC21F")
+# Behind them is Fire TV's own silver, not nothing: some Fire OS versions put a dark square behind see-through icons.
+photo(f'{FONT}<style>svg{{width:100%;display:block}}div{{position:relative}}</style><body style="margin:0;width:512px;height:512px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px">'
+      f'<div style="position:absolute;inset:0;background:#c8ccd2"></div>'
+      f'<div style="width:222px">{dark}</div><div style="font:700 112px/1 Heading;letter-spacing:-.035em;color:#12110e">AirCast</div></body>', 512, 512).save(ROOT / "app/src/tv/res/drawable-nodpi/tile_fire.png", optimize=True)
+
+# The banner on Android TV.
 photo(f'{FONT}<style>svg{{width:100%;display:block}}</style><body style="margin:0;width:640px;height:360px;background:{GLOW};display:flex;align-items:center;justify-content:center;gap:26px">'
       f'<div style="width:150px">{mark}</div><div style="font:700 104px/1 Heading;letter-spacing:-.035em">{NAME}</div></body>', 640, 360).convert("RGB").save(ROOT / "app/src/tv/res/drawable-nodpi/tile.png", optimize=True)
 

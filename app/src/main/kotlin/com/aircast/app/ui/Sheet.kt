@@ -69,10 +69,10 @@ class Sheet(private val host: PromptActivity) {
         go.post { go.requestFocus() }
     }
 
-    fun ask(title: String, value: String, type: Int, detail: String? = null, yes: String = "Save", maxLength: Int = 200, onCancel: () -> Unit = {}, done: (String) -> Unit) {
+    fun ask(title: String, value: String, type: Int, detail: String? = null, yes: String = "Save", maxLength: Int = 200, onCancel: () -> Unit = {}, ending: String? = null, done: (String) -> Unit) {
         val field = EditText(host).apply {
             inputType = type; setSingleLine(); textSize = if (type == InputType.TYPE_CLASS_NUMBER) 32f else if (type == ADDRESS) 26f else 20f
-            if (type == ADDRESS) keyListener = DigitsKeyListener.getInstance("0123456789.") // the number pad with a dot
+            if (type == ADDRESS) { keyListener = DigitsKeyListener.getInstance("0123456789.:"); setRawInputType(ADDRESS) } // the number pad with a dot; a colon can be pasted
             imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
             filters = arrayOf(InputFilter.LengthFilter(maxLength))
             setText(value); setSelection(text.length)
@@ -81,7 +81,18 @@ class Sheet(private val host: PromptActivity) {
         field.setOnEditorActionListener { _, _, _ -> submit(); true }
         val body = ui.column(ui.display(title, 24f), gap = 12)
         if (detail != null) body.addView(ui.text(detail, 15f, ui.muted))
-        body.addView(field, Ui.wide())
+        if (ending == null) body.addView(field, Ui.wide()) else {
+            // Many number pads have no colon, so the end is already there. It goes when somebody pastes another one.
+            val rest = ui.text(ending, 26f, ui.muted)
+            field.minWidth = ui.dp(120)
+            field.setPadding(field.paddingLeft, field.paddingTop, ui.dp(2), field.paddingBottom)
+            field.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+                override fun afterTextChanged(s: android.text.Editable) { rest.visibility = if (':' in s) View.GONE else View.VISIBLE }
+            })
+            body.addView(LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL; addView(field, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)); addView(rest, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)) }, Ui.wide())
+        }
         body.addView(ui.row(ui.button(yes, primary = true) { submit() }, ui.button("Cancel") { close() }, gap = 12).apply { setPadding(0, ui.dp(6), 0, 0) })
         open(body)
         onDismiss = onCancel

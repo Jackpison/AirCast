@@ -21,31 +21,44 @@ $changes
 
 ---
 
-### Downloads
+## Which file do I need?
 
-**To receive: put one of these on the big screen**
+### On the big screen, to receive
 
-| Device | Download |
+| Your device | Download |
 |---|---|
-| Fire TV Stick, Android TV, Google TV | $(get TV.apk "TV app") |
-| Windows 10 or 11 | $(get Windows-setup.exe "Installer"), or $(get Windows-portable.zip "portable zip") |
-| Linux, Steam Deck | $(get Linux.AppImage "AppImage"), or $(get Linux.deb ".deb") |
-| Raspberry Pi 4 and 5, 64-bit | $(get RaspberryPi.deb ".deb") |
+| **Fire TV** Stick, Cube or TV with Fire OS 6 or newer | $(get TV.apk "**TV.apk**") |
+| **Android TV or Google TV**, Android 7.1 or newer: TVs such as Sony, TCL, Xiaomi or OnePlus, and boxes such as Chromecast with Google TV or Nvidia Shield | $(get TV.apk "**TV.apk**") |
+| **Windows** 10 or 11, 64-bit | $(get Windows-setup.exe "**Windows-setup.exe**"), or $(get Windows-portable.zip "Windows-portable.zip") to run without installing |
+| **Steam Deck**, and most Linux computers | $(get Linux.AppImage "**Linux.AppImage**") |
+| **Ubuntu, Debian, Linux Mint** | $(get Linux.deb "**Linux.deb**") |
+| **Raspberry Pi** 4 or 5, 64-bit system | $(get RaspberryPi.deb "**RaspberryPi.deb**") |
 
-**To send**
+### On the device that shares
 
-| Device | Download |
+| Your device | Download |
 |---|---|
-| Android phone or tablet | $(get Phone.apk "Phone app") |
-| iPhone, iPad, Mac | Nothing. Choose AirCast under *Screen Mirroring* |
-| Windows, Chromebook, Linux | Nothing. Open the address shown on the big screen in Chrome or Edge |
+| **Android** phone or tablet, Android 7.1 or newer | $(get Android.apk "**Android.apk**") |
+| **iPhone, iPad, Mac** | Nothing. Choose AirCast under *Screen Mirroring* |
+| **Windows, Chromebook, Linux** | Nothing. Open the address shown on the big screen in Chrome or Edge |
 
-On a TV, open \`jackpison.github.io/AirCast\` in the Downloader app. If you already have AirCast there, it offers this update by itself. The [README]($repo#install) has every step.
+### Smaller TV files
 
-<details><summary>Smaller TV files, for one processor each</summary>
+\`TV.apk\` is universal: it runs on every TV above. These hold the same app for one kind of processor, and are about a third of the size. If one says "App not installed", take \`TV.apk\`.
 
-$(get TV-arm.apk "ARM"), $(get TV-arm64.apk "ARM64"), $(get TV-x86.apk "x86"), $(get TV-x86_64.apk "x86_64"). The TV app above contains all four. Checksums are in $(get checksums.txt "checksums.txt").
+| File | For |
+|---|---|
+| $(get TV-arm32.apk "TV-arm32.apk") | ARM, 32-bit: most Fire TV Sticks and many Android TVs |
+| $(get TV-arm64.apk "TV-arm64.apk") | ARM, 64-bit: stronger boxes, such as Nvidia Shield TV Pro |
+| $(get TV-x86.apk "TV-x86.apk") | Intel or AMD, 32-bit: a few older boxes, and emulators |
+| $(get TV-x86_64.apk "TV-x86_64.apk") | Intel or AMD, 64-bit: mini PCs with Android TV, and emulators |
 
-</details>
+### What works where
+
+- **Tried on real devices:** a Fire TV Stick with Fire OS 8 and an Android TV, with an iPhone.
+- **Should work, not tried yet:** everything else in the tables above. If something fails, please [tell us]($repo/issues) the device and what you saw.
+- **Does not run on:** Fire TV Sticks with Vega OS (Settings › My Fire TV › About shows a version that starts with "1."), Samsung, LG and Roku TVs, and Apple TV. Connect a computer or an Android TV box to those.
+
+On a TV, open \`jackpison.github.io/AirCast\` in the Downloader app. If AirCast is there already, it offers new versions by itself. The [README]($repo#install) has every step. Checksums: $(get checksums.txt "checksums.txt").
 NOTES
 if [ -n "$previous" ]; then printf '\n**Full changelog:** %s/compare/%s...v%s\n' "$repo" "$previous" "$version"; fi

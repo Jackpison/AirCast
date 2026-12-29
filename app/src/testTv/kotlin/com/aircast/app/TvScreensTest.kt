@@ -49,7 +49,7 @@ class TvScreensTest : Screens(true) {
 
     @Test fun `every section opens and Back returns home`() {
         receiving(); open()
-        for ((section, expected) in listOf("Features" to "Second TV", "Media" to "Videos", "Recordings" to "Nothing recorded yet", "Settings" to "Who can connect", "Help" to "What are you sharing from?")) {
+        for ((section, expected) in listOf("Features" to "Second TV", "Media" to "Videos", "Recordings" to "Nothing recorded yet", "Settings" to "Security", "Help" to "What are you sharing from?")) {
             tap(section); assertShows(expected)
             assertEquals("one open page in the menu", listOf(section), marked(activity.window.decorView))
             assertNotNull(activity.window.decorView.findFocus())
@@ -65,7 +65,7 @@ class TvScreensTest : Screens(true) {
         tap("Game mode"); assertEquals(40, app.prefs.delayMs); tap("Game mode"); assertEquals(100, app.prefs.delayMs)
         tap("Screens at once"); tap("2"); assertEquals(2, app.prefs.maxScreens)
         tap("Second TV"); assertShows("Open AirCast on the other TV first"); tap("OK")
-        tap("Updates"); assertShows("Check for updates"); press(KeyEvent.KEYCODE_BACK)
+        tap("Updates"); assertShows("Check now"); press(KeyEvent.KEYCODE_BACK)
         tap("Features"); tap("Subtitles"); assertShows("To add subtitle files"); press(KeyEvent.KEYCODE_BACK); assertShows("Pick this name")
     }
 
@@ -81,7 +81,7 @@ class TvScreensTest : Screens(true) {
     }
 
     @Test fun `settings switch and keep the remote's place`() {
-        receiving(); open(); tap("Settings"); tap("Ways to connect")
+        receiving(); open(); tap("Settings"); tap("Connections")
         press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
         val row = focused()
         assertTrue(row, row.startsWith("DLNA") && row.endsWith("On"))
@@ -89,18 +89,18 @@ class TvScreensTest : Screens(true) {
         assertFalse(app.prefs.dlna)
         assertEquals("the remote stays on the same row", row.removeSuffix("On") + "Off", focused())
         press(KeyEvent.KEYCODE_DPAD_LEFT)
-        assertTrue("left leads back to the group", texts(activity.window.decorView.findFocus()).contains("Ways to connect"))
+        assertTrue("left leads back to the group", texts(activity.window.decorView.findFocus()).contains("Connections"))
         assertShows("DLNA")
     }
 
     @Test fun `every settings group opens`() {
         receiving(); open(); tap("Settings")
-        for ((group, row) in listOf("This device" to "Name", "Who can connect" to "New devices", "Picture" to "iPhone and Mac resolution", "Recording" to "Recording quality",
-            "Running" to "Start with the device", "Updates and about" to "Check for updates")) { tap(group); assertShows(row); shot("tv-settings-${group.take(7).trim()}") }
+        for ((group, row) in listOf("General" to "Start with the TV", "Connections" to "Proxy", "Security" to "Allowed devices", "Picture & sound" to "Hardware decoding", "Recording" to "Recording quality",
+            "Updates" to "What's new in")) { tap(group); assertShows(row); shot("tv-settings-${group.take(7).trim()}") }
     }
 
     @Test fun `a sheet keeps the remote to itself`() {
-        receiving(); open(); tap("Settings"); tap("Picture")
+        receiving(); open(); tap("Settings"); tap("Picture & sound")
         activity.window.decorView.findFocus().performClick(); settle(); Thread.sleep(250); settle()
         assertShows("The best this TV and network can do")
         assertTrue("starts on the current choice", texts(activity.window.decorView.findFocus()).contains("Automatic"))
@@ -109,7 +109,7 @@ class TvScreensTest : Screens(true) {
         assertTrue(texts(activity.window.decorView.findFocus()).contains("Automatic"))
         press(KeyEvent.KEYCODE_BACK)
         assertFalse(texts().any { "The best this TV" in it })
-        assertTrue(focused().contains("iPhone and Mac resolution"))
+        assertTrue(focused().contains("Resolution"))
         activity.window.decorView.findFocus().performClick(); settle(); tap("4K")
         assertEquals(2160, app.prefs.resolution)
     }
@@ -119,7 +119,7 @@ class TvScreensTest : Screens(true) {
         ReflectionHelpers.setField(Updater, "state", Updater.Available(com.aircast.core.Release("0.2.0", "https://github.com/x", 1, null, "Faster start.")))
         Updater.onChanged!!(); settle()
         assertShows("AirCast 0.2.0 is ready"); shot("tv-update")
-        tap("Settings"); tap("Updates and about"); assertShows("Faster start."); shot("tv-about")
+        tap("Settings"); tap("Updates"); assertShows("Faster start."); shot("tv-about")
         ReflectionHelpers.setField(Updater, "state", Updater.Idle)
     }
 

@@ -20,11 +20,14 @@ import com.aircast.app.media.SurfaceEncoder
 import com.aircast.app.send.ScreenShareService
 import com.aircast.app.send.ScreenShareService.Phase
 import com.aircast.app.send.Tv
+import com.aircast.core.Finder
 
 /** Shows this phone's screen on a TV that runs AirCast. */
 class SharePage(host: MainActivity) : ColumnPage(host) {
     private val tvs = ArrayList<Tv>()
     private var searching = false
+    private var checking: String? = null
+    private var alone = false // nothing but the router answered
     private var chosen: Tv? = null
     private val share = ScreenShareService
 
@@ -46,11 +49,12 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
     private fun idle(): LinearLayout {
         val page = ui.column(brand(), ui.banner(ui.column(ui.display("Share this phone", 34f), ui.text("Your screen on the TV, live.", 17f, ui.soft), gap = 6).inBanner()), gap = 12)
         share.message?.let { page.addView(ui.text(it, 16f, ui.danger)) }
+        checking?.let { page.addView(ui.text("Looking for AirCast at $it…", 16f, ui.soft)) }
         val buttons = ui.row(gap = 12).apply {
             for (b in listOf(ui.button(if (searching) "Searching…" else "Search again") { search() }, ui.button("Enter address") { typeAddress() })) addView(b, Ui.share())
         }
         if (tvs.isEmpty()) page.addView(ui.card(ui.empty(R.drawable.ic_tv, if (searching) "Looking for your TV" else "No TV found yet",
-            if (searching) "This takes a few seconds." else "Open AirCast on the TV or computer, on the same Wi-Fi as this phone.", alive = searching), gap = 0).apply { addView(buttons, Ui.wide()) }, Ui.wide())
+            if (searching) "This takes a few seconds." else reason(), alive = searching), gap = 0).apply { addView(buttons, Ui.wide()) }, Ui.wide())
         else {
             page.addView(ui.section("Choose where to show it"))
             page.addView(ui.group().apply { tvs.forEach { tv -> addView(ui.line(R.drawable.ic_tv, tv.name, tv.host) { connect(tv) }, Ui.wide()) } }, Ui.wide())
@@ -87,17 +91,52 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
             val lock = (app.getSystemService(Context.WIFI_SERVICE) as WifiManager).createMulticastLock("aircast-search").apply { acquire() }
             val home = Networks.find(app)
             if (!App.isTv) Networks.prefer(app, home)
-            try { Tv.search(home?.address) { tv -> App.ui { tvs += tv; host.refresh() } } }
-            finally { lock.release(); App.ui { searching = false; host.refresh() } }
+            var answered = 0
+            var count = 0
+            try {
+                // The TV may only just be starting, so it gets more than one chance.
+                for (round in 1..3) {
+                    answered = maxOf(answered, runCatching { Tv.search(home?.address) { tv -> count++; App.ui { tvs += tv; host.refresh() } } }.getOrDefault(0))
+                    if (count > 0) break
+                }
+            } finally { lock.release(); App.ui { searching = false; alone = home != null && answered <= 1; host.refresh() } }
         }
+    }
+
+    private fun reason(): String {
+        val home = Networks.find(app) ?: return "This phone is not on Wi-Fi. Connect it to the same Wi-Fi as the TV."
+        val here = listOf(home.kind, home.detail.substringBefore(','), home.address.hostAddress).filter { !it.isNullOrEmpty() }.joinToString(" · ")
+        return if (alone) "No device on this Wi-Fi answers this phone, so the router may be keeping them apart. Put the phone and the TV on the same Wi-Fi name, not a guest network, and switch off “AP isolation” in the router if it has it.\n\nThis phone: $here"
+            else "Open AirCast on the TV or computer, on the same Wi-Fi as this phone.\n\nThis phone: $here"
     }
 
     /** What every address on this network starts with, so that only the last number is left to type. */
     private val network get() = Networks.find(app)?.address?.hostAddress?.substringBeforeLast('.')?.plus(".") ?: "192.168.1."
 
-    private fun typeAddress() = host.sheet.ask("TV address", prefs.lastTv.ifEmpty { network }, Sheet.ADDRESS, "On the TV, open AirCast and look under Computer, for example ${network}20.", "Connect", 15) {
-        val tv = Tv.typed(it)
-        if (tv == null) app.say("That is not an address like 192.168.1.20") else connect(tv)
+    private fun typeAddress() = host.sheet.ask("TV address", prefs.lastTv.ifEmpty { network }, Sheet.ADDRESS, "On the TV, open AirCast and look under Computer. Only the last number is yours to add.", "Connect", 21, ending = ":${Finder.WEB_PORT}") {
+        val address = Tv.typed(it)
+        if (address == null) app.say("That is not an address like ${network}20") else look(address)
+    }
+
+    /** Before Android asks about the screen, so that nobody allows it for a TV that is not there. */
+    private fun look(a: Tv.Address) {
+        checking = a.host
+        host.refresh()
+        App.background {
+            if (!App.isTv) Networks.prefer(app, Networks.find(app))
+            val tv = runCatching { Tv.at(a) }.getOrNull()
+            val missing = if (tv == null) Finder.missing(a.host) else null
+            App.ui {
+                checking = null
+                host.refresh()
+                when {
+                    host.isDestroyed -> Unit
+                    tv != null -> connect(tv)
+                    missing == Finder.Missing.NOT_OPEN -> host.sheet.tell("AirCast is not open there", "${a.host} answers, but AirCast does not. Open AirCast on the TV, compare the address, and check that “Android and browsers” is on in Settings › Connections.")
+                    else -> host.sheet.tell("No answer from ${a.host}", "This phone cannot reach that address. Compare it with the one on the TV. If it is right, the router keeps the two apart: use the same Wi-Fi name for both, not a guest network, and switch off “AP isolation” in the router if it has it.")
+                }
+            }
+        }
     }
 
     private fun connect(tv: Tv) {

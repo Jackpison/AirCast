@@ -242,7 +242,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             }
             y += 82 + gap
             val left = (b.width - gap) * .53f
-            panel("phone", "Remembered devices", b.x, y, left, Page.DEVICES)
+            panel("phone", "Allowed devices", b.x, y, left, Page.DEVICES)
             val known = settings.load().map { it.name }.takeLast(4).reversed()
             if (known.isEmpty()) lines("None yet. Devices you allow show up in this list and connect without asking.", b.x + 18, y + 62, left - 36, 13.5f)
             known.forEachIndexed { i, name -> line(i, b.x, y, left); text(name, b.x + 18, y + 61 + i * 30, 13.5f, bold = true, width = left - 36) }
@@ -300,7 +300,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
                 Feature("image", "Resolution", "What iPhones and Macs send", resolution()) { nextResolution() },
                 Feature("lock", "Who can connect", "Ask, use a PIN, or allow all", mode()) { nextMode() },
                 Feature("film", "Play your files", "Videos, music and photos") { page = Page.MEDIA },
-                Feature("DEVICES", "Remembered devices", "They connect without asking", settings.load().size.toString()) { page = Page.DEVICES },
+                Feature("DEVICES", "Allowed devices", "They connect without asking", settings.load().size.toString()) { page = Page.DEVICES },
                 Feature("update", "Updates", "Open the download page", Computer.version) { actions.openLink(DOWNLOADS) })
             val gap = 12f; val width = (w - 288 - gap * 2) / 3; val height = min(124f, (h - 96 - 30 - gap * 3) / 4)
             list.forEachIndexed { i, f ->
@@ -420,10 +420,10 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             row("New devices", when (settings.mode) { AccessMode.ASK -> "You approve each device once"; AccessMode.PIN -> "Safest. Each device enters a PIN once"; AccessMode.OPEN -> "Anyone on this network can cast without asking" },
                 mode()) { nextMode() }
             val known = settings.load().size
-            row("Remembered devices", "They connect without asking. See or forget them", known.toString()) { page = Page.DEVICES }
-            row("iPhone and Mac resolution", "Automatic follows this display", resolution()) { nextResolution() }
+            row("Allowed devices", "They connect without asking. See or forget them", known.toString()) { page = Page.DEVICES }
+            row("Resolution", "For iPhone, iPad and Mac. Automatic follows this display", resolution()) { nextResolution() }
             val delays = listOf(40, 70, 100, 150, 250, 400)
-            row("Delay", "Raise it if something stutters, lower it for games", "${settings.delayMs} ms") { settings.delayMs = delays[(delays.indexOf(settings.delayMs) + 1) % delays.size] }
+            row("Delay", "Higher is smoother, lower is quicker for games", "${settings.delayMs} ms") { settings.delayMs = delays[(delays.indexOf(settings.delayMs) + 1) % delays.size] }
             row("Fill the display", "Switch to full screen when something is shared", "", settings.fullScreen) { settings.fullScreen = !settings.fullScreen }
             row("Look for updates", "Once a day, from AirCast's page on GitHub", "", settings.updates) { settings.updates = !settings.updates }
             text("AirCast ${Computer.version}. Free software under the GNU GPL v3, built on UxPlay, FFmpeg, OpenSSL and LWJGL.", 250f, min(y + 22, h - 12), 12f, MUTED, width = w - 290)
