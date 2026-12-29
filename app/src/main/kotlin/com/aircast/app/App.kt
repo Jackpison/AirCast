@@ -37,6 +37,7 @@ class App : Application() {
         applyProxy()
         access.onAsk = { request -> ui { Prompts.ask(request) } }
         access.onPin = { pin -> ui { Prompts.pin(pin) } }
+        access.onNotice = { text -> ui { say(text) } }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityResumed(a: Activity) { visible = a; Prompts.refresh() }
             override fun onActivityPaused(a: Activity) { if (visible === a) visible = null }

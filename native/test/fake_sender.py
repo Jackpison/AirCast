@@ -254,8 +254,8 @@ def main():
         stranger = Rtsp(port, "127.0.0.2")
         check(stranger.request("GET", "/info")[0] == 200, "a stranger can look")
         for method in ("TEARDOWN", "RECORD", "FLUSH"):
-            check(stranger.request(method, url)[0] == 401, f"but not {method}")
-        check(stranger.request("SET_PARAMETER", url, b"volume: 0.000000\r\n", "text/parameters")[0] == 401, "or change the volume")
+            check(stranger.request(method, url)[0] == 403, f"but not {method}")
+        check(stranger.request("SET_PARAMETER", url, b"volume: 0.000000\r\n", "text/parameters")[0] == 403, "or change the volume")
         time.sleep(1.2)
         check(c.request("POST", "/feedback")[0] == 200 and "mirror_stopped" not in lines, "the current client carries on")
         v.sendall(packet(0, (0, 0), aes.update(struct.pack(">I", len(pictures[-1])) + pictures[-1]), t0 + 9))
@@ -339,11 +339,11 @@ def main():
         port = int(rx.stdout.readline().split()[1])
         status, _ = Rtsp(port).plist("SETUP", url, {"ekey": ekey, "eiv": iv, "deviceID": "x", "name": "n", "model": "m",
                                                     "timingProtocol": "NTP", "timingPort": 1})
-        check(status == 401, "a refused device gets 401")
+        check(status == 403, "a refused device gets 403, because an iPhone answers 401 by asking for a password")
         for path in ("/play", "/scrub?position=1.0", "/rate?value=0.0", "/stop", "/action"):
-            check(http(port, "POST", path, b"x") == 401, f"and cannot use {path}")
+            check(http(port, "POST", path, b"x") == 403, f"and cannot use {path}")
         check(http(port, "GET", "/server-info") == 200, "but may ask what this is")
-        check(http(port, "GET", "/master.m3u8", session=False) != 401, "our own player may fetch playlists")
+        check(http(port, "GET", "/master.m3u8", session=False) not in (401, 403), "our own player may fetch playlists")
         # Oversized requests end the connection instead of filling the memory.
         for name, raw in {"URL": b"GET /" + b"a" * 100_000 + b" RTSP/1.0\r\n\r\n", "header": b"GET /info RTSP/1.0\r\nA: " + b"b" * 100_000 + b"\r\n\r\n",
                           "header count": b"GET /info RTSP/1.0\r\n" + b"A: b\r\n" * 5000 + b"\r\n",

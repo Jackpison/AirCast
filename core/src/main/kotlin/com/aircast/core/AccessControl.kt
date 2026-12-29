@@ -35,6 +35,9 @@ class AccessControl(
     /** Shows a PIN on screen; null hides it. */
     @Volatile var onPin: ((String?) -> Unit)? = null
 
+    /** Tells the viewer why a device could not connect. */
+    @Volatile var onNotice: ((String) -> Unit)? = null
+
     private val random = SecureRandom()
     private val asking = Any()
     private val refusals = ConcurrentHashMap<String, Refusal>()
@@ -65,7 +68,7 @@ class AccessControl(
     fun ask(id: String, name: String, via: String, timeoutMs: Long, source: String = id, guest: Boolean = false): Boolean {
         if (store.mode == AccessMode.OPEN || isKnown(id)) return true
         val show = onAsk ?: return false
-        if (isRefused(source)) return false // a refused device cannot nag
+        if (turnedAway(source, name)) return false // a refused device cannot nag
         synchronized(asking) { // one question at a time
             if (isKnown(id)) return true
             if (isRefused(source)) return false
@@ -86,7 +89,21 @@ class AccessControl(
     /** Takes the current question away, or only one about [id], so that nothing keeps waiting for it. */
     fun cancel(id: String? = null) { pending?.takeIf { id == null || it.id == id }?.apply { cancelled = true; done.countDown() } }
 
-    private class Refusal(val until: Long, val forgetAt: Long)
+    /** Asks while another device is sharing, which must not wait. A yes counts for the next try. */
+    fun askForNextTry(id: String, name: String, via: String) {
+        if (ask(id, name, via, 30_000)) onNotice?.invoke("${cleanName(name)} may connect now. Choose this screen on it again.")
+    }
+
+    private class Refusal(val until: Long, val forgetAt: Long) { var told = false }
+
+    /** Like [isRefused], and says so on the TV: once for each refusal, so that nobody can fill the screen with it. */
+    fun turnedAway(source: String, name: String): Boolean {
+        if (!isRefused(source)) return false
+        val refusal = refusals[source] ?: return true
+        val first = synchronized(refusal) { !refusal.told.also { refusal.told = true } }
+        if (first) onNotice?.invoke("${cleanName(name)} was turned away, because Deny was chosen. It can ask again in ${((refusal.until - clock()) / 1000 + 1).coerceAtLeast(2)} seconds.")
+        return true
+    }
 
     /** The first no can be a slip on the remote, so it soon passes. Whoever goes on asking waits longer. */
     private fun refuse(source: String) {

@@ -567,7 +567,7 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
         }
         if (!allowed) {
             logger_log(raop->logger, LOGGER_WARNING, "refused %s from a client that was not admitted", method);
-            http_response_init(*response, protocol, 401, "Unauthorized");
+            http_response_init(*response, protocol, 403, "Forbidden"); /* 401 makes an iPhone ask for a password */
             goto finish;
         }
     }
