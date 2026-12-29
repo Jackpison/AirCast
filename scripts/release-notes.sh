@@ -28,7 +28,7 @@ $changes
 | Device | Download |
 |---|---|
 | Fire TV Stick, Android TV, Google TV | $(get TV.apk "TV app") |
-| Windows 10 or 11 | $(get Windows.msi "Installer"), or $(get Windows-portable.zip "portable") |
+| Windows 10 or 11 | $(get Windows-setup.exe "Installer"), or $(get Windows-portable.zip "portable zip") |
 | Mac | $(get macOS-AppleSilicon.dmg "Apple chip"), or $(get macOS-Intel.dmg "Intel") |
 | Linux, Steam Deck | $(get Linux.AppImage "AppImage"), or $(get Linux.deb ".deb") |
 | Raspberry Pi 4 and 5, 64-bit | $(get RaspberryPi.deb ".deb") |

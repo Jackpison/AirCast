@@ -11,6 +11,7 @@ If you have 0.1.0, install this version by hand once. From here on, the TV app u
 ### Added
 
 - **AirCast for computers:** Windows, Mac, Linux, Steam Deck, and Raspberry Pi 4 and 5 can now receive too, record what they show, and play your own files.
+- Windows gets an installer, for you alone or for everyone on the computer, and a portable zip that keeps its settings in its own folder.
 - A separate phone app, which asks for far fewer permissions than the TV app.
 - A labelled side menu on the TV, with new Features and Recordings pages, so nothing is hidden.
 - A short opening animation, which Settings › Running can switch off.

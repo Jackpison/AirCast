@@ -89,7 +89,12 @@ class Settings(private val folder: File = defaultFolder()) : AccessControl.Store
     companion object {
         private fun computerName() = runCatching { InetAddress.getLocalHost().hostName }.getOrNull()?.substringBefore('.')?.takeIf { it.isNotBlank() && it != "localhost" } ?: "AirCast"
 
+        /** The portable Windows version has a folder "Data" next to the program (desktop/windows/make-setup.ps1). */
+        private fun portableFolder(): File? = System.getProperty("jpackage.app-path")?.let { File(File(it).parentFile, "Data") }
+            ?.takeIf { f -> Computer.kind == Computer.Kind.WINDOWS && f.isDirectory && runCatching { File.createTempFile("test", null, f).delete() }.getOrDefault(false) }
+
         fun defaultFolder(): File {
+            portableFolder()?.let { return it }
             val home = System.getProperty("user.home")
             return when (Computer.kind) {
                 Computer.Kind.WINDOWS -> File(System.getenv("APPDATA") ?: "$home/AppData/Roaming", "AirCast")

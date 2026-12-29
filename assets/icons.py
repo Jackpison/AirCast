@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the desktop app's icons (PNG, ICO, ICNS) from docs/mark.svg. Needs Node with Playwright, and Pillow."""
+"""Makes the desktop app's icons (PNG, ICO, ICNS) and the pictures of the Windows installer from docs/mark.svg. Needs Node with Playwright, and Pillow."""
 import io, pathlib, struct, subprocess, tempfile
 from PIL import Image
 
@@ -32,3 +32,26 @@ full.resize((256, 256), Image.LANCZOS).save(OUT / "aircast.ico", sizes=[(n, n) f
 parts = b"".join(kind + struct.pack(">I", len(data) + 8) + data for kind, data in
                  [(k, png(inset, n)) for k, n in ((b"ic11", 32), (b"ic12", 64), (b"ic07", 128), (b"ic08", 256), (b"ic09", 512), (b"ic10", 1024))])
 (OUT / "aircast.icns").write_bytes(b"icns" + struct.pack(">I", len(parts) + 8) + parts)
+
+# --- The Windows installer: a panel on its first and last page, and the logo in the corner of the others, in the sizes
+# Inno Setup 6.7 wants from 100 % to 250 % display scaling. Dark in light and dark Windows alike.
+WIZARD = ROOT / "desktop/windows/wizard"
+WIZARD.mkdir(exist_ok=True)
+
+
+def panel(w, h):
+    page = (f'<body style="margin:0;width:{w}px;height:{h}px;background:radial-gradient({w * .9}px {w * .9}px at 50% 38%,#3a2c08,#17130a 60%,#0a0a0a);position:relative;text-align:center">'
+            f'<div style="position:absolute;left:{w * .24}px;top:{h * .27}px;width:{w * .52}px">{mark.replace("<svg", '<svg style="width:100%;display:block"', 1)}</div>'
+            f'<div style="position:absolute;top:{h * .56}px;width:100%;font:700 {w * .13}px Inter,sans-serif;color:#fff">AirCast</div>'
+            f'<div style="position:absolute;left:42%;top:{h * .87}px;width:16%;height:{max(2, w // 120)}px;border-radius:9px;background:#f5b70a"></div></body>')
+    with tempfile.TemporaryDirectory() as d:
+        script = (f"const {{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage({{viewport:{{width:{w},height:{h}}}}});"
+                  f"await p.setContent({page!r});await p.screenshot({{path:'{d}/i.png'}});await b.close()}})()")
+        subprocess.run(["node", "-e", script], check=True)
+        return Image.open(f"{d}/i.png").convert("RGB").copy()
+
+
+for w, h in ((202, 386), (269, 515), (336, 643), (403, 772), (430, 824), (498, 953), (534, 1022)):
+    panel(w, h).save(WIZARD / f"wizard-{w}.png", optimize=True)
+for n in (58, 77, 97, 116, 124, 143, 159):
+    (WIZARD / f"small-{n}.png").write_bytes(png(full, n))

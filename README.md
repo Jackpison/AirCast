@@ -15,7 +15,7 @@ Every release has a file for each device. The [website](https://jackpison.github
 | To receive on | File |
 |---|---|
 | Fire TV Stick, Android TV, Google TV | `AirCast-X.Y.Z-TV.apk` |
-| Windows 10 or 11 | `AirCast-X.Y.Z-Windows.msi`, or `-Windows-portable.zip` |
+| Windows 10 or 11 | Installer `AirCast-X.Y.Z-Windows-setup.exe`, or portable `AirCast-X.Y.Z-Windows-portable.zip` |
 | Mac | `AirCast-X.Y.Z-macOS-AppleSilicon.dmg` or `-macOS-Intel.dmg` |
 | Linux, Steam Deck | `AirCast-X.Y.Z-Linux.AppImage`, or `-Linux.deb` |
 | Raspberry Pi 4 and 5, 64-bit | `AirCast-X.Y.Z-RaspberryPi.deb` |
@@ -85,7 +85,9 @@ Install `AirCast-X.Y.Z-Phone.apk`. It does not come from the Play Store, so **Go
 
 The packages come from this repository's own build, but are not signed with a paid certificate.
 
-- **Windows:** at the blue warning, choose **More info › Run anyway**. When Windows asks, allow AirCast on private networks, or no device can find it.
+- **Windows installer:** choose *Only for me* (no administrator needed) or everyone on the computer. A new version installs over the old one and keeps your settings.
+- **Windows portable:** unzip it anywhere, even on a USB stick, and open `AirCast.exe`. Settings stay in its `Data` folder.
+- **Windows, either one:** at the blue warning, choose **More info › Run anyway**. When Windows asks, allow AirCast on private networks, or no device can find it.
 - **Mac:** open AirCast once, then allow it under **System Settings › Privacy & Security › Open Anyway**. Allow it to find devices on the local network. If your Mac's own AirPlay Receiver is on, both names appear on the iPhone.
 - **Linux and Steam Deck:** make the AppImage executable, then open it. On the Steam Deck, use desktop mode.
 - **Raspberry Pi and Debian:** `sudo apt install ./AirCast-*.deb`

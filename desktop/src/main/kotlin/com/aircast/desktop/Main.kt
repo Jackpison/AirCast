@@ -20,6 +20,8 @@ fun main(args: Array<String>) {
     System.setProperty("java.awt.headless", "true") // drawing only: the window belongs to GLFW
     if ("--version" in args) { println(Computer.version); return }
     if ("--self-test" in args) exitProcess(SelfTest.run())
+    // For the check of the Windows packages, whose programs have no console to print to.
+    args.firstOrNull { it.startsWith("--where-settings=") }?.let { java.io.File(it.substringAfter('=')).writeText(Settings.defaultFolder().path); return }
     val settings = Settings()
     // A second copy would fight over the same ports.
     val lock = FileChannel.open(Settings.defaultFolder().toPath().resolve("lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE).tryLock()

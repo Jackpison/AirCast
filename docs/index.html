@@ -79,7 +79,8 @@
     <div class="get">
       <a data-file="TV.apk" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><b>TV</b><small>Fire TV Stick, Android TV, Google TV</small></a>
       <a data-file="Phone.apk" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.500" y="1.500" width="11" height="21" rx="2.500"/><path d="M10.500 4.500h3"/></svg><b>Android phone</b><small>To share from it</small></a>
-      <a data-file="Windows.msi" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4V11.5H3zM12.5 4.1 21 3V11.5H12.5zM3 13h7.500v7.100L3 19zM12.500 13H21v8.500l-8.500-1.200z"/></svg><b>Windows</b><small>Windows 10 and 11, 64-bit</small></a>
+      <a data-file="Windows-setup.exe" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4V11.5H3zM12.5 4.1 21 3V11.5H12.5zM3 13h7.500v7.100L3 19zM12.500 13H21v8.500l-8.500-1.200z"/></svg><b>Windows installer</b><small>Windows 10 and 11, 64-bit</small></a>
+      <a data-file="Windows-portable.zip" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="8" width="10" height="14" rx="2"/><path d="M9 8V2h6v6M11 4.500v1M13 4.500v1"/></svg><b>Windows portable</b><small>Unzip and open, also from a USB stick</small></a>
       <a data-file="macOS-AppleSilicon.dmg" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.500"/><path d="M1.500 19.500h21"/></svg><b>Mac with Apple chip</b><small>M1 and newer</small></a>
       <a data-file="macOS-Intel.dmg" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.500"/><path d="M1.500 19.500h21"/></svg><b>Mac with Intel chip</b><small>macOS 11 and newer</small></a>
       <a data-file="Linux.AppImage" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="4" width="19" height="16" rx="2"/><path d="m6.500 9 3 3-3 3M12.500 15h5"/></svg><b>Linux</b><small>AppImage for 64-bit PCs</small></a>
@@ -87,7 +88,7 @@
       <a data-file="RaspberryPi.deb" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9.500" y="9.500" width="5" height="5"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg><b>Raspberry Pi 5</b><small>64-bit Raspberry Pi OS</small></a>
       <a data-file="RaspberryPi.deb" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9.500" y="9.500" width="5" height="5"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg><b>Raspberry Pi 4</b><small>64-bit Raspberry Pi OS</small></a>
     </div>
-    <p class="more">Smaller TV files for one processor: <a data-file="TV-arm.apk" href="https://github.com/Jackpison/AirCast/releases/latest">ARM</a>, <a data-file="TV-arm64.apk" href="https://github.com/Jackpison/AirCast/releases/latest">ARM64</a>, <a data-file="TV-x86.apk" href="https://github.com/Jackpison/AirCast/releases/latest">x86</a>, <a data-file="TV-x86_64.apk" href="https://github.com/Jackpison/AirCast/releases/latest">x86_64</a>. Also: <a data-file="Windows-portable.zip" href="https://github.com/Jackpison/AirCast/releases/latest">Windows without installing</a>, <a data-file="Linux.deb" href="https://github.com/Jackpison/AirCast/releases/latest">.deb for Debian and Ubuntu</a>.</p>
+    <p class="more">Smaller TV files for one processor: <a data-file="TV-arm.apk" href="https://github.com/Jackpison/AirCast/releases/latest">ARM</a>, <a data-file="TV-arm64.apk" href="https://github.com/Jackpison/AirCast/releases/latest">ARM64</a>, <a data-file="TV-x86.apk" href="https://github.com/Jackpison/AirCast/releases/latest">x86</a>, <a data-file="TV-x86_64.apk" href="https://github.com/Jackpison/AirCast/releases/latest">x86_64</a>. Also: <a data-file="Linux.deb" href="https://github.com/Jackpison/AirCast/releases/latest">.deb for Debian and Ubuntu</a>.</p>
   </section>
 
   <section class="does">
@@ -154,7 +155,7 @@ fetch("https://api.github.com/repos/Jackpison/AirCast/releases/latest").then((r)
 }).catch(() => {});
 // Marks the download for the computer or phone that is reading this.
 const here = navigator.userAgent;
-const mine = /Android/.test(here) ? (/TV|AFT/.test(here) ? "TV.apk" : "Phone.apk") : /Windows/.test(here) ? "Windows.msi" : /Linux x86_64/.test(here) ? "Linux.AppImage" : /Linux aarch64/.test(here) ? "RaspberryPi.deb" : "";
+const mine = /Android/.test(here) ? (/TV|AFT/.test(here) ? "TV.apk" : "Phone.apk") : /Windows/.test(here) ? "Windows-setup.exe" : /Linux x86_64/.test(here) ? "Linux.AppImage" : /Linux aarch64/.test(here) ? "RaspberryPi.deb" : "";
 document.querySelector(`.get [data-file="${mine}"]`)?.classList.add("mine");
 </script>
 </body>

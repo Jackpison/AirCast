@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Packages the desktop app for the system it runs on, into build/packages. Java comes along, so nobody has to install it.
-#   Windows  an installer and a portable folder     needs WiX 3 (GitHub's Windows machines have it)
+#   Windows  an installer and a portable zip        see desktop/windows/make-setup.ps1
 #   macOS    a disk image
 #   Linux    an AppImage and a .deb                 needs squashfs-tools and fakeroot; on ARM only the .deb, for the Raspberry Pi
 # Needs JAVA_HOME with a JDK 21. Run scripts/build-native.sh first.
@@ -23,10 +23,8 @@ case "$(uname -s)" in
     icon=desktop/icons/aircast.ico
     "$jpackage" --type app-image --dest "$work" --app-version "$version" --icon "$icon" "${common[@]}" "${app[@]}"
     "$work/AirCast/AirCast.exe" --self-test
-    "$jpackage" --type msi --dest "$out" --app-image "$work/AirCast" --app-version "$version" "${common[@]}" --license-file LICENSE \
-      --win-menu --win-shortcut --win-per-user-install --win-dir-chooser --win-upgrade-uuid 6b1d6a0e-6c0f-4d5e-9d53-3f0c5a8a2d11
-    mv "$out"/AirCast-*.msi "$out/AirCast-$version-Windows.msi"
-    (cd "$work" && 7z a -bso0 -tzip "../packages/AirCast-$version-Windows-portable.zip" AirCast)
+    cp LICENSE "$work/AirCast/LICENSE.txt"
+    pwsh -NoProfile -File desktop/windows/make-setup.ps1 -Version "$version" -App "$work/AirCast" -Out "$out"
     ;;
   Darwin)
     # Apple wants a version that starts with 1 or more here. The one people see is put in afterwards.
