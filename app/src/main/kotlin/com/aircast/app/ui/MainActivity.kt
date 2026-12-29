@@ -117,7 +117,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
         if (compact) sections.filter { it !in inSettings }.forEach { bar.addView(tab(it), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }
         else {
             val mark = ImageView(this).apply { setImageResource(R.drawable.ic_mark); layoutParams = LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)) }
-            bar.addView(ui.row(mark, ui.display("AirCast", 22f), gap = 12).apply { setPadding(ui.dp(12), 0, 0, ui.dp(20)) }, Ui.wide())
+            bar.addView(ui.row(mark, ui.wordmark(22f), gap = 12).apply { setPadding(ui.dp(12), 0, 0, ui.dp(20)) }, Ui.wide())
             sections.forEach { bar.addView(entry(it), Ui.wide().apply { bottomMargin = ui.dp(4) }) }
             bar.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
             status = ui.column(gap = 2).apply { setPadding(ui.dp(14), 0, 0, 0) }.also { bar.addView(it, Ui.wide()) }

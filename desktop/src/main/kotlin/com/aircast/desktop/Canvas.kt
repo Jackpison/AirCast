@@ -3,7 +3,9 @@ package com.aircast.desktop
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Font
+import java.awt.GradientPaint
 import java.awt.Graphics2D
+import java.awt.Paint
 import java.awt.geom.Area
 import java.awt.geom.Path2D
 import java.awt.geom.Rectangle2D
@@ -82,17 +84,15 @@ open class Canvas(val g: Graphics2D, val w: Float, val h: Float, private val spo
         return width
     }
 
+    /** The logo, with the shapes and colours of assets/logo.py. */
     fun mark(x: Float, y: Float, size: Float) {
-        val s = size / 93.5f
+        val s = size / 84.0
         val old = g.transform
-        g.translate(x.toDouble() - 4 * s, y.toDouble() - 10 * s); g.scale(s.toDouble(), s.toDouble())
-        val screen = Area(box(22f, 16f, 74f, 56f, 9f))
-        fun play(grow: Float) = Path2D.Float().apply { moveTo(5.5f - grow, 20.3f - grow * 1.6f); lineTo(59.6f + grow * 2.2f, 44f); lineTo(5.5f - grow, 67.7f + grow * 1.6f); closePath() }
-        screen.subtract(Area(play(4f)))
-        fill(screen, CREAM); fill(box(39f, 81f, 40f, 8f, 4f), CREAM)
-        g.clip(box(5.5f, 21f, 52f, 46f, 5f))
-        fill(play(0f), DEEP)
-        g.clip = null
+        g.translate(x - 8 * s, y - 11 * s); g.scale(s, s)
+        g.stroke = BasicStroke(4.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+        fun side(paint: Paint, vararg p: Float) = Path2D.Float().apply { moveTo(p[0], p[1]); for (i in 2 until p.size step 2) lineTo(p[i], p[i + 1]); closePath() }.let { g.paint = paint; g.fill(it); g.draw(it) }
+        side(GradientPaint(50f, 42f, Color(0x8A5600), 80f, 62f, Color(0xF9BE1E)), 56f, 15f, 59.5f, 15f, 88.5f, 85f, 68.5f, 85f, 46f, 32f)
+        side(GradientPaint(40f, 12f, Color.WHITE, 20f, 88f, Color(0xE9E4D6)), 39.5f, 15f, 59f, 15f, 31f, 85f, 11.5f, 85f)
         g.transform = old
     }
 

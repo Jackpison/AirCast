@@ -194,7 +194,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
         private fun menu() {
             fill(Rectangle2D.Float(0f, 0f, 208f, h), Color(0x0E0E0E)); fill(Rectangle2D.Float(207f, 0f, 1f, h), EDGE)
             mark(28f, 32f, 34f)
-            text("AirCast", 74f, 57f, 22f, face = HEADING)
+            text("Cast", 74f + text("Air", 74f, 57f, 22f, face = HEADING), 57f, 22f, GOLD, face = HEADING)
             Page.entries.forEachIndexed { i, p ->
                 val y = 92f + i * 50
                 val here = page == p

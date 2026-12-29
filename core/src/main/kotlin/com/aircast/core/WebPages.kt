@@ -16,7 +16,7 @@ class WebPages(private val name: () -> String, private val files: Files? = null,
 
     /** http://: only explains where to go, because browsers allow screen capture on secure pages only. */
     fun plain(r: HttpRequest, securePort: Int?): HttpResponse = when {
-        r.path == "/style.css" || r.path == "/mark.svg" -> asset(r.path)
+        r.path == "/style.css" || r.path == "/mark.svg" || r.path == "/icon.svg" -> asset(r.path)
         r.path != "/" -> HttpResponse.text(404, "Not found")
         securePort == null -> HttpResponse.text(200, "Browser sharing is switched off in AirCast's settings.")
         else -> page("welcome.html", "TV" to name(), "SECURE" to "https://${r.local.hostAddress}:$securePort/", headers = id?.let { mapOf(ID_HEADER to it) }.orEmpty())
@@ -24,7 +24,7 @@ class WebPages(private val name: () -> String, private val files: Files? = null,
 
     fun secure(r: HttpRequest): HttpResponse = when (r.path) {
         "/" -> page("cast.html", "TV" to name())
-        "/style.css", "/mark.svg", "/cast.js", "/sound.js", "/files.js" -> asset(r.path)
+        "/style.css", "/mark.svg", "/icon.svg", "/cast.js", "/sound.js", "/files.js" -> asset(r.path)
         else -> files?.let { shared(r, it) } ?: HttpResponse.text(404, "Not found")
     }
 

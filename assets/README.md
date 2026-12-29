@@ -1,7 +1,7 @@
 # Artwork
 
 - `threads.c` draws the banner of the home page. The TV app plays it as a video, the desktop app draws it live.
-- `icons.py` makes the desktop app's icons from `docs/mark.svg`. It needs Playwright for Python or Node, and Pillow.
+- `logo.py` holds the logo and writes it everywhere: Android, the Fire TV tile, computers, the Windows installer, the browser page and the website. Change it there, never in the files it makes. It needs Node with Playwright, and Pillow.
 
 ```bash
 cc -O3 -march=native -ffast-math -fopenmp assets/threads.c -lm -o threads

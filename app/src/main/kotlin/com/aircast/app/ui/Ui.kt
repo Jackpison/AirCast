@@ -60,6 +60,9 @@ class Ui(val c: Context) {
         if (lines > 0) { maxLines = lines; ellipsize = android.text.TextUtils.TruncateAt.END }
     }
 
+    /** AirCast's name in its two colours. */
+    fun wordmark(size: Float) = display(android.text.SpannableString("AirCast").apply { setSpan(android.text.style.ForegroundColorSpan(accent), 3, 7, 0) }, size)
+
     /** Headings, in AirCast's own typeface. */
     fun display(s: CharSequence, size: Float, lines: Int = 0) = text(s, size, lines = lines).apply {
         typeface = heading(c)

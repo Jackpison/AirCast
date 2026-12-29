@@ -1,7 +1,13 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-  <group android:scaleX="0.57" android:scaleY="0.57" android:translateX="25.1" android:translateY="24.1">
-    <path android:fillColor="#FFFFFF" android:pathData="M22.76,21.38A9,9 0,0 1,31 16H87A9,9 0,0 1,96 25V63A9,9 0,0 1,87 72H31A9,9 0,0 1,22.76 66.62L55.75,53.27A10,10 0,0 0,55.75 34.73zM43,81H75A4,4 0,0 1,75 89H43A4,4 0,0 1,43 81z" />
-    <path android:fillColor="#F5B70A" android:pathData="M11.69,22.83L53.69,39.83A4.5,4.5 0,0 1,53.69 48.17L11.69,65.17A4.5,4.5 0,0 1,5.5 61V27A4.5,4.5 0,0 1,11.69 22.83z" />
+  <group android:scaleX="0.58" android:scaleY="0.58" android:translateX="25.0" android:translateY="25.0">
+    <path android:strokeWidth="4.5" android:strokeLineJoin="round" android:pathData="M56,15H59.5L88.5,85H68.5L46,32Z">
+      <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="50" android:startY="42" android:endX="80" android:endY="62" android:startColor="#8A5600" android:endColor="#F9BE1E" /></aapt:attr>
+      <aapt:attr name="android:strokeColor"><gradient android:type="linear" android:startX="50" android:startY="42" android:endX="80" android:endY="62" android:startColor="#8A5600" android:endColor="#F9BE1E" /></aapt:attr>
+    </path>
+    <path android:strokeWidth="4.5" android:strokeLineJoin="round" android:pathData="M39.5,15H59L31,85H11.5Z">
+      <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="40" android:startY="12" android:endX="20" android:endY="88" android:startColor="#FFFFFF" android:endColor="#E9E4D6" /></aapt:attr>
+      <aapt:attr name="android:strokeColor"><gradient android:type="linear" android:startX="40" android:startY="12" android:endX="20" android:endY="88" android:startColor="#FFFFFF" android:endColor="#E9E4D6" /></aapt:attr>
+    </path>
   </group>
 </vector>

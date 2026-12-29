@@ -8,6 +8,7 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 
 ### Changed
 
+- A new logo, a folded A in white and gold, on every app, the Fire TV tile, the installer and the website. The opening animation unfolds it.
 - The phone app has four tabs instead of six. Features and Help are in Settings, which opens as a short list.
 - Typing the TV's address starts with the numbers of your own network, on a number pad, with Connect in view above the keyboard.
 
