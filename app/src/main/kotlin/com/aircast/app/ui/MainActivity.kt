@@ -94,7 +94,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
         if (isFinishing && App.isTv && !prefs.background) ReceiverService.stop(this)
     }
 
-    override fun onHubChanged() { if (section == Section.HOME) refresh() else paintStatus() }
+    override fun onHubChanged() { if (!Hub.isIdle) LoopView.restNow(); if (section == Section.HOME) refresh() else paintStatus() }
 
     override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); sheet.close(); build() }
 

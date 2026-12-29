@@ -23,7 +23,7 @@ abstract class PromptActivity : Activity(), Prompts.Host {
     /** Panels that take over the remote, the topmost last. */
     private val overlays = ArrayList<View>()
     private var before: View? = null
-    protected val isCovered get() = overlays.isNotEmpty()
+    val isCovered get() = overlays.isNotEmpty()
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -37,6 +37,7 @@ abstract class PromptActivity : Activity(), Prompts.Host {
     fun addOverlay(v: View) {
         if (overlays.isEmpty()) before = root.findFocus()
         overlays += v
+        LoopView.restNow()
         root.addView(v, Ui.fill())
         prompt?.takeIf { it !== v }?.bringToFront() // a question about access stays on top
         holdFocus()

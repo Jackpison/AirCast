@@ -21,6 +21,7 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 - The Fire TV home screen shows AirCast as a full tile, not as a small icon on grey.
 - The phone app now finds the TV on routers that block the usual way of searching, and while a VPN is on. When nothing answers, it looks through the home network itself.
 - Less lag when a video starts: the TV no longer holds back pictures from an iPhone in case they come out of order.
+- The moving banner stops as soon as a device connects, so that a small TV stick has its video chip free for the picture.
 - The first moment of sound is no longer cut off after a silence.
 - Videos sent as a link, such as YouTube, start after half a second of loading instead of a full second.
 
