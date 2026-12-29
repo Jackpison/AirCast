@@ -23,9 +23,22 @@ def check(cond, what):
         raise SystemExit(1)
 
 
+def http(port, method, url, body=b"", host="127.0.0.1", session=True):
+    """One AirPlay video (HTTP) request, as an app that only sends a link would make. Returns the status."""
+    s = socket.create_connection(("127.0.0.1", port), 5, (host, 0))
+    head = f"{method} {url} HTTP/1.1\r\nContent-Length: {len(body)}\r\n"
+    head += "X-Apple-Session-ID: 11111111-2222\r\nX-Apple-Device-ID: 0xaabbccddeeff\r\n" if session else "Host: localhost:7000\r\n"
+    s.sendall(head.encode() + b"\r\n" + body)
+    try:
+        line = s.makefile("rb").readline()
+    except ConnectionError:
+        return 0
+    return int(line.split()[1]) if line else 0
+
+
 class Rtsp:
-    def __init__(self, port):
-        self.s = socket.create_connection(("127.0.0.1", port), 5)
+    def __init__(self, port, host="127.0.0.1"):
+        self.s = socket.create_connection(("127.0.0.1", port), 5, (host, 0))
         self.f = self.s.makefile("rb")
         self.cseq = 0
 
@@ -206,6 +219,21 @@ def main():
         status, _ = c.request("SET_PARAMETER", url, b"volume: -20.000000\r\n", "text/parameters")
         check(status == 200 and "volume 0.100" in wait_for("volume"), "volume slider maps to gain")
 
+        # Strangers (other loopback addresses) must not disturb the admitted client.
+        stranger = Rtsp(port, "127.0.0.2")
+        check(stranger.request("GET", "/info")[0] == 200, "a stranger can look")
+        for method in ("TEARDOWN", "RECORD", "FLUSH"):
+            check(stranger.request(method, url)[0] == 401, f"but not {method}")
+        check(stranger.request("SET_PARAMETER", url, b"volume: 0.000000\r\n", "text/parameters")[0] == 401, "or change the volume")
+        time.sleep(1.2)
+        check(c.request("POST", "/feedback")[0] == 200 and "mirror_stopped" not in lines, "the current client carries on")
+        v.sendall(packet(0, (0, 0), aes.update(struct.pack(">I", len(pictures[-1])) + pictures[-1]), t0 + 9))
+        wait_for("video", FRAMES + 1)
+        status, _ = Rtsp(port, "127.0.0.3").plist("SETUP", url, {"ekey": ekey, "eiv": iv, "et": 32, "deviceID": "11:22:33:44:55:66", "name": "Second iPhone",
+            "model": "iPhone15,2", "timingProtocol": "NTP", "timingPort": timing.getsockname()[1]})
+        check(status == 200, "an admitted second client takes over")
+        wait_for("mirror_stopped")
+
         rx.send_signal(signal.SIGUSR1)
         wait_for("dropped"); wait_for("all_disconnected")
         check(True, "receiver can drop the sender")
@@ -215,11 +243,27 @@ def main():
         check(rx.wait(15) == 0, "clean shutdown")
 
         # Access control
-        rx = subprocess.Popen([RECEIVER, tmp, "deny"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        rx = subprocess.Popen([RECEIVER, tmp, "deny"], stdout=subprocess.PIPE, stderr=open(os.path.join(tmp, "log2"), "w"), text=True)
         port = int(rx.stdout.readline().split()[1])
         status, _ = Rtsp(port).plist("SETUP", url, {"ekey": ekey, "eiv": iv, "deviceID": "x", "name": "n", "model": "m",
                                                     "timingProtocol": "NTP", "timingPort": 1})
         check(status == 401, "a refused device gets 401")
+        for path in ("/play", "/scrub?position=1.0", "/rate?value=0.0", "/stop", "/action"):
+            check(http(port, "POST", path, b"x") == 401, f"and cannot use {path}")
+        check(http(port, "GET", "/server-info") == 200, "but may ask what this is")
+        check(http(port, "GET", "/master.m3u8", session=False) != 401, "our own player may fetch playlists")
+        # Oversized requests end the connection instead of filling the memory.
+        for name, raw in {"URL": b"GET /" + b"a" * 100_000 + b" RTSP/1.0\r\n\r\n", "header": b"GET /info RTSP/1.0\r\nA: " + b"b" * 100_000 + b"\r\n\r\n",
+                          "header count": b"GET /info RTSP/1.0\r\n" + b"A: b\r\n" * 5000 + b"\r\n",
+                          "body": b"POST /feedback RTSP/1.0\r\nCSeq: 1\r\nContent-Length: 99999999\r\n\r\n" + b"c" * 200_000,
+                          "chunked body": b"POST /feedback RTSP/1.0\r\nCSeq: 1\r\nTransfer-Encoding: chunked\r\n\r\n" + (b"100000\r\n" + b"d" * 0x100000 + b"\r\n") * 9}.items():
+            s = socket.create_connection(("127.0.0.1", port), 5)
+            try:
+                s.sendall(raw); s.settimeout(5); reply = s.recv(64)
+            except (ConnectionError, BrokenPipeError):
+                reply = b""
+            check(b" 200 " not in reply, f"an oversized {name} is refused")
+        check(Rtsp(port).request("GET", "/info")[0] == 200 and rx.poll() is None, "and the receiver is still fine")
     finally:
         rx.kill()
 

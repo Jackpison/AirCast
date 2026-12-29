@@ -25,6 +25,12 @@
 
 #define MAX_EVENT_DATA 4096
 
+/* AirCast: limits, because anybody on the network can send requests. Cover art is the largest honest body. */
+#define MAX_URL_LEN 8192
+#define MAX_HEADERS 64           /* names and values counted together */
+#define MAX_HEADER_LEN 8192
+#define MAX_BODY_LEN (8 * 1024 * 1024)
+
 struct http_request_s {
     llhttp_t parser;
     llhttp_settings_t parser_settings;
@@ -41,6 +47,7 @@ struct http_request_s {
 
     char *data;
     size_t datalen;
+    size_t datasize;    /* AirCast: allocated for data by on_body() */
     int complete;
 };
 
@@ -49,6 +56,9 @@ on_url(llhttp_t *parser, const char *at, size_t length)
 {
     http_request_t *request = parser->data;
 
+    if (length > MAX_URL_LEN - request->url_len) {
+        return HPE_USER;
+    }
     char *new_url = realloc(request->url, request->url_len + length + 1); 
     if (!new_url) {
         return HPE_USER; 
@@ -106,6 +116,9 @@ on_header_field(llhttp_t *parser, const char *at, size_t length)
     /* Allocate space for new field-value pair */
     if (request->headers_index == request->headers_size) {
         int new_size = request->headers_size + 2;
+        if (new_size > MAX_HEADERS) {
+            return HPE_USER;
+        }
 
         char **new_headers = realloc(request->headers, new_size * sizeof(char*));
         if (!new_headers) {
@@ -128,6 +141,9 @@ on_header_field(llhttp_t *parser, const char *at, size_t length)
         }
     } else {
         orig_len = strlen(request->headers[request->headers_index]);
+        if (orig_len + length > MAX_HEADER_LEN) {
+            return HPE_USER;
+        }
         char *new_buf =  realloc( request->headers[request->headers_index], orig_len + length + 1);
         if (!new_buf) {
             return HPE_USER;
@@ -164,6 +180,9 @@ on_header_value(llhttp_t *parser, const char *at, size_t length)
         }
     } else {
         orig_len =  strlen(request->headers[request->headers_index]);
+        if (orig_len + length > MAX_HEADER_LEN) {
+            return HPE_USER;
+        }
 
         char *new_buf = realloc(request->headers[request->headers_index], orig_len + length + 1);
         if (!new_buf) {
@@ -178,17 +197,33 @@ on_header_value(llhttp_t *parser, const char *at, size_t length)
     return 0;
 }
 
+/* AirCast: refuse at once what on_body() would refuse later */
+static int
+on_headers_complete(llhttp_t *parser)
+{
+    return parser->content_length > MAX_BODY_LEN ? HPE_USER : 0;
+}
+
 static int
 on_body(llhttp_t *parser, const char *at, size_t length)
 {
     http_request_t *request = parser->data;
 
-    size_t new_size = request->datalen + length + 1;
-    char *new_data = realloc(request->data, new_size);
-    if (!new_data) {
-      return HPE_USER;
+    if (length > MAX_BODY_LEN - request->datalen) {
+        return HPE_USER;
     }
-    request->data = new_data;
+    /* grow by doubling, not once per packet */
+    size_t needed = request->datalen + length + 1;
+    if (needed > request->datasize) {
+        size_t new_size = request->datasize ? request->datasize : 1024;
+        while (new_size < needed) new_size *= 2;
+        char *new_data = realloc(request->data, new_size);
+        if (!new_data) {
+            return HPE_USER;
+        }
+        request->data = new_data;
+        request->datasize = new_size;
+    }
 
     memcpy(request->data + request->datalen, at, length);
     request->datalen += length;
@@ -221,6 +256,7 @@ http_request_init(void)
     request->parser_settings.on_version = &on_version;
     request->parser_settings.on_header_field = &on_header_field;
     request->parser_settings.on_header_value = &on_header_value;
+    request->parser_settings.on_headers_complete = &on_headers_complete;
     request->parser_settings.on_body = &on_body;
     request->parser_settings.on_message_complete = &on_message_complete;
 
@@ -276,7 +312,7 @@ parse_ptth(const char *data, const size_t datalen, size_t *header_len, size_t *b
     size_t bl = 0;
 
     const char *cl_ptr = NULL;
-    for (size_t i = 0; i < hl - 15; i++) {
+    for (size_t i = 0; i + 15 <= hl; i++) {
         if (strncasecmp(actual_data + i, "Content-Length:", 15) == 0) {
             cl_ptr = actual_data + i;
             break;
@@ -285,6 +321,11 @@ parse_ptth(const char *data, const size_t datalen, size_t *header_len, size_t *b
 
     if (cl_ptr) {
         bl = (size_t) strtoul(cl_ptr + 15, NULL, 10);
+        if (bl >= MAX_EVENT_DATA) {
+            /* AirCast: can never arrive in full, and must not overflow the sums below. The buffer fills up
+               and the connection is then closed. */
+            return 0;
+        }
     }
 
     size_t total_msg_len = hl + bl;
@@ -335,12 +376,13 @@ bool http_request_parse_event_data(http_request_t *request, char **header_ptr, s
         return false;
     }
     assert (request->datalen >= message_len);
-    assert (message_len == *header_len + *body_len);
+    /* AirCast: junk before the message is skipped */
+    const char *message = request->data + (message_len - *header_len - *body_len);
 
     char *local_header = (char *) malloc(*header_len + 1);
     if (!local_header) return false;
     
-    memcpy(local_header, request->data, *header_len);
+    memcpy(local_header, message, *header_len);
     local_header[*header_len] = '\0';
 
     char *local_body = NULL;
@@ -350,7 +392,7 @@ bool http_request_parse_event_data(http_request_t *request, char **header_ptr, s
             free(local_header);
             return false;
         }
-        memcpy(local_body, request->data + *header_len, *body_len);
+        memcpy(local_body, message + *header_len, *body_len);
         local_body[*body_len] = '\0';
     }
 

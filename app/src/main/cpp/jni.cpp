@@ -30,6 +30,9 @@ static JNIEnv *env() {
     return e;
 }
 
+// After an exception the result is undefined, and it must never let anyone in.
+bool yes(JNIEnv *e, jboolean answer) { return !e->ExceptionCheck() && answer; }
+
 // Local references would pile up on attached threads that never return to Java.
 struct Frame {
     JNIEnv *e;
@@ -77,7 +80,7 @@ static void coverArt(const uint8_t *d, int n) { Frame f; CALL(coverArt, bytes(f.
 static void progress(double p, double d) { Frame f; CALL(progress, p, d); }
 static bool clientRequest(const char *id, const char *model, const char *name) {
     Frame f;
-    return f.e->CallBooleanMethod(g_listener, M.clientRequest, text(f.e, id), text(f.e, model), text(f.e, name));
+    return yes(f.e, f.e->CallBooleanMethod(g_listener, M.clientRequest, text(f.e, id), text(f.e, model), text(f.e, name)));
 }
 static void clientPaired(const char *id, const char *pk, const char *name) {
     Frame f;
@@ -85,7 +88,7 @@ static void clientPaired(const char *id, const char *pk, const char *name) {
 }
 static bool clientKnown(const char *pk) {
     Frame f;
-    return f.e->CallBooleanMethod(g_listener, M.clientKnown, text(f.e, pk));
+    return yes(f.e, f.e->CallBooleanMethod(g_listener, M.clientKnown, text(f.e, pk)));
 }
 static void showPin(const char *pin) { Frame f; CALL(showPin, text(f.e, pin)); }
 static void mirrorStopped() { Frame f; CALL(mirrorStopped); }
@@ -123,7 +126,7 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *) {
 #define NATIVE(ret, name) extern "C" JNIEXPORT ret JNICALL Java_com_aircast_app_airplay_AirPlayNative_##name
 
 NATIVE(jint, start)(JNIEnv *e, jobject, jobject listener, jbyteArray name, jbyteArray hw, jstring keyFile, jint w,
-                    jint h, jint fps, jboolean h265, jboolean cast, jboolean pin, jint port) {
+                    jint h, jint fps, jboolean h265, jboolean cast, jboolean pin, jint port, jstring languages) {
     ac_stop();
     if (g_listener) e->DeleteGlobalRef(g_listener);
     g_listener = e->NewGlobalRef(listener);
@@ -162,7 +165,9 @@ NATIVE(jint, start)(JNIEnv *e, jobject, jobject listener, jbyteArray name, jbyte
     e->GetByteArrayRegion(hw, 0, 6, reinterpret_cast<jbyte *>(cfg.hw_addr));
     if (e->ExceptionCheck()) return -101;
     const char *key = e->GetStringUTFChars(keyFile, nullptr);
+    const char *langs = e->GetStringUTFChars(languages, nullptr);
     cfg.key_file = key;
+    cfg.languages = langs;
     cfg.width = w; cfg.height = h; cfg.fps = fps;
     cfg.h265 = h265; cfg.video_cast = cast; cfg.require_pin = pin;
     cfg.port = (unsigned short) port;
@@ -177,6 +182,7 @@ NATIVE(jint, start)(JNIEnv *e, jobject, jobject listener, jbyteArray name, jbyte
     cb.stop_url = stopUrl; cb.playback_info = playbackInfo; cb.log = logLine;
     int port_or_error = ac_start(&cfg, &cb);
     e->ReleaseStringUTFChars(keyFile, key);
+    e->ReleaseStringUTFChars(languages, langs);
     return port_or_error;
 }
 

@@ -1,11 +1,7 @@
 package com.aircast.app
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -23,21 +19,20 @@ import android.util.Log
 import com.aircast.app.airplay.AirPlayReceiver
 import com.aircast.app.media.AudioOutput
 import com.aircast.app.media.Hub
+import com.aircast.app.media.MediaPlayer
 import com.aircast.app.media.MirrorSession
 import com.aircast.app.ui.MainActivity
+import com.aircast.core.AccessMode
 import com.aircast.core.Cast
 import com.aircast.core.CastReceiver
 import com.aircast.core.CastSink
 import com.aircast.core.DlnaRenderer
 import com.aircast.core.HttpServer
+import com.aircast.core.MediaControl
+import com.aircast.core.MediaItemInfo
 import com.aircast.core.Ssdp
 import com.aircast.core.SsdpResponder
-import java.net.Inet4Address
 import java.net.InetAddress
-import java.net.NetworkInterface
-
-/** What the home screen shows about this device's connection. */
-data class NetworkInfo(val address: InetAddress, val kind: String, val detail: String)
 
 /** Keeps every receiver running and follows the network as it comes, goes and changes. */
 class ReceiverService : Service() {
@@ -67,7 +62,7 @@ class ReceiverService : Service() {
         override fun onLost(n: Network) = check(1500)
         private fun check(delay: Long) { work.removeCallbacks(recheck); work.postDelayed(recheck, delay) }
     }
-    private val recheck = Runnable { if (!stopping && findNetwork(this)?.address != address) restart() }
+    private val recheck = Runnable { if (!stopping && Networks.find(this)?.address != address) restart() }
 
     override fun onCreate() {
         super.onCreate()
@@ -82,7 +77,7 @@ class ReceiverService : Service() {
         val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else WifiManager.WIFI_MODE_FULL_HIGH_PERF
         wifi = manager.createWifiLock(mode, "aircast").apply { setReferenceCounted(false) }
         Hub.listen(hubListener)
-        connectivity(this).registerNetworkCallback(NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build(), networkCallback)
+        Networks.connectivity(this).registerNetworkCallback(NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build(), networkCallback)
         work.post { startAll() }
     }
 
@@ -99,7 +94,7 @@ class ReceiverService : Service() {
         stopping = true
         running = null
         Hub.unlisten(hubListener)
-        runCatching { connectivity(this).unregisterNetworkCallback(networkCallback) }
+        runCatching { Networks.connectivity(this).unregisterNetworkCallback(networkCallback) }
         work.post {
             stopAll()
             multicast?.release()
@@ -114,7 +109,7 @@ class ReceiverService : Service() {
     private fun startAll() {
         if (stopping) return
         val prefs = app.prefs
-        val local = findNetwork(this)?.address
+        val local = Networks.find(this)?.address
         address = local
         problems = emptyList()
         if (local == null) { publish(); return }
@@ -128,16 +123,18 @@ class ReceiverService : Service() {
             https = HttpServer(8443, identity.serverContext(), "AirCast-https",
                 onWebSocket = { r, ws -> if (r.path == Cast.PATH) receiver.serve(ws) }) { web.secure(it) }
         }
-        if (prefs.dlna) dlna = DlnaRenderer(prefs.announcedName("DLNA"), prefs.uuid, Hub.media) { from ->
+        if (prefs.dlna) dlna = DlnaRenderer(prefs.announcedName("DLNA"), prefs.uuid, DlnaMedia { dlna?.playNext() == true }) { from, ask ->
+            // An address can move to another device, so it is trusted for some hours only.
             val ip = from.hostAddress.orEmpty()
-            app.access.ask("ip:$ip", "A DLNA app at $ip", "DLNA", 25_000)
+            val id = "ip:$ip"
+            app.access.mode == AccessMode.OPEN || app.access.isKnown(id) ||
+                (ask && app.access.ask(id, "A DLNA app at $ip", "DLNA", 25_000, source = ip, guest = true))
         }.also { renderer ->
             Hub.media.onChanged = renderer::changed
         }
         part("Local web page") {
             http = HttpServer(8080, name = "AirCast-http") { r ->
-                dlna?.handle(r)?.also { if (r.path.endsWith("/control")) { Hub.media.onEnded = dlna!!::playNext; Hub.media.onClosedHere = null } }
-                    ?: web.plain(r, https?.port)
+                dlna?.handle(r) ?: web.plain(r, https?.port)
             }
         }
         part("Discovery") {
@@ -162,6 +159,7 @@ class ReceiverService : Service() {
     }
 
     private fun stopAll() {
+        app.access.cancel() // or a waiting question would hold up the shutdown
         airPlay?.stop(); airPlay = null
         ssdp?.close(); ssdp = null
         Hub.media.onChanged = null
@@ -191,7 +189,7 @@ class ReceiverService : Service() {
     private fun publish() = App.ui { onStateChanged?.invoke() }
 
     private fun foreground() {
-        val notification = builder(this, CHANNEL).setContentTitle("AirCast is ready").setContentText("Visible as ${app.prefs.name}")
+        val notification = Notices.builder(this, Notices.QUIET).setContentTitle("AirCast is ready").setContentText("Visible as ${app.prefs.name}")
             .setSmallIcon(R.drawable.ic_stat).setOngoing(true)
             .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
@@ -200,8 +198,6 @@ class ReceiverService : Service() {
 
     companion object {
         private const val TAG = "AirCast"
-        private const val CHANNEL = "receiver"
-        private const val CHANNEL_ALERT = "incoming"
         private const val ACTION_RESTART = "restart"
 
         var running: ReceiverService? = null; private set
@@ -223,58 +219,10 @@ class ReceiverService : Service() {
         /** Applies changed settings. */
         fun restart(c: Context) { if (running != null) c.startService(Intent(c, ReceiverService::class.java).setAction(ACTION_RESTART)) }
 
-        fun builder(c: Context, channel: String): Notification.Builder {
-            if (Build.VERSION.SDK_INT < 26) @Suppress("DEPRECATION") return Notification.Builder(c)
-            val manager = c.getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Receiver", NotificationManager.IMPORTANCE_MIN))
-            manager.createNotificationChannel(NotificationChannel(CHANNEL_ALERT, "Incoming screens", NotificationManager.IMPORTANCE_HIGH))
-            return Notification.Builder(c, channel)
-        }
-
-        /** Used when Android will not let us open the player over another app. */
-        fun notifyWaiting(c: Context, open: Intent) {
-            val n = builder(c, CHANNEL_ALERT).setContentTitle("Someone is casting to this device").setContentText("Open AirCast to watch")
-                .setSmallIcon(R.drawable.ic_stat).setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(c, 1, open, PendingIntent.FLAG_IMMUTABLE)).build()
-            runCatching { c.getSystemService(NotificationManager::class.java).notify(2, n) }
-        }
-
-        private fun connectivity(c: Context) = c.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-
-        /** The home network: Wi-Fi, a cable, or this phone's own hotspot. */
-        fun findNetwork(c: Context): NetworkInfo? {
-            val manager = connectivity(c)
-            for ((transport, kind) in listOf(NetworkCapabilities.TRANSPORT_ETHERNET to "Cable", NetworkCapabilities.TRANSPORT_WIFI to "Wi-Fi")) {
-                @Suppress("DEPRECATION")
-                for (n in manager.allNetworks) {
-                    val caps = manager.getNetworkCapabilities(n) ?: continue
-                    if (!caps.hasTransport(transport) || caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
-                    val ip = manager.getLinkProperties(n)?.linkAddresses?.map { it.address }?.firstOrNull { it is Inet4Address && !it.isLinkLocalAddress } ?: continue
-                    return NetworkInfo(ip, kind, if (transport == NetworkCapabilities.TRANSPORT_WIFI) wifiDetail(c) else "")
-                }
-            }
-            return runCatching {
-                NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback && !it.isPointToPoint }
-                    .filterNot { n -> listOf("rmnet", "ccmni", "dummy", "tun", "pdp").any { n.name.startsWith(it) } }
-                    .flatMap { it.inetAddresses.toList() }.firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
-                    ?.let { NetworkInfo(it, "Network", "") }
-            }.getOrNull()
-        }
-
-        @Suppress("DEPRECATION")
-        private fun wifiDetail(c: Context): String {
-            val i = (c.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager).connectionInfo ?: return ""
-            val band = when (i.frequency) { in 2400..2500 -> "2.4 GHz"; in 4900..5900 -> "5 GHz"; in 5925..7200 -> "6 GHz"; else -> return "" }
-            return if (i.linkSpeed > 0) "$band, ${i.linkSpeed} Mbps" else band
-        }
     }
 }
 
-class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) {
-        val prefs = App.instance.prefs
-        if (prefs.receiving && prefs.startOnBoot && i.action in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)) {
-            ReceiverService.start(c)
-        }
-    }
+/** Media started by a DLNA app: when it ends, the app's next item follows. */
+private class DlnaMedia(private val next: () -> Boolean) : MediaControl by Hub.media {
+    override fun load(item: MediaItemInfo) = Hub.media.play(item, 0, from = "DLNA", owner = MediaPlayer.Owner(onEnded = next))
 }

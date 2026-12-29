@@ -13,3 +13,5 @@ target_compile_options(playfair_test PRIVATE -w -fno-sanitize=all)
 target_link_options(playfair_test PRIVATE -fno-sanitize=all)
 add_test(NAME airplay_mirror COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/fake_sender.py"
     $<TARGET_FILE:receiver> $<TARGET_FILE:playfair_test>)
+add_test(NAME airplay_fuzz COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/fuzz.py" $<TARGET_FILE:receiver> 10)
+add_test(NAME airplay_attacks COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/attack_test.py" $<TARGET_FILE:receiver>)

@@ -7,7 +7,7 @@ send.addEventListener("click", async () => {
   send.disabled = true;
   const lines = [];
   for (const file of input.files) {
-    if (file.size > 5e6) { lines.push(`${file.name}: too large for a subtitle file`); continue; }
+    if (file.size > 2e6) { lines.push(`${file.name}: too large for a subtitle file`); continue; }
     try {
       const r = await fetch("/subtitles", { method: "POST", body: file, headers: { "X-Code": send.dataset.code, "X-Name": encodeURIComponent(file.name) } });
       lines.push(`${file.name}: ${await r.text()}`);

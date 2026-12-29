@@ -58,7 +58,8 @@ int main(int argc, char **argv) {
     snprintf(path, sizeof(path), "%s/audio.bin", argv[1]); audio_file = fopen(path, "wb");
     snprintf(path, sizeof(path), "%s/key.pem", argv[1]);
     ac_config_t c = { .name = "AirCast test", .hw_addr = {2, 0x11, 0x22, 0x33, 0x44, 0x55}, .key_file = path,
-        .width = 1920, .height = 1080, .fps = 60, .video_cast = true };
+        .width = 1920, .height = 1080, .fps = 60, .video_cast = true,
+        .require_pin = argc > 2 && !strcmp(argv[2], "pin") };
     ac_callbacks_t cb = { video, video_size, paused, audio_format, audio, nothing, volume, blob, blob, progress,
         request, paired, known, pin, mirror_stopped, all_disconnected, lost, play, seek, rate, stop_url, info, logger };
     signal(SIGTERM, on_signal); signal(SIGINT, on_signal); signal(SIGUSR1, on_signal);

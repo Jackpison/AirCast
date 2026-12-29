@@ -2,6 +2,11 @@
 // Shares a screen with an AirCast TV: WebCodecs for the picture, 16-bit PCM for the sound, one WebSocket.
 const $ = (id) => document.getElementById(id);
 const VIDEO = 1, AUDIO = 2;
+const MODES = {
+  smooth: { width: 1920, fps: 60, bits: 0.1, hint: "motion" },
+  sharp: { width: 2560, fps: 30, bits: 0.16, hint: "detail" },
+  uhd: { width: 3840, fps: 30, bits: 0.12, hint: "detail" },
+};
 let session = null;
 
 const stored = (key, make) => {
@@ -20,15 +25,15 @@ function show(part) { for (const p of ["setup", "pin", "live"]) $(p).hidden = p 
 function fail(message) { $("problem").textContent = message || ""; $("problem").hidden = !message; }
 
 class Session {
-  constructor(stream, sharp) {
+  constructor(stream, mode) {
     this.stream = stream;
     this.track = stream.getVideoTracks()[0];
-    this.sharp = sharp;
-    this.fps = sharp ? 30 : 60;
+    this.mode = mode;
+    this.fps = mode.fps;
     this.wantKey = true;
     this.lastPts = 0;
     this.sent = this.frames = 0;
-    this.track.contentHint = sharp ? "detail" : "motion";
+    this.track.contentHint = mode.hint;
     this.track.addEventListener("ended", () => this.stop());
   }
 
@@ -123,9 +128,10 @@ class Session {
   async prepare(width, height) {
     if (this.encoder?.state === "configured") await this.encoder.flush().catch(() => {});
     if (this.encoder && this.encoder.state !== "closed") this.encoder.close();
-    this.top = Math.min(20e6, Math.max(2e6, width * height * this.fps * (this.sharp ? 0.16 : 0.1)));
+    this.top = Math.min(40e6, Math.max(2e6, width * height * this.fps * this.mode.bits));
     this.bitrate = Math.min(this.bitrate || this.top * 0.6, this.top);
-    const level = width * height > 1920 * 1088 ? "33" : "2A";
+    const pixels = width * height;
+    const level = pixels > 2560 * 1600 ? "33" : pixels > 1920 * 1088 ? "32" : "2A";
     let config = null;
     for (const codec of [`avc1.6400${level}`, `avc1.4D00${level}`, `avc1.42E0${level}`, "vp8"]) {
       const c = { codec, width, height, bitrate: Math.round(this.bitrate), framerate: this.fps, latencyMode: "realtime" };
@@ -234,11 +240,11 @@ if (!able) {
 
 $("share").addEventListener("click", async () => {
   fail();
-  const sharp = $("quality").value === "sharp";
+  const mode = MODES[$("quality").value];
   let stream;
   try {
     stream = await navigator.mediaDevices.getDisplayMedia({
-      video: { width: { max: sharp ? 2560 : 1920 }, height: { max: sharp ? 1440 : 1080 }, frameRate: { ideal: sharp ? 30 : 60 } },
+      video: { width: { max: mode.width }, height: { max: mode.width * 9 / 16 }, frameRate: { ideal: mode.fps } },
       audio: $("sound").checked ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: true } : false,
       systemAudio: "include", selfBrowserSurface: "exclude",
     });
@@ -246,7 +252,7 @@ $("share").addEventListener("click", async () => {
     if (e.name !== "NotAllowedError") fail(`The screen could not be captured. ${e.message}`);
     return;
   }
-  session = new Session(stream, sharp);
+  session = new Session(stream, mode);
   show("live");
   $("status").textContent = "Connecting…";
   session.connect($("name").value.trim() || guessName());

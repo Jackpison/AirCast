@@ -8,11 +8,11 @@ import com.aircast.core.AccessControl
 import com.aircast.core.AccessMode
 import com.aircast.core.KnownDevice
 import com.aircast.core.TlsIdentity
-import org.json.JSONArray
-import org.json.JSONObject
 import java.security.SecureRandom
 import java.util.UUID
 import kotlin.reflect.KProperty
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Settings, and the ids and keys that identify this install. */
 class Prefs(private val context: Context) {
@@ -41,7 +41,8 @@ class Prefs(private val context: Context) {
     var dlna by Flag("dlna", true)
     var webCast by Flag("webCast", true)
     var hevc by Flag("hevc", true)
-    var resolution by Number("resolution", 1080)
+    /** Picture height offered to Apple devices; 0 picks the best this TV and network can do. */
+    var resolution by Number("resolution", 0)
     var delayMs by Number("delayMs", 100)
     var fill by Flag("fill", false)
     var hardware by Flag("hardware", true)
@@ -53,6 +54,8 @@ class Prefs(private val context: Context) {
     var proxy by Text("proxy") { "" }
     var showSpeed by Flag("showSpeed", true)
     var shareSound by Flag("shareSound", true)
+    var updateCheck by Flag("updateCheck", true)
+    var updateCheckedAt by Number("updateCheckedAt", 0) // hours since 1970
     var shareQuality by Number("shareQuality", 1080)
 
     private fun defaultName(): String {
@@ -66,7 +69,7 @@ class Prefs(private val context: Context) {
     fun announcedName(protocol: String): String {
         var n = name + if (showProtocol) " ($protocol)" else ""
         while (n.toByteArray().size > 50) n = n.dropLast(1)
-        return n.replace(".local", "").ifBlank { "AirCast" }
+        return AccessControl.cleanName(n).replace(".local", "").ifBlank { "AirCast" }
     }
 
     /** Random, so it says nothing about the hardware. Others must not learn it: it unlocks remembered access. */
@@ -117,27 +120,4 @@ class Prefs(private val context: Context) {
             store.edit().putString("devices", a.toString()).apply()
         }
     }
-}
-
-/** The last few connections, for the home screen. */
-class History(context: Context) {
-    data class Entry(val name: String, val what: String, val at: Long)
-
-    private val store = context.getSharedPreferences("history", Context.MODE_PRIVATE)
-    var onChange: (() -> Unit)? = null
-
-    fun entries(): List<Entry> = runCatching {
-        val a = JSONArray(store.getString("entries", "[]"))
-        (0 until a.length()).map { a.getJSONObject(it) }.map { Entry(it.getString("n"), it.getString("w"), it.getLong("t")) }
-    }.getOrDefault(emptyList())
-
-    @Synchronized fun add(name: String, what: String) {
-        val a = JSONArray()
-        (listOf(Entry(name, what, System.currentTimeMillis())) + entries()).take(20)
-            .forEach { a.put(JSONObject().put("n", it.name).put("w", it.what).put("t", it.at)) }
-        store.edit().putString("entries", a.toString()).apply()
-        App.ui { onChange?.invoke() }
-    }
-
-    fun clear() { store.edit().clear().apply(); App.ui { onChange?.invoke() } }
 }

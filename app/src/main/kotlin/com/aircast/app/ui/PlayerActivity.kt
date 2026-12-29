@@ -1,11 +1,9 @@
 package com.aircast.app.ui
 
 import android.annotation.SuppressLint
-import android.app.AlertDialog
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
@@ -19,7 +17,6 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.view.WindowManager
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -28,15 +25,16 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import com.aircast.app.App
+import com.aircast.app.Networks
 import com.aircast.app.R
 import com.aircast.app.ReceiverService
 import com.aircast.app.media.Hub
 import com.aircast.app.media.MirrorSession
+import com.aircast.app.media.Pictures
 import com.aircast.app.media.Subtitles
 import com.aircast.app.send.Tv
 import com.aircast.core.MediaKind
 import com.aircast.core.ScreenLayout
-import java.net.URL
 import java.util.concurrent.CompletableFuture
 
 /** Shows whatever is being sent: up to four live screens, a video, music, or a photo. */
@@ -53,7 +51,6 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
     private var mediaShown: Any? = null
     private var progress: (() -> Unit)? = null
     private var backAt = 0L
-    private var started = false
 
     private val hideBar = Runnable { setBar(false) }
     private val hideNote = Runnable { note.visibility = View.GONE }
@@ -67,15 +64,19 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         root.setBackgroundColor(Color.BLACK)
         stage = FrameLayout(this)
-        info = ui.text("", 15f).apply { background = ui.box(Color.argb(200, 28, 31, 34), 12); setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10)) }
+        info = ui.text("", 15f).apply { background = ui.box(Color.argb(200, 28, 31, 34), 14); setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10)) }
         note = ui.text("", 17f, ui.onAccent, 500).apply { background = ui.box(ui.cream, 12); setPadding(ui.dp(20), ui.dp(12), ui.dp(20), ui.dp(12)); visibility = View.GONE }
-        bar = ui.row(gap = 14).apply { gravity = Gravity.CENTER }
-        label = ui.text("", 15f, weight = 500).apply { gravity = Gravity.CENTER; setShadowLayer(8f, 0f, 1f, Color.BLACK) }
+        bar = ui.row(gap = 6).apply { gravity = Gravity.CENTER; background = ui.box(Color.argb(235, 28, 31, 34), 38); setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8)) }
+        label = ui.text("", 17f, weight = 500).apply { gravity = Gravity.CENTER }
         root.addView(stage, Ui.fill())
         root.addView(info, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { setMargins(0, ui.dp(27), ui.dp(32), 0) })
         root.addView(note, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = ui.dp(27) })
-        root.addView(ui.column(bar, label, gap = 8).apply { gravity = Gravity.CENTER },
-            FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM).apply { bottomMargin = ui.dp(30) })
+        bar.layoutParams = Ui.hug()
+        root.addView(ui.column(label, bar, gap = 12).apply {
+            gravity = Gravity.CENTER
+            background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(Color.argb(220, 0, 0, 0), Color.TRANSPARENT))
+            setPadding(0, ui.dp(70), 0, ui.dp(30))
+        }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
         setBar(false)
         root.setOnTouchListener { _, e -> if (e.action == MotionEvent.ACTION_UP) tapped(e.x, e.y); true }
         stage.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) stage.post { arrange() } }
@@ -83,7 +84,7 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
 
     override fun onStart() {
         super.onStart()
-        started = true
+        current = this
         fullScreen()
         Hub.listen(this)
         App.later(0, tick)
@@ -92,9 +93,11 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
 
     override fun onStop() {
         super.onStop()
-        started = false
-        App.cancel(tick)
+        App.cancel(tick); App.cancel(hideBar); App.cancel(hideNote)
         Hub.unlisten(this)
+        // A newer player may have taken over already. What is playing belongs to it then.
+        if (current !== this) { clearMedia(); return }
+        current = null
         // A live picture nobody can see is just heat and battery. Music may carry on.
         tiles.keys.toList().forEach { it.view = null; it.end() }
         val m = Hub.media
@@ -119,7 +122,7 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
     // --- What to show ---
 
     override fun onHubChanged() {
-        if (!started) return
+        if (current !== this) return
         val live = Hub.mirrors
         for (gone in tiles.keys - live.toSet()) { gone.view = null; stage.removeView(tiles.remove(gone)) }
         for (s in live) if (s !in tiles) addTile(s)
@@ -189,7 +192,7 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
         info.visibility = if (wanted) View.VISIBLE else View.GONE
         if (s == null) return
         val (mbps, fps) = s.stats()
-        val rec = s.recorder?.let { val t = (System.currentTimeMillis() - it.startedAt) / 1000; "   ● REC %d:%02d".format(t / 60, t % 60) } ?: ""
+        val rec = s.recorder?.let { "   ● REC ${Ui.clock(System.currentTimeMillis() - it.startedAt)}" } ?: ""
         info.text = "${s.name}\n${"%.1f".format(mbps)} Mbps  ·  $fps fps  ·  ${s.pictureWidth}×${s.pictureHeight}$rec"
     }
 
@@ -212,16 +215,14 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
         bar.removeAllViews()
         val s = selected ?: return@keepFocusWhile
         fun control(icon: Int, name: String, on: Boolean = false, action: () -> Unit) {
-            val size = ui.dp(56)
+            val size = ui.dp(54)
             bar.addView(ImageView(this).apply {
                 setImageResource(icon)
                 contentDescription = name
                 imageTintList = ui.swap(if (on) ui.accent else ui.cream, ui.onAccent)
-                background = ui.states(ui.box(Color.argb(225, 42, 46, 50), 28), ui.box(ui.accent, 28))
+                background = ui.states(ui.box(Color.TRANSPARENT, 27), ui.box(ui.cream, 27))
                 setPadding(ui.dp(15), ui.dp(15), ui.dp(15), ui.dp(15))
-                ui.clickable(this) { App.cancel(hideBar); App.later(7000, hideBar); action() }
-                val grow = onFocusChangeListener
-                setOnFocusChangeListener { v, has -> grow.onFocusChange(v, has); if (has) label.text = name }
+                ui.clickable(this, { label.text = name }) { App.cancel(hideBar); App.later(7000, hideBar); action() }
             }, LinearLayout.LayoutParams(size, size))
         }
         if (tiles.size > 1) {
@@ -256,14 +257,15 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
 
     private fun chooseTv(s: MirrorSession) {
         setBar(false)
-        val found = ArrayList<Tv>()
-        val names = android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1)
-        val dialog = AlertDialog.Builder(this).setTitle("Looking for other AirCast TVs…").setAdapter(names) { _, i -> found.getOrNull(i)?.let { relayTo(s, it) } }
-            .setNegativeButton("Cancel", null).create()
-        dialog.show()
+        val list = sheet.options("Looking for other AirCast TVs…")
         App.background {
-            runCatching { Tv.search(ReceiverService.findNetwork(this)?.address) { tv -> App.ui { found += tv; names.add(tv.name) } } }
-            App.ui { if (dialog.isShowing) dialog.setTitle(if (found.isEmpty()) "No other AirCast TV was found on this network" else "Send to") }
+            var count = 0
+            runCatching {
+                Tv.search(Networks.find(this)?.address) { tv ->
+                    App.ui { count++; if (list.isOpen) list.add(Sheet.Option(tv.name, tv.host, R.drawable.ic_tv)) { relayTo(s, tv) } }
+                }
+            }
+            App.ui { if (list.isOpen) list.title(if (count == 0) "No other AirCast TV was found" else "Send to") }
         }
     }
 
@@ -272,10 +274,8 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
         s.startRelay(tv.name, tv.host, tv.port, tv.id) { retry ->
             val answer = CompletableFuture<String?>()
             App.ui {
-                val field = EditText(this).apply { inputType = InputType.TYPE_CLASS_NUMBER }
-                AlertDialog.Builder(this).setTitle(if (retry) "Wrong PIN. Enter the one shown on ${tv.name}" else "Enter the PIN shown on ${tv.name}")
-                    .setView(field).setPositiveButton("Connect") { _, _ -> answer.complete(field.text.toString()) }
-                    .setOnDismissListener { answer.complete(null) }.show()
+                if (isDestroyed) answer.complete(null)
+                else sheet.ask(if (retry) "Wrong PIN" else "Enter the PIN", "", InputType.TYPE_CLASS_NUMBER, "It is shown on ${tv.name}.", "Connect", 4, { answer.complete(null) }) { answer.complete(it) }
             }
             answer.get()
         }
@@ -326,76 +326,30 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
         val view = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
         place(Hub.media.item!!, view)
         App.background {
-            val picture = runCatching { loadPicture(url) }.getOrNull()
+            val picture = runCatching { Pictures.load(this, url) }.getOrNull()
             App.ui { if (mediaView === view) { if (picture != null) view.setImageBitmap(picture) else say("That photo could not be opened") } }
         }
     }
 
-    private fun loadPicture(url: String): Bitmap? {
-        val data = (if (url.startsWith("content:")) contentResolver.openInputStream(android.net.Uri.parse(url))!!
-            else URL(url).openConnection().apply { connectTimeout = 5000; readTimeout = 15_000 }.getInputStream()).use { input ->
-            val out = java.io.ByteArrayOutputStream()
-            val buffer = ByteArray(64 * 1024)
-            while (true) { val n = input.read(buffer); if (n < 0) break; out.write(buffer, 0, n); if (out.size() > 60_000_000) return null }
-            out.toByteArray()
-        }
-        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(data, 0, data.size, o)
-        o.inSampleSize = 1
-        while (o.outWidth / o.inSampleSize > 3840 || o.outHeight / o.inSampleSize > 2160) o.inSampleSize *= 2
-        o.inJustDecodeBounds = false
-        val b = BitmapFactory.decodeByteArray(data, 0, data.size, o) ?: return null
-        val turn = when (android.media.ExifInterface(data.inputStream()).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) { 3 -> 180f; 6 -> 90f; 8 -> 270f; else -> return b }
-        return Bitmap.createBitmap(b, 0, 0, b.width, b.height, android.graphics.Matrix().apply { postRotate(turn) }, true)
-    }
-
-    private var coverShown: ByteArray? = null
-
     private fun showMusic(n: Hub.NowPlaying) {
-        if (mediaShown !== n) {
-            val cover = ImageView(this).apply { id = R.id.music_cover; background = ui.box(ui.raised, 20); clipToOutline = true; scaleType = ImageView.ScaleType.CENTER_CROP }
-            val words = ui.column(ui.text("", 34f, weight = 700, lines = 2).apply { id = R.id.music_title }, ui.text("", 21f, ui.muted, lines = 2).apply { id = R.id.music_artist },
-                ui.text("", 16f, ui.muted).apply { id = R.id.music_time; setPadding(0, ui.dp(18), 0, 0) }, gap = 8)
-            val side = ui.dp(if (ui.compact) 220 else 300)
-            val box = LinearLayout(this).apply {
-                orientation = if (ui.compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-                setPadding(ui.dp(48), ui.dp(27), ui.dp(48), ui.dp(27))
-                addView(cover, LinearLayout.LayoutParams(side, side).apply { marginEnd = ui.dp(if (ui.compact) 0 else 44); bottomMargin = ui.dp(if (ui.compact) 24 else 0) })
-                addView(words, LinearLayout.LayoutParams(ui.dp(if (ui.compact) 280 else 440), WRAP_CONTENT))
-            }
-            place(n, FrameLayout(this).apply { setBackgroundColor(ui.ground); addView(box, Ui.fill()) })
-            coverShown = null
-            cover.setImageResource(R.drawable.ic_music)
-            progress = {
-                val at = if (n.positionAt == 0L) 0 else (n.positionMs + System.nanoTime() / 1_000_000 - n.positionAt).coerceAtMost(n.durationMs)
-                fun t(ms: Long) = "%d:%02d".format(ms / 60_000, ms / 1000 % 60)
-                box.findViewById<TextView>(R.id.music_time)?.text = if (n.durationMs > 0) "${t(at)} / ${t(n.durationMs)}" else ""
-            }
-        }
-        val v = mediaView!!
-        v.findViewById<TextView>(R.id.music_title).text = n.track.title.ifEmpty { "Playing from ${n.from}" }
-        v.findViewById<TextView>(R.id.music_artist).text = listOf(n.track.artist, n.track.album).filter { it.isNotEmpty() }.joinToString(" · ")
-        val c = n.cover
-        if (c !== coverShown) {
-            coverShown = c
-            val b = c?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-            v.findViewById<ImageView>(R.id.music_cover).apply { if (b != null) setImageBitmap(b) else setImageResource(R.drawable.ic_music) }
-        }
-        progress?.invoke()
+        val shown = mediaView as? MusicView ?: MusicView(ui).also { place(n, it) }
+        mediaShown = n
+        progress = { shown.tick(n) }
+        shown.show(n)
     }
 
     private fun chooseSubtitle() {
         val files = Subtitles.list()
-        AlertDialog.Builder(this).setTitle(if (files.isEmpty()) "Add subtitle files under Media first" else "Subtitles")
-            .setItems((listOf("No subtitle file") + files.map { it.nameWithoutExtension }).toTypedArray()) { _, i -> Hub.media.setSubtitle(files.getOrNull(i - 1)) }.show()
+        val list = sheet.options("Subtitles", if (files.isEmpty()) "Add subtitle files under Media first." else null)
+        list.add(Sheet.Option("No subtitle file")) { Hub.media.setSubtitle(null) }
+        files.forEach { f -> list.add(Sheet.Option(f.nameWithoutExtension, icon = R.drawable.ic_captions)) { Hub.media.setSubtitle(f) } }
     }
 
     // --- Remote control ---
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN
-        if (com.aircast.app.Prompts.request != null) return super.dispatchKeyEvent(e)
+        if (isCovered) return super.dispatchKeyEvent(e)
         if (tiles.isNotEmpty()) {
             val open = bar.visibility == View.VISIBLE
             when (e.keyCode) {
@@ -429,4 +383,6 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
         val now = System.currentTimeMillis()
         if (now - backAt < 3000) { action(); finish() } else { backAt = now; say(hint) }
     }
+
+    private companion object { var current: PlayerActivity? = null }
 }

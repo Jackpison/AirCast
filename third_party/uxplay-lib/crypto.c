@@ -242,26 +242,22 @@ void x25519_key_destroy(x25519_key_t *key) {
     }
 }
 
-void x25519_derive_secret(unsigned char secret[X25519_KEY_SIZE], const x25519_key_t *ours, const x25519_key_t *theirs) {
-    EVP_PKEY_CTX *pctx;
-
-    assert(ours);
-    assert(theirs);
-
-    pctx = EVP_PKEY_CTX_new(ours->pkey, NULL);
-    if (!pctx) {
-        handle_error(__func__);
+int x25519_derive_secret(unsigned char secret[X25519_KEY_SIZE], const x25519_key_t *ours, const x25519_key_t *theirs) {
+    /* AirCast: returns 0, or -1 for a key that gives no usable secret, such as all zeros */
+    if (!ours || !theirs) {
+        return -1;
     }
-    if (!EVP_PKEY_derive_init(pctx)) {
-        handle_error(__func__);
-    }
-    if (!EVP_PKEY_derive_set_peer(pctx, theirs->pkey)) {
-        handle_error(__func__);
-    }
-    if (!EVP_PKEY_derive(pctx, secret, &(size_t) {X25519_KEY_SIZE})) {
-        handle_error(__func__);
-    }
+    size_t len = X25519_KEY_SIZE;
+    EVP_PKEY_CTX *pctx = EVP_PKEY_CTX_new(ours->pkey, NULL);
+    int ok = pctx && EVP_PKEY_derive_init(pctx) > 0 && EVP_PKEY_derive_set_peer(pctx, theirs->pkey) > 0 &&
+             EVP_PKEY_derive(pctx, secret, &len) > 0 && len == X25519_KEY_SIZE;
     EVP_PKEY_CTX_free(pctx);
+    if (!ok) {
+        ERR_clear_error();
+        memset(secret, 0, X25519_KEY_SIZE);
+        return -1;
+    }
+    return 0;
 }
 
 // GCM AES 128
@@ -478,13 +474,12 @@ int ed25519_verify(const unsigned char *signature, size_t signature_len,
     }
 
     int ret = EVP_DigestVerify(mctx, signature, signature_len, data, data_len);
-    if (ret < 0) {
-        handle_error(__func__);
-    }
-
     EVP_MD_CTX_free(mctx);
-
-    return ret;
+    if (ret != 1) {     /* AirCast: both a wrong and an unusable signature are simply refused */
+        ERR_clear_error();
+        return 0;
+    }
+    return 1;
 }
 
 void ed25519_key_destroy(ed25519_key_t *key) {

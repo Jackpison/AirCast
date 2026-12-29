@@ -68,7 +68,8 @@ class HttpServer(
         thread("$name-accept") {
             while (!server.isClosed) {
                 val socket = try { server.accept() } catch (e: SocketException) { break } catch (e: IOException) { continue }
-                if (count.get() >= MAX_CONNECTIONS) { runCatching { socket.close() }; continue }
+                // One device must not be able to use up every connection.
+                if (count.get() >= MAX_CONNECTIONS || clients.count { it.inetAddress == socket.inetAddress } >= MAX_PER_CLIENT) { runCatching { socket.close() }; continue }
                 count.incrementAndGet()
                 clients += socket
                 thread(name) {
@@ -97,6 +98,7 @@ class HttpServer(
         val socket = if (tls == null) raw else {
             (tls.socketFactory.createSocket(raw, null, raw.port, true) as javax.net.ssl.SSLSocket).apply {
                 useClientMode = false
+                enabledProtocols = TlsIdentity.modern(supportedProtocols)
                 startHandshake()
             }
         }
@@ -187,8 +189,9 @@ class HttpServer(
 
     internal companion object {
         const val MAX_CONNECTIONS = 48
+        const val MAX_PER_CLIENT = 16
         const val MAX_HEAD = 32 * 1024
-        const val MAX_BODY = 6L * 1024 * 1024
+        const val MAX_BODY = 2L * 1024 * 1024
         const val IDLE_TIMEOUT = 30_000
 
         val REASONS = mapOf(

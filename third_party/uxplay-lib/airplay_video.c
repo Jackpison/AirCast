@@ -299,7 +299,7 @@ airplay_video_t *airplay_video_init(raop_t *raop, unsigned short http_port, cons
     }
 
     airplay_video->lang = lang;
-    airplay_video->lang_system = lang_system;
+    airplay_video->lang_system = lang_system && *lang_system ? lang_system : "en";
     airplay_video->lang_subtitles = lang_subtitles;
      /* create local_uri_prefix string */
     snprintf(port, sizeof(port), "%u", http_port);
@@ -351,7 +351,6 @@ airplay_video_destroy(airplay_video_t *airplay_video) {
 }
 
 void set_apple_session_id(airplay_video_t *airplay_video, const char * apple_session_id, size_t len) {
-    assert(apple_session_id && len == 36);
     char *str = (char *) calloc(len + 1, sizeof(char));
     if (!str) {
         printf("Memory allocation failed (str)\n");
@@ -366,7 +365,6 @@ void set_apple_session_id(airplay_video_t *airplay_video, const char * apple_ses
 }
 
 void set_playback_uuid(airplay_video_t *airplay_video, const char *playback_uuid, size_t len) {
-    assert(playback_uuid && len == 36);
     char *str = (char *) calloc(len + 1, sizeof(char));
     if (!str) {
         printf("Memory allocation failed (str)\n");
@@ -381,7 +379,6 @@ void set_playback_uuid(airplay_video_t *airplay_video, const char *playback_uuid
 }
 
 void set_uri_prefix(airplay_video_t *airplay_video, const char *uri_prefix, size_t len) {
-    assert(uri_prefix && len );
     char *str = (char *) calloc(len + 1, sizeof(char));
     if (!str) {
         printf("Memory allocation failed (str)\n");
@@ -396,7 +393,6 @@ void set_uri_prefix(airplay_video_t *airplay_video, const char *uri_prefix, size
 }
 
 void set_playback_location(airplay_video_t *airplay_video, const char *location, size_t len) {
-    assert(location && len );
     char *str = (char *) calloc(len + 1, sizeof(char));
     if (!str) {
         printf("Memory allocation failed (str)\n");
@@ -969,12 +965,13 @@ void destroy_media_data_store(airplay_video_t *airplay_video) {
         }
     }
     free (media_data_store);
+    airplay_video->media_data_store = NULL;
     airplay_video->num_uri = 0;
 }
 
 void create_media_data_store(airplay_video_t * airplay_video, char ** uri_list, int num_uri) {  
     destroy_media_data_store(airplay_video);
-    media_item_t *media_data_store = calloc(num_uri, sizeof(media_item_t));
+    media_item_t *media_data_store = calloc(num_uri > 0 ? num_uri : 1, sizeof(media_item_t));
     if (!media_data_store) {
         printf("Memory allocation failure (media_data_store)\n");
         exit(1);
@@ -1225,7 +1222,7 @@ static int parse_media_playlist(media_item_t *media_item) {
     while (ptr) {
         const char *ptr1 = NULL;
         ptr = strstr(ptr, "#EXT");
-        if (!ptr || !memcmp(ptr, extinf, strlen(extinf))) {
+        if (!ptr || !strncmp(ptr, extinf, strlen(extinf))) {
             break;
         }
         ptr = strstr(ptr, extx);
@@ -1234,9 +1231,9 @@ static int parse_media_playlist(media_item_t *media_item) {
         }
         if ((ptr1 = strstr(ptr, playlist_type))) {
             ptr1 += strlen(playlist_type);
-            if (!memcmp(ptr1,"VOD", strlen("VOD"))) {
+            if (!strncmp(ptr1,"VOD", strlen("VOD"))) {
                 media_item->playlist_type = VOD;
-            } else if (!memcmp(ptr1,"EVENT", strlen("EVENT"))) {
+            } else if (!strncmp(ptr1,"EVENT", strlen("EVENT"))) {
                 media_item->playlist_type = EVENT;
             }
             ptr1 = NULL;
@@ -1260,15 +1257,20 @@ static int parse_media_playlist(media_item_t *media_item) {
 
 int store_media_playlist(airplay_video_t *airplay_video, char * media_playlist, int *count, float *duration, bool *endlist, int num) {
     media_item_t *media_data_store = airplay_video->media_data_store;
-    if ( num < 0 ||  num >= airplay_video->num_uri) {
+    /* takes ownership of media_playlist */
+    if (!media_data_store || num < 0 ||  num >= airplay_video->num_uri) {
+        free (media_playlist);
         return -1;
     } else if (media_data_store[num].playlist) {
+        free (media_playlist);
         return -2;
     }
     /* dont store duplicate media paylists */
     for (int i = 0; i < num ; i++) {
         if (strcmp(media_data_store[i].uri, media_data_store[num].uri) == 0) {
-            assert(strcmp(media_data_store[i].playlist, media_playlist) == 0);
+            if (!media_data_store[i].playlist) {
+                break;
+            }
             media_data_store[num].num = i;
             free (media_playlist);
             return 1;
@@ -1378,234 +1380,142 @@ int create_media_uri_table(const char *url_prefix, const char *master_playlist_d
     return 0;
 }
 
-/* Adjust uri prefixes in the Master Playlist, for sending to the Media Player */
-char *adjust_master_playlist (char *fcup_response_data, int fcup_response_datalen,
-                              const char *uri_prefix, char *uri_local_prefix) {
-    size_t uri_prefix_len = strlen(uri_prefix);
-    size_t uri_local_prefix_len = strlen(uri_local_prefix);
-    int counter = 0;
-    char *ptr = strstr(fcup_response_data, uri_prefix);
-    while (ptr != NULL) {
-        counter++;
-        ptr++;
-        ptr = strstr(ptr, uri_prefix);
-    }
+/* AirCast: a string that grows up to a limit. Playlists come from the network and can be made to expand enormously. */
+#define MAX_PLAYLIST (32 * 1024 * 1024)
+typedef struct { char *data; size_t len, size; bool failed; } text_t;
 
-    size_t len = uri_local_prefix_len - uri_prefix_len;
-    len *= counter;
-    len += fcup_response_datalen;
-     int new_len = (int) len;
-    char *new_master = (char *) malloc(new_len + 1);
-    if (!new_master) {
-        printf("Memory allocation failure (new_master)\n");
-        exit(1);
+static void text_add(text_t *t, const char *from, size_t n) {
+    if (t->failed) {
+        return;
     }
-    new_master[new_len] = '\0';
-    char *first = fcup_response_data;
-    char *new = new_master;
-    char *last = strstr(first, uri_prefix);
-    counter  = 0;
-    while (last != NULL) {
-        counter++;
-        len = last - first;
-        memcpy(new, first, len);
-        first = last + uri_prefix_len;
-        new += len;
-        memcpy(new, uri_local_prefix, uri_local_prefix_len);
-        new += uri_local_prefix_len;
-        last = strstr(last + uri_prefix_len, uri_prefix);
-        if (last  == NULL) {
-            len = fcup_response_data  + fcup_response_datalen  - first;
-            memcpy(new, first, len);
-            break;
+    if (n > MAX_PLAYLIST || t->len + n > MAX_PLAYLIST) {
+        t->failed = true;
+        return;
+    }
+    if (t->len + n + 1 > t->size) {
+        size_t size = 2 * (t->len + n + 1);
+        char *data = (char *) realloc(t->data, size);
+        if (!data) {
+            t->failed = true;
+            return;
         }
+        t->data = data;
+        t->size = size;
     }
-    return new_master;
+    memcpy(t->data + t->len, from, n);
+    t->len += n;
+    t->data[t->len] = '\0';
 }
 
+static char *text_finish(text_t *t) {
+    if (t->failed) {
+        free(t->data);
+        return NULL;
+    }
+    return t->data;
+}
+
+/* Adjust uri prefixes in the Master Playlist, for sending to the Media Player.
+   Returns a new string, or NULL if there is no memory for it. */
+char *adjust_master_playlist (const char *playlist, const char *uri_prefix, const char *uri_local_prefix) {
+    text_t out = { 0 };
+    size_t prefix_len = strlen(uri_prefix);
+    const char *next;
+    text_add(&out, "", 0);
+    while (prefix_len && (next = strstr(playlist, uri_prefix))) {
+        text_add(&out, playlist, next - playlist);
+        text_add(&out, uri_local_prefix, strlen(uri_local_prefix));
+        playlist = next + prefix_len;
+    }
+    text_add(&out, playlist, strlen(playlist));
+    return text_finish(&out);
+}
+
+/* The quoted value of an attribute that lies before limit. NULL if missing or empty. */
+static const char *condensed_attribute(const char *tag, const char *name, const char *limit, size_t *len) {
+    const char *begin = strstr(tag, name);
+    if (!begin || begin >= limit) {
+        return NULL;
+    }
+    begin += strlen(name);
+    const char *end = strchr(begin, '"');
+    if (!end || end >= limit || end == begin) {
+        return NULL;
+    }
+    *len = end - begin;
+    return begin;
+}
+
+/* Copies a Media Playlist of n_chunks segments into a new string. If it has the "#YT-EXT-CONDENSED-URL" header,
+   it is also expanded into the full Media Playlist format: each segment line "<prefix>a/b/c" becomes
+   "<base uri>/param1/a/param2/b/param3/c". Returns NULL if the header or a segment does not have that form. */
 char *adjust_yt_condensed_playlist(const char *media_playlist, int n_chunks) {
-    /* this copies a Media Playlist of n_chunks segments into a null-terminated string. 
-    If it has the "#YT-EXT-CONDENSED-URI" header, it is also expanded into 
-    the full Media Playlist format.   (Valid YT-EXT-CONDENSED-URI headers are assumed to occur
-    prior to #EXTINF tags in  media playlists, and to contain non-empty BASE-URI, PARAMS,
-    and PREFIX entries; only one such tag per playlist.)
-
-    It  returns a pointer to the expanded playlist, WHICH MUST BE FREED AFTER USE */
-
-    const char* EXTINF = "#EXTINF";
-
-    const char *base_uri = NULL;
-    const char *params_begin = NULL;
-    const char *prefix_begin = NULL;
-
-    size_t base_uri_len = 0;
-    size_t params_len = 0;
-    size_t prefix_len = 0;
-   
-    const char *yt = NULL;
-    const char *ptr = NULL;
-    const char *end = NULL;
-    const char *first_chunk = NULL;
-
-    if (n_chunks > 0) {
-        first_chunk = strstr(media_playlist, EXTINF);
-        assert(first_chunk);
-        yt = strstr(media_playlist, "#YT-EXT-CONDENSED-URL");
-        if (yt && yt < first_chunk) {
-            base_uri = strstr(yt, "BASE-URI=\"");
-            if (base_uri) {
-                base_uri = strchr(base_uri,'"');
-                base_uri++;
-                end = strchr(base_uri,'"');
-                if (end) {
-                    base_uri_len = end - base_uri;
-                }
-            }
-            params_begin = strstr(yt,"PARAMS=\"");
-            if (params_begin) {
-                params_begin = strchr(params_begin, '"');
-                params_begin++;
-                end = strchr(params_begin,'"');
-                if (end) {
-                    params_len = end - params_begin;
-                }
-            }
-            prefix_begin = strstr(yt,"PREFIX=\"");
-            if (prefix_begin) {
-                prefix_begin = strchr(prefix_begin, '"');
-                prefix_begin++;
-                end = strchr(prefix_begin,'"');
-                if (end) {
-                    prefix_len = end - prefix_begin;
-                } 
-            }
-        }
-    } 
-    if (!yt) {
-        /* no YT_CONDENSED_URI's to expand: return unchanged copy of media playlist */
-        size_t len = strlen(media_playlist);
-        char * playlist_copy = (char *) malloc(len + 1);
-        if (!playlist_copy) {
-            printf("Memory allocation failure (playlist_copy)\n");
-            exit(1);
-        }
-        memcpy(playlist_copy, media_playlist, len);
-        playlist_copy[len] = '\0';
-        return playlist_copy;
-    } else {
-        if (!base_uri_len || !params_len || !prefix_len)  {	  
-            /* invalid YT-EXT-CONDENSED-URI tag */
-            return NULL;
-        }
+    const char *extinf = "#EXTINF";
+    const char *pos = media_playlist;
+    const char *end = media_playlist + strlen(media_playlist);
+    const char *first_chunk = strstr(media_playlist, extinf);
+    const char *yt = strstr(media_playlist, "#YT-EXT-CONDENSED-URL");
+    text_t out = { 0 };
+    text_add(&out, "", 0);
+    if (n_chunks <= 0 || !first_chunk || !yt || yt > first_chunk) {
+        text_add(&out, media_playlist, end - media_playlist);
+        return text_finish(&out);
     }
 
-    /* expand params */
-    int nparams = 1;
-    for (int i = 0; i < (int) params_len ; i++) {
-        if (*(params_begin + i) == ',') {
-            nparams++;
-        }
+    size_t base_len = 0, params_len = 0, prefix_len = 0;
+    const char *base = condensed_attribute(yt, "BASE-URI=\"", first_chunk, &base_len);
+    const char *params = condensed_attribute(yt, "PARAMS=\"", first_chunk, &params_len);
+    const char *prefix_begin = condensed_attribute(yt, "PREFIX=\"", first_chunk, &prefix_len);
+    if (!base || !params || !prefix_begin) {
+        return NULL;
     }
-
-    int *params_size = NULL;
-    const char **params = NULL;
-    params = (const char **) calloc(nparams, sizeof(char *));  //must free
-    params_size = (int *)  calloc(nparams, sizeof(int));     //must free
-    if (!params || !params_size) {
-        printf("Memory allocation failure (params/params_size)\n");
-        exit(1);
+    char *prefix = (char *) calloc(prefix_len + 1, sizeof(char));
+    if (!prefix) {
+        return NULL;
     }
+    memcpy(prefix, prefix_begin, prefix_len);
+    const char *params_end = params + params_len;
 
-    ptr = params_begin;
-    int last_param = nparams - 1;
-    for (int i = 0; i < nparams; i++) {
-        params[i] = ptr;
-        if (i != last_param) {
-            end = strchr(ptr, ',');
-            params_size[i] = (int) (end - ptr);
-            ptr = ++end;
-        } else {
-            params_size[i] = (int) (params_begin + params_len - ptr);
+    /* header section before the chunks */
+    text_add(&out, pos, first_chunk - pos);
+    pos = first_chunk;
+
+    for (int chunk = 1; chunk <= n_chunks && !out.failed; chunk++) {
+        const char *start = strstr(pos, prefix);
+        if (!start) {
+            out.failed = true;
             break;
         }
-    }
+        /* first line of the chunk entry, then the base uri in place of the prefix */
+        text_add(&out, pos, start - pos);
+        text_add(&out, base, base_len);
+        text_add(&out, "/", 1);
+        pos = start + prefix_len;
 
-    /* n_chunks is the number of media segments to process */
-    size_t old_size = strlen(media_playlist);
-    size_t new_len = old_size;
-
-    /* only PREFIX="s/" (strlen = 2) has been seen */ 
-    new_len += n_chunks * (base_uri_len + params_len + 2 - prefix_len);
-
-    char *prefix = malloc(prefix_len + 1);  // must free
-    prefix[prefix_len] = '\0';
-    memcpy(prefix, prefix_begin, prefix_len);
-
-    char * new_playlist = (char *) malloc(new_len + 1);
-    if (!new_playlist) {
-        printf("Memory allocation failure (new_playlist)\n");
-        exit(1);
-    }
-    new_playlist[new_len] = '\0';
-
-    const char *old_pos = media_playlist;
-    char *new_pos = new_playlist;
-    size_t len = first_chunk - old_pos;
-
-    /* copy header section before chunks */
-    memcpy(new_pos, old_pos, len);
-    old_pos += len;
-    new_pos += len;
-
-    int count = 0;
-    while (count < n_chunks) {
-        count++;
-        /* for each chunk */
-        const char *start = strstr(old_pos, prefix);
-        assert(start);
-        len = start - old_pos;
-        /* copy first line of chunk entry */
-        memcpy(new_pos, old_pos, len);
-        old_pos += len;
-        new_pos += len;
-
-        /* copy base uri + '/'  to replace prefix*/
-        memcpy(new_pos, base_uri, base_uri_len);
-        new_pos += base_uri_len;
-        *new_pos = '/';
-        new_pos++;
-        old_pos += prefix_len;
-
-        /* insert the PARAMS and separators on the slices line  */
-        for (int i = 0; i < nparams; i++) {
-            if (i != last_param) {
-                end = strchr(old_pos, '/');
-                assert(end);
-                end++;
-            } else if (count < n_chunks) {
-                end = strstr(old_pos, EXTINF);
-                assert(end);
+        /* insert the PARAMS and separators on the slices line */
+        const char *param = params;
+        while (param) {
+            const char *comma = memchr(param, ',', params_end - param);
+            const char *upto;
+            if (comma) {
+                upto = strchr(pos, '/');
+                if (upto) {
+                    upto++;
+                }
             } else {
-                end = media_playlist + strlen(media_playlist);
+                upto = chunk < n_chunks ? strstr(pos, extinf) : end;
             }
-            memcpy(new_pos, params[i], params_size[i]);
-            new_pos += params_size[i];
-            *new_pos = '/';
-            new_pos++;
-
-            len = end - old_pos;
-            memcpy (new_pos, old_pos, len);
-            new_pos += len;
-            old_pos += len;
+            if (!upto) {
+                out.failed = true;
+                break;
+            }
+            text_add(&out, param, (comma ? comma : params_end) - param);
+            text_add(&out, "/", 1);
+            text_add(&out, pos, upto - pos);
+            pos = upto;
+            param = comma ? comma + 1 : NULL;
         }
     }
- 
-    free (prefix);
-    if (params_size) {
-        free (params_size);
-    }
-    if (params) {
-        free (params);
-    }  
-    return new_playlist;
+    free(prefix);
+    return text_finish(&out);
 }

@@ -6,18 +6,24 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import com.aircast.app.Prompts
 import com.aircast.core.AccessControl
 
-/** Base for AirCast's screens: shows access questions and PINs on top of whatever is there. */
+/** Base for AirCast's screens: shows access questions, PINs and sheets on top of whatever is there. */
 abstract class PromptActivity : Activity(), Prompts.Host {
-    protected lateinit var ui: Ui
+    lateinit var ui: Ui private set
+    val sheet by lazy { Sheet(this) }
     protected lateinit var root: FrameLayout
     private var prompt: View? = null
     private var shown: AccessControl.Request? = null
+
+    /** Panels that take over the remote, the topmost last. */
+    private val overlays = ArrayList<View>()
     private var before: View? = null
+    protected val isCovered get() = overlays.isNotEmpty()
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -26,40 +32,74 @@ abstract class PromptActivity : Activity(), Prompts.Host {
         setContentView(root)
     }
 
+    override fun onDestroy() { super.onDestroy(); sheet.close() }
+
+    fun addOverlay(v: View) {
+        if (overlays.isEmpty()) before = root.findFocus()
+        overlays += v
+        root.addView(v, Ui.fill())
+        prompt?.takeIf { it !== v }?.bringToFront() // a question about access stays on top
+        holdFocus()
+    }
+
+    fun removeOverlay(v: View) {
+        overlays -= v
+        holdFocus()
+        if (overlays.isEmpty()) {
+            val back = before?.takeIf { it.isAttachedToWindow }
+            before = null
+            back?.requestFocus()
+            root.removeView(v)
+            onUncovered()
+        } else root.removeView(v)
+    }
+
+    protected open fun onUncovered() = Unit
+
+    /** The remote must not wander off to what lies behind a panel. */
+    private fun holdFocus() {
+        for (i in 0 until root.childCount) (root.getChildAt(i) as? ViewGroup)?.descendantFocusability =
+            if (overlays.isEmpty() || root.getChildAt(i) === overlays.last()) ViewGroup.FOCUS_AFTER_DESCENDANTS else ViewGroup.FOCUS_BLOCK_DESCENDANTS
+    }
+
     override fun showPrompt(request: AccessControl.Request?, pin: String?) {
-        prompt?.let { root.removeView(it) }
+        prompt?.let { if (it in overlays) removeOverlay(it) else root.removeView(it) }
         prompt = null
         shown = request
-        if (request == null && pin == null) { before?.requestFocus(); before = null; return }
-        if (before == null) before = root.findFocus()
+        if (request == null && pin == null) return
         val panel = if (request != null) {
-            val allow = ui.button("Allow", primary = true) { request.answer(true) }
-            val deny = ui.button("Not now") { request.answer(false) }
+            val allow = ui.button("Allow", primary = true) { request.answer(true) }.guarded()
+            val deny = ui.button("Not now") { request.answer(false) }.guarded()
             ui.column(
-                ui.text("${request.name} wants to connect", 26f, weight = 700),
-                ui.text("Through ${request.via}. AirCast remembers devices you allow; you can remove them in Settings.", 16f, ui.muted),
+                ui.display("${request.name} wants to connect", 28f),
+                ui.text("Through ${request.via}. AirCast remembers the devices you allow. You can remove them in Settings.", 16f, ui.muted),
                 ui.row(allow, deny, gap = 14).apply { setPadding(0, ui.dp(10), 0, 0) }, gap = 12,
             ).also { allow.post { allow.requestFocus() } }
         } else ui.column(
             ui.text("Enter this PIN on your device", 18f, ui.muted),
-            ui.text(pin!!.toList().joinToString(" "), 64f, weight = 700).apply { contentDescription = "PIN $pin" }, gap = 4,
+            ui.display(pin!!.toList().joinToString(" "), 68f).apply { contentDescription = "PIN $pin" }, gap = 8,
         )
-        panel.background = ui.box(ui.raisedHigh, 22)
-        panel.setPadding(ui.dp(34), ui.dp(28), ui.dp(34), ui.dp(30))
+        panel.background = ui.box(ui.raised, 24)
+        panel.setPadding(ui.dp(34), ui.dp(30), ui.dp(34), ui.dp(32))
         val shade = FrameLayout(this).apply {
-            if (request != null) { setBackgroundColor(Color.argb(170, 0, 0, 0)); isClickable = true }
+            if (request != null) { setBackgroundColor(Color.argb(170, 0, 0, 0)); isClickable = true; isFocusable = false }
             addView(panel, FrameLayout.LayoutParams(if (request != null && !ui.compact) ui.dp(560) else WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER)
                 .apply { setMargins(ui.dp(20), 0, ui.dp(20), 0) })
         }
         prompt = shade
-        root.addView(shade, Ui.fill())
+        if (request != null) addOverlay(shade) else root.addView(shade, Ui.fill())
     }
 
+    /** Ignores taps while another app draws over the question, so nobody can be tricked into saying yes. */
+    private fun View.guarded() = apply { filterTouchesWhenObscured = true }
+
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
-        val r = shown
-        if (r != null && e.keyCode == KeyEvent.KEYCODE_BACK) {
-            if (e.action == KeyEvent.ACTION_UP) r.answer(false)
-            return true
+        if (e.keyCode == KeyEvent.KEYCODE_BACK) {
+            val r = shown
+            if (r != null || sheet.isOpen) {
+                if (e.action == KeyEvent.ACTION_UP) if (r != null) r.answer(false) else sheet.close()
+                return true
+            }
         }
         return super.dispatchKeyEvent(e)
     }

@@ -23,6 +23,11 @@ object Ssdp {
         val usn get() = headers["usn"]
     }
 
+    internal fun sameSubnet(a: ByteArray, b: ByteArray, bits: Int): Boolean {
+        if (a.size != b.size || bits !in 1..a.size * 8) return false
+        return (0 until bits).all { i -> (a[i / 8].toInt() xor b[i / 8].toInt()) and (0x80 shr i % 8) == 0 }
+    }
+
     fun parse(text: String): Pair<String, Map<String, String>> {
         val lines = text.split("\r\n", "\n")
         val headers = HashMap<String, String>()
@@ -80,6 +85,7 @@ class SsdpResponder(
         joinGroup(InetSocketAddress(Ssdp.GROUP, Ssdp.PORT), NetworkInterface.getByInetAddress(local))
     }
     private val sender = DatagramSocket(InetSocketAddress(local, 0))
+    private val subnets = NetworkInterface.getByInetAddress(local)?.interfaceAddresses.orEmpty().mapNotNull { a -> a.address?.let { it to a.networkPrefixLength.toInt() } }
 
     init {
         Thread(::listen, "AirCast-ssdp").apply { isDaemon = true; start() }
@@ -99,6 +105,9 @@ class SsdpResponder(
             val packet = DatagramPacket(buffer, buffer.size)
             try {
                 socket.receive(packet)
+                // Replies are larger than questions; a forged sender must not turn us against someone on the internet.
+                val from = packet.address
+                if (!isNearby(from)) continue
                 val (first, headers) = Ssdp.parse(String(packet.data, 0, packet.length, Charsets.UTF_8))
                 if (!first.startsWith("M-SEARCH") || headers["man"]?.contains("ssdp:discover") != true) continue
                 val wanted = headers["st"] ?: continue
@@ -111,6 +120,10 @@ class SsdpResponder(
             }
         }
     }
+
+
+    private fun isNearby(a: InetAddress) = a.isSiteLocalAddress || a.isLinkLocalAddress || a.isLoopbackAddress ||
+        subnets.any { (own, bits) -> Ssdp.sameSubnet(own.address, a.address, bits) }
 
     private fun lines(target: Target) = buildString {
         append("CACHE-CONTROL: max-age=1800\r\nLOCATION: ${target.location}\r\n")

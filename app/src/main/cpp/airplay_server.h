@@ -13,6 +13,7 @@ extern "C" {
 typedef struct {
     const char *name;           /* shown in the AirPlay menu */
     unsigned char hw_addr[6];   /* stable per-install device id */
+    const char *languages;      /* preferred languages for videos, best first, such as "de-DE:en" */
     const char *key_file;       /* PEM file that keeps the pairing key */
     int width, height, fps;
     bool h265;                  /* offer HEVC (needed for 4K) */

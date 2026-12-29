@@ -12,7 +12,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.util.Log
-import com.aircast.app.ui.MainActivity
 import com.aircast.core.AccessControl
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -53,8 +52,10 @@ class App : Application() {
     fun show(activity: Class<out Activity>) {
         val intent = Intent(this, activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         runCatching { (visible ?: this).startActivity(intent) }.onFailure { Log.w("AirCast", "Could not open ${activity.simpleName}", it) }
-        if (!canOpenFromBackground) ReceiverService.notifyWaiting(this, intent)
+        if (!canOpenFromBackground) Notices.notifyWaiting(this, intent)
     }
+
+    fun say(text: String) = android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show()
 
     val canOpenFromBackground: Boolean
         get() = visible != null || Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(this)
@@ -94,32 +95,5 @@ class App : Application() {
             c.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION ||
                 c.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) || c.packageManager.hasSystemFeature("amazon.hardware.fire_tv")
         }
-    }
-}
-
-/** Questions that must reach the viewer whatever AirCast screen is open. */
-object Prompts {
-    var request: AccessControl.Request? = null
-        private set
-    var pin: String? = null
-        private set
-    private val hidePin = Runnable { pin(null) }
-
-    interface Host { fun showPrompt(request: AccessControl.Request?, pin: String?) }
-
-    fun ask(r: AccessControl.Request?) { request = r; update(r != null) }
-
-    fun pin(p: String?) {
-        App.cancel(hidePin)
-        pin = p
-        if (p != null) App.later(60_000, hidePin)
-        update(p != null)
-    }
-
-    fun refresh() { (App.instance.visible as? Host)?.showPrompt(request, pin) }
-
-    private fun update(needed: Boolean) {
-        if (needed && App.instance.visible !is Host) App.instance.show(MainActivity::class.java)
-        refresh()
     }
 }

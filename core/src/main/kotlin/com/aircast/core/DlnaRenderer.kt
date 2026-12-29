@@ -1,10 +1,7 @@
 package com.aircast.core
 
-import org.w3c.dom.Element
-import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.IOException
-import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -14,75 +11,13 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
-enum class MediaKind { VIDEO, AUDIO, IMAGE }
-
-/** One playable thing: a DLNA item, a URL sent over AirPlay, or a file on this device. */
-data class MediaItemInfo(
-    val url: String,
-    val title: String = "",
-    val kind: MediaKind = MediaKind.VIDEO,
-    val mime: String? = null,
-    val artist: String = "",
-    val artUrl: String? = null,
-    val durationMs: Long = 0,
-) {
-    companion object {
-        private val IMAGE = setOf("jpg", "jpeg", "png", "webp", "gif", "heic", "bmp")
-        private val AUDIO = setOf("mp3", "m4a", "aac", "flac", "wav", "ogg", "opus", "wma")
-
-        fun kindOf(mime: String?, upnpClass: String?, url: String): MediaKind {
-            val hint = (mime ?: "") + " " + (upnpClass ?: "")
-            val ext = url.substringBefore('?').substringAfterLast('.', "").lowercase()
-            return when {
-                "image/" in hint || "imageItem" in hint -> MediaKind.IMAGE
-                "audio/" in hint || "audioItem" in hint -> MediaKind.AUDIO
-                "video/" in hint || "videoItem" in hint -> MediaKind.VIDEO
-                ext in IMAGE -> MediaKind.IMAGE
-                ext in AUDIO -> MediaKind.AUDIO
-                else -> MediaKind.VIDEO
-            }
-        }
-    }
-}
-
-/** What the DLNA renderer drives. Methods may be called on any thread. */
-interface MediaControl {
-    enum class State { EMPTY, LOADING, PLAYING, PAUSED, STOPPED }
-
-    val state: State
-    val positionMs: Long
-    val durationMs: Long
-    var volume: Int // 0..100
-    var muted: Boolean
-
-    fun load(item: MediaItemInfo)
-    fun play()
-    fun pause()
-    fun stop()
-    fun seekTo(ms: Long)
-}
-
-internal fun formatTime(ms: Long): String {
-    val s = ms.coerceAtLeast(0) / 1000
-    return "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)
-}
-
-internal fun parseTime(text: String): Long? {
-    val parts = text.trim().split(':')
-    if (parts.size != 3) return null
-    val h = parts[0].toLongOrNull() ?: return null
-    val m = parts[1].toLongOrNull() ?: return null
-    val s = parts[2].toDoubleOrNull() ?: return null
-    return ((h * 3600 + m * 60) * 1000 + s * 1000).toLong()
-}
-
 /** UPnP AV MediaRenderer: lets any DLNA app play videos, music and photos here. */
 class DlnaRenderer(
     private val name: String,
     val uuid: String,
     private val control: MediaControl,
-    /** Asked before a device may replace what is on screen. May block. */
-    private val allow: (InetAddress) -> Boolean = { true },
+    /** Whether a device may control this one. With `ask`, the viewer may be asked, which can block. */
+    private val allow: (from: InetAddress, ask: Boolean) -> Boolean = { _, _ -> true },
 ) : Closeable {
     private class Subscription(val callback: URL, val service: String, @Volatile var expires: Long) { var sequence = 0L }
 
@@ -103,6 +38,8 @@ class DlnaRenderer(
         val path = r.path.removePrefix("/dlna/")
         if (path == r.path) return null
         if (path == "device.xml") return xml(description())
+        // Control points are apps. A browser that sends an Origin is some web page trying its luck.
+        if (!r.isSameOrigin) return HttpResponse.text(403, "Not for web pages")
         val service = SERVICES[path.substringBefore('/')] ?: return HttpResponse.text(404, "Not found")
         return when (path.substringAfter('/')) {
             "scpd.xml" -> xml(service.scpd())
@@ -166,10 +103,15 @@ class DlnaRenderer(
         MediaControl.State.STOPPED -> "STOPPED"
     }
 
-    private fun invoke(action: String, args: Map<String, String>, from: InetAddress): Map<String, String> = when (action) {
+    private fun invoke(action: String, args: Map<String, String>, from: InetAddress): Map<String, String> {
+        // Only choosing something to play brings up a question; other changes need an earlier yes.
+        if (action in CHANGES && !allow(from, action in OPENS)) throw SoapError(715, "Refused on the TV")
+        return perform(action, args)
+    }
+
+    private fun perform(action: String, args: Map<String, String>): Map<String, String> = when (action) {
         "SetAVTransportURI" -> {
             val (item, meta) = item(args["CurrentURI"], args["CurrentURIMetaData"])
-            if (!allow(from)) throw SoapError(715, "Refused on the TV")
             current = item; currentMeta = meta; next = null; pendingLoad = true
             emptyMap()
         }
@@ -230,7 +172,7 @@ class DlnaRenderer(
 
     private fun item(uri: String?, meta: String?): Pair<MediaItemInfo, String> {
         val url = uri?.trim().orEmpty()
-        if (!url.startsWith("http://") && !url.startsWith("https://")) throw SoapError(716, "Resource not found")
+        if (!isWebLink(url)) throw SoapError(716, "Resource not found")
         val didl = if (meta.isNullOrBlank()) null else runCatching { Xml.parse(meta).children().firstOrNull() }.getOrNull()
         return (didl?.let { Didl.item(it, url) } ?: MediaItemInfo(url, kind = MediaItemInfo.kindOf(null, null, url))) to meta.orEmpty()
     }
@@ -261,7 +203,7 @@ class DlnaRenderer(
             return HttpResponse(headers = headers(sid))
         }
         val callback = r.header("callback")?.substringAfter('<', "")?.substringBefore('>', "")
-        val url = runCatching { URL(callback) }.getOrNull()
+        val url = runCatching { URI(callback).toURL() }.getOrNull()
         // Only call back the device that asked, so nobody can aim our requests at a third machine.
         if (url == null || url.protocol != "http" || url.host != r.remote.hostAddress || subscriptions.size >= 32) {
             return HttpResponse.text(412, "Bad callback")
@@ -276,7 +218,8 @@ class DlnaRenderer(
     /** Call whenever playback state, volume or mute changes. */
     fun changed() {
         if (subscriptions.isEmpty() || events.isShutdown) return
-        events.execute { subscriptions.forEach { (id, s) -> if (s.service != "ConnectionManager") notify(id, s) } }
+        // close() may come in between.
+        runCatching { events.execute { subscriptions.forEach { (id, s) -> if (s.service != "ConnectionManager") notify(id, s) } } }
     }
 
     private fun lastChange(service: String): String {
@@ -347,6 +290,8 @@ class DlnaRenderer(
 
     private companion object {
         const val SUBSCRIPTION_SECONDS = 1800L
+        val OPENS = setOf("SetAVTransportURI", "SetNextAVTransportURI")
+        val CHANGES = OPENS + setOf("Play", "Pause", "Stop", "Seek", "Next", "Previous", "SetVolume", "SetMute")
         val SINK = listOf("video/mp4", "video/x-matroska", "video/webm", "video/mpeg", "video/mp2t", "video/x-msvideo",
             "video/quicktime", "video/3gpp", "application/vnd.apple.mpegurl", "application/x-mpegURL", "application/dash+xml",
             "audio/mpeg", "audio/mp4", "audio/aac", "audio/flac", "audio/x-flac", "audio/wav", "audio/x-wav", "audio/ogg", "audio/L16",
@@ -388,109 +333,5 @@ class DlnaRenderer(
                     "<PeerConnectionManager", "<PeerConnectionID", "<Direction", "<Status"),
             ), setOf("SourceProtocolInfo", "SinkProtocolInfo", "CurrentConnectionIDs")),
         )
-    }
-}
-
-internal object Didl {
-    fun item(e: Element, url: String? = null): MediaItemInfo? {
-        val resources = e.children("res")
-        val res = resources.firstOrNull { it.textContent.trim() == url }
-            ?: resources.firstOrNull { it.getAttribute("protocolInfo").startsWith("http-get") } ?: resources.firstOrNull()
-        val link = url ?: res?.textContent?.trim() ?: return null
-        val mime = res?.getAttribute("protocolInfo")?.split(':')?.getOrNull(2)?.takeIf { '/' in it }
-        val upnpClass = e.children("class").firstOrNull()?.textContent
-        return MediaItemInfo(
-            url = link,
-            title = e.children("title").firstOrNull()?.textContent.orEmpty().trim(),
-            kind = MediaItemInfo.kindOf(mime, upnpClass, link),
-            mime = mime,
-            artist = (e.children("artist").firstOrNull() ?: e.children("creator").firstOrNull())?.textContent.orEmpty().trim(),
-            artUrl = e.children("albumArtURI").firstOrNull()?.textContent?.trim()?.ifEmpty { null },
-            durationMs = res?.getAttribute("duration")?.let { parseTime(it) } ?: 0,
-        )
-    }
-}
-
-/** Browses DLNA media servers (a NAS, Plex, Jellyfin, a PC) on the network. */
-class DlnaServer private constructor(val name: String, val id: String, private val control: URL, private val type: String) {
-    sealed interface Entry { val title: String }
-    data class Folder(val id: String, override val title: String, val count: Int) : Entry
-    data class Item(val media: MediaItemInfo) : Entry { override val title get() = media.title }
-
-    /** Lists a folder; "0" is the top. Blocks. */
-    fun browse(folder: String = "0", limit: Int = 2000): List<Entry> {
-        val out = ArrayList<Entry>()
-        while (out.size < limit) {
-            val body = "<?xml version=\"1.0\"?><s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" " +
-                "s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:Browse xmlns:u=\"$type\">" +
-                "<ObjectID>${Xml.escape(folder)}</ObjectID><BrowseFlag>BrowseDirectChildren</BrowseFlag><Filter>*</Filter>" +
-                "<StartingIndex>${out.size}</StartingIndex><RequestedCount>200</RequestedCount><SortCriteria></SortCriteria>" +
-                "</u:Browse></s:Body></s:Envelope>"
-            val reply = Xml.parse(http(control, body, "\"$type#Browse\""))
-            val page = parseEntries(reply.find("Result")?.textContent ?: break)
-            out += page
-            val total = reply.find("TotalMatches")?.textContent?.trim()?.toIntOrNull() ?: 0
-            if (page.isEmpty() || out.size >= total) break
-        }
-        return out
-    }
-
-    companion object {
-        fun parseEntries(didl: String): List<Entry> = Xml.parse(didl).children().mapNotNull { e ->
-            when (e.simpleName) {
-                "container" -> Folder(e.getAttribute("id"), e.children("title").firstOrNull()?.textContent.orEmpty().trim(),
-                    e.getAttribute("childCount").toIntOrNull() ?: -1)
-                "item" -> Didl.item(e)?.let { Item(it) }
-                else -> null
-            }
-        }
-
-        /** Finds servers for a few seconds. Blocks. */
-        fun discover(local: InetAddress?, seconds: Int = 4, found: (DlnaServer) -> Unit) =
-            Ssdp.search(Ssdp.MEDIA_SERVER, local, seconds) { f ->
-                runCatching { connect(URL(f.location ?: return@search)) }.getOrNull()?.let(found)
-            }
-
-        fun connect(location: URL): DlnaServer? {
-            val device = Xml.parse(http(location, null, null))
-            val service = device.findAll("service").firstOrNull {
-                it.find("serviceType")?.textContent?.contains(":ContentDirectory:") == true
-            } ?: return null
-            val base = device.children("URLBase").firstOrNull()?.textContent?.trim()?.ifEmpty { null } ?: location.toString()
-            return DlnaServer(
-                device.find("friendlyName")?.textContent?.trim().orEmpty().ifEmpty { location.host },
-                device.find("UDN")?.textContent?.trim() ?: location.toString(),
-                URI(base).resolve(service.find("controlURL")!!.textContent.trim()).toURL(),
-                service.find("serviceType")!!.textContent.trim(),
-            )
-        }
-
-        private fun http(url: URL, post: String?, action: String?): String {
-            if (url.protocol != "http" && url.protocol != "https") throw IOException("Not a web address")
-            val c = url.openConnection() as HttpURLConnection
-            try {
-                c.connectTimeout = 3000; c.readTimeout = 10_000
-                if (post != null) {
-                    c.requestMethod = "POST"; c.doOutput = true
-                    c.setRequestProperty("Content-Type", "text/xml; charset=\"utf-8\"")
-                    c.setRequestProperty("SOAPACTION", action)
-                    c.outputStream.use { it.write(post.toByteArray()) }
-                }
-                if (c.responseCode != 200) throw IOException("The media server answered ${c.responseCode}")
-                val out = ByteArrayOutputStream()
-                c.inputStream.use { input ->
-                    val buffer = ByteArray(16 * 1024)
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        out.write(buffer, 0, n)
-                        if (out.size() > 8 * 1024 * 1024) throw IOException("The media server sent too much data")
-                    }
-                }
-                return out.toString("UTF-8")
-            } finally {
-                c.disconnect()
-            }
-        }
     }
 }

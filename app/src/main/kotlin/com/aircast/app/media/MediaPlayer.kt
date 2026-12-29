@@ -31,12 +31,11 @@ import java.io.File
  */
 @OptIn(UnstableApi::class)
 class MediaPlayer(private val context: Context) : MediaControl {
-    /** Told when a video ends by itself; returns true if something else will play. */
-    var onEnded: (() -> Boolean)? = null
-    var onChanged: (() -> Unit)? = null
+    /** Whoever started the current item. [onEnded] returns true if it will play something else next. */
+    class Owner(val onEnded: () -> Boolean = { false }, val onClosedOnTv: () -> Unit = {})
 
-    /** Told when the viewer closes the player. */
-    var onClosedHere: (() -> Unit)? = null
+    var onChanged: (() -> Unit)? = null
+    private var owner = Owner()
 
     var player: ExoPlayer? = null; private set
     @Volatile var item: MediaItemInfo? = null; private set
@@ -72,11 +71,12 @@ class MediaPlayer(private val context: Context) : MediaControl {
         durationMs = if (p.duration == C.TIME_UNSET) item?.durationMs ?: 0 else p.duration
     }
 
-    override fun load(item: MediaItemInfo) = play(item, 0)
+    override fun load(item: MediaItemInfo) = play(item)
 
-    fun play(item: MediaItemInfo, startMs: Long, subtitle: File? = null, from: String? = null) = App.ui {
+    fun play(item: MediaItemInfo, startMs: Long = 0, from: String? = null, owner: Owner = Owner()) = App.ui {
         Hub.beforeMedia()
         request++
+        this.owner = owner
         this.item = item
         error = null
         finished = false
@@ -89,7 +89,7 @@ class MediaPlayer(private val context: Context) : MediaControl {
             state = MediaControl.State.PLAYING
         } else {
             val p = player ?: create().also { player = it }
-            p.setMediaItem(mediaItem(item, subtitle ?: Subtitles.matching(item)), startMs)
+            p.setMediaItem(mediaItem(item, Subtitles.matching(item)), startMs)
             p.prepare()
             p.play()
             App.cancel(tick); App.later(250, tick)
@@ -115,7 +115,7 @@ class MediaPlayer(private val context: Context) : MediaControl {
     fun setSubtitle(file: File?) { item?.let { i -> player?.let { it.setMediaItem(mediaItem(i, file), it.currentPosition); it.prepare() } } }
 
     private fun create(): ExoPlayer {
-        val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent("AirCast/1.0")
+        val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent("AirCast")
         val renderers = DefaultRenderersFactory(context).setEnableDecoderFallback(true)
         if (!App.instance.prefs.hardware) renderers.setMediaCodecSelector { mime, secure, tunneling ->
             MediaCodecSelector.DEFAULT.getDecoderInfos(mime, secure, tunneling).sortedBy { it.hardwareAccelerated }
@@ -158,7 +158,7 @@ class MediaPlayer(private val context: Context) : MediaControl {
     private fun ended() {
         val current = request
         App.ui {
-            if (request != current || onEnded?.invoke() == true) return@ui
+            if (request != current || owner.onEnded()) return@ui
             finished = true
             close()
         }
@@ -170,7 +170,7 @@ class MediaPlayer(private val context: Context) : MediaControl {
     override fun stop() = App.ui { if (isActive) close() }
     fun stopIfActive() { if (isActive || item != null) close() }
 
-    fun closeFromTv() { close(); onClosedHere?.invoke() }
+    fun closeFromTv() { val by = owner; close(); by.onClosedOnTv() }
 
     private fun close() {
         request++
@@ -188,29 +188,4 @@ class MediaPlayer(private val context: Context) : MediaControl {
     }
 
     private fun notifyChanged() { onChanged?.invoke(); Hub.changed() }
-}
-
-/** Subtitle files, sent from the web page and matched to videos by name. */
-object Subtitles {
-    val folder: File get() = File(App.instance.filesDir, "subtitles").apply { mkdirs() }
-    private val types = mapOf("srt" to MimeTypes.APPLICATION_SUBRIP, "vtt" to MimeTypes.TEXT_VTT, "ass" to MimeTypes.TEXT_SSA, "ssa" to MimeTypes.TEXT_SSA)
-
-    fun list(): List<File> = folder.listFiles { f -> f.extension.lowercase() in types }.orEmpty().sortedBy { it.name.lowercase() }
-    fun mime(f: File) = types.getValue(f.extension.lowercase())
-
-    fun matching(item: MediaItemInfo): File? {
-        fun plain(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
-        val names = listOf(item.title, item.title.substringBeforeLast('.'), Uri.decode(item.url.substringBefore('?').substringAfterLast('/')).substringBeforeLast('.'))
-            .map(::plain).filter { it.length > 2 }
-        return list().firstOrNull { f -> plain(f.nameWithoutExtension).let { s -> names.any { it == s || s.startsWith(it) } } }
-    }
-
-    /** Stores an upload, or returns why it was refused. The name comes from the network. */
-    fun save(name: String, data: ByteArray): String? {
-        val clean = name.substringAfterLast('/').substringAfterLast('\\').filter { it >= ' ' && it !in "<>:\"|?*" }.trim().trimStart('.').takeLast(120)
-        if (clean.substringAfterLast('.', "").lowercase() !in types) return "Only .srt, .vtt, .ass and .ssa files are supported"
-        if (list().size >= 200) return "The subtitle folder is full"
-        File(folder, clean).writeBytes(data)
-        return null
-    }
 }

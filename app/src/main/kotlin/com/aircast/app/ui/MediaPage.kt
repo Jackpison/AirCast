@@ -1,17 +1,14 @@
 package com.aircast.app.ui
 
 import android.Manifest
-import android.app.Activity
-import android.app.AlertDialog
 import android.content.ContentUris
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.widget.LinearLayout
-import android.widget.TextView
-import android.widget.Toast
 import com.aircast.app.App
+import com.aircast.app.Networks
 import com.aircast.app.R
 import com.aircast.app.ReceiverService
 import com.aircast.app.ShareCode
@@ -24,12 +21,7 @@ import com.aircast.core.MediaKind
 import java.io.File
 
 /** Recordings, files on this device, and media servers on the network. */
-class MediaBrowser(
-    private val activity: Activity,
-    private val ui: Ui,
-    private val permission: (Array<String>) -> Unit,
-    private val refresh: () -> Unit,
-) {
+class MediaPage(host: MainActivity) : ColumnPage(host) {
     private sealed interface Place { val title: String }
     private data object Top : Place { override val title = "Media" }
     private data object RecordingList : Place { override val title = "Recordings" }
@@ -47,10 +39,16 @@ class MediaBrowser(
     private var stored: List<MediaItemInfo> = emptyList()
     private var shown = PAGE
 
-    val atTop get() = path.size == 1
-    val title get() = path.last().title
+    private val atTop get() = path.size == 1
+    override val canGoBack get() = !atTop
+    override fun back(): Boolean {
+        if (atTop) return false
+        path.removeAt(path.size - 1)
+        enter()
+        return true
+    }
 
-    fun back() { path.removeAt(path.size - 1); enter() }
+    override fun close() = ShareCode.close()
 
     private fun go(p: Place) { path += p; enter() }
 
@@ -58,11 +56,12 @@ class MediaBrowser(
         ShareCode.close()
         problem = null; entries = emptyList(); stored = emptyList(); shown = PAGE; loadedOnce = false; loading = false
         when (val p = path.last()) {
-            is Stored -> if (allowed(p.kind)) { loadedOnce = true; load { stored = query(p.kind) } } else permission(arrayOf(needed(p.kind)))
+            is Stored -> if (allowed(p.kind)) { loadedOnce = true; load { stored = query(p.kind) } } else ask(needed(p.kind))
             is Remote -> load { entries = p.server.browse(p.folder) }
             else -> {}
         }
-        refresh()
+        renew()
+        host.focusPage()
     }
 
     private fun load(block: () -> Unit) {
@@ -74,7 +73,8 @@ class MediaBrowser(
                 if (path.last() !== at) return@ui
                 loading = false
                 if (e != null) problem = "This folder could not be opened. ${e.message.orEmpty()}"
-                refresh()
+                host.refresh()
+                host.focusPage()
             }
         }
     }
@@ -83,14 +83,14 @@ class MediaBrowser(
         if (searched) return
         searched = true; searching = true
         App.background {
-            runCatching { DlnaServer.discover(ReceiverService.findNetwork(activity)?.address) { s -> App.ui { servers[s.id] = s; if (atTop) refresh() } } }
-            App.ui { searching = false; if (atTop) refresh() }
+            runCatching { DlnaServer.discover(Networks.find(app)?.address) { s -> App.ui { servers[s.id] = s; if (atTop) host.refresh() } } }
+            App.ui { searching = false; if (atTop) host.refresh() }
         }
     }
 
-    fun build(heading: TextView): LinearLayout {
-        val page = ui.column(heading, gap = 10)
-        fun add(icon: Int, title: String, detail: String? = null, value: String? = null, action: () -> Unit) = page.addView(ui.item(icon, title, detail, value, action), Ui.wide())
+    override fun build(): LinearLayout {
+        val page = ui.column(heading(path.last().title), gap = 8)
+        fun add(icon: Int, title: String, detail: String? = null, value: String? = null, action: () -> Unit) = page.addView(ui.item(icon, title, detail, value, onClick = action), Ui.wide())
         fun say(text: String) = page.addView(ui.text(text, 17f, ui.muted))
         problem?.let { page.addView(ui.text(it, 16f, ui.danger)) }
         if (loading) { say("Loading…"); return page }
@@ -102,7 +102,7 @@ class MediaBrowser(
                 add(R.drawable.ic_music, "Music", "On this device") { go(Stored("Music", MediaKind.AUDIO)) }
                 add(R.drawable.ic_image, "Photos", "On this device") { go(Stored("Photos", MediaKind.IMAGE)) }
                 add(R.drawable.ic_captions, "Subtitles", "Used when a video has the same name", Subtitles.list().size.toString()) { go(SubtitleList) }
-                page.addView(ui.text("Media servers on this network", 15f, ui.accent, 500).apply { setPadding(ui.dp(4), ui.dp(16), 0, 0) })
+                page.addView(ui.label("Media servers on this network"))
                 servers.values.forEach { s -> add(R.drawable.ic_server, s.name) { go(Remote(s.name, s, "0")) } }
                 if (servers.isEmpty()) say(if (searching) "Searching…" else "None found. Computers and drives running Plex, Jellyfin or another DLNA server appear here.")
             }
@@ -120,7 +120,7 @@ class MediaBrowser(
             is Stored -> when {
                 !allowed(p.kind) -> {
                     say("AirCast needs permission to see your ${p.title.lowercase()}.")
-                    page.addView(ui.button("Allow", primary = true) { permission(arrayOf(needed(p.kind))) }, Ui.wide())
+                    page.addView(ui.button("Allow", primary = true) { ask(needed(p.kind)) }, Ui.hug())
                 }
                 stored.isEmpty() -> { if (!loadedOnce) { loadedOnce = true; load { stored = query(p.kind) }; say("Loading…") } else say("No ${p.title.lowercase()} on this device.") }
                 else -> { stored.take(shown).forEach { m -> add(icon(m.kind), m.title, detail(m)) { play(m) } }; more(page, stored.size) }
@@ -145,7 +145,7 @@ class MediaBrowser(
         if (total > shown) page.addView(ui.item(null, "Show more", "${total - shown} left") { shown += PAGE; refresh() }, Ui.wide())
     }
 
-    private fun play(m: MediaItemInfo) { Hub.media.onEnded = null; Hub.media.onClosedHere = null; Hub.media.play(m, 0) }
+    private fun play(m: MediaItemInfo) = Hub.media.play(m)
 
     /** Shows where to go in a browser; the code works only while this list is open. */
     private fun transfer(page: LinearLayout, what: String) {
@@ -157,40 +157,35 @@ class MediaBrowser(
     }
 
     private fun recording(f: File) {
-        AlertDialog.Builder(activity).setTitle(f.nameWithoutExtension).setItems(arrayOf("Play", "Save to the public Movies folder", "Delete")) { _, i ->
-            when (i) {
-                0 -> play(MediaItemInfo(Uri.fromFile(f).toString(), f.nameWithoutExtension, MediaKind.VIDEO, "video/mp4"))
-                1 -> export(f)
-                2 -> confirm("Delete this recording?") { f.delete() }
-            }
-        }.show()
+        val sheet = host.sheet.options(f.nameWithoutExtension, size(f))
+        sheet.add(Sheet.Option("Play", icon = R.drawable.ic_movie)) { play(MediaItemInfo(Uri.fromFile(f).toString(), f.nameWithoutExtension, MediaKind.VIDEO, "video/mp4")) }
+        sheet.add(Sheet.Option("Save to the public Movies folder", icon = R.drawable.ic_folder)) { export(f) }
+        sheet.add(Sheet.Option("Delete", icon = R.drawable.ic_stop)) { confirm("Delete this recording?") { f.delete() } }
     }
 
     private fun export(f: File) {
-        if (Build.VERSION.SDK_INT < 29 && activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            permission(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE)); return
+        if (Build.VERSION.SDK_INT < 29 && host.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            ask(Manifest.permission.WRITE_EXTERNAL_STORAGE); return
         }
-        toast("Saving…")
+        app.say("Saving…")
         App.background {
             val ok = runCatching { Recordings.export(f) }.isSuccess
-            App.ui { toast(if (ok) "Saved in Movies/AirCast" else "Could not save it. Is the storage full?") }
+            App.ui { app.say(if (ok) "Saved in Movies/AirCast" else "Could not save it. Is the storage full?") }
         }
     }
 
-    private fun confirm(question: String, action: () -> Unit) {
-        AlertDialog.Builder(activity).setTitle(question).setPositiveButton("Delete") { _, _ -> action(); refresh() }.setNegativeButton("Keep", null).show()
-    }
+    private fun confirm(question: String, action: () -> Unit) = host.sheet.confirm(question, null, "Delete", "Keep") { action(); refresh() }
 
-    private fun toast(s: String) = Toast.makeText(activity, s, Toast.LENGTH_LONG).show()
+    private fun ask(permission: String) = host.requestPermissions(arrayOf(permission), FILES)
 
     private fun icon(k: MediaKind) = when (k) { MediaKind.VIDEO -> R.drawable.ic_movie; MediaKind.AUDIO -> R.drawable.ic_music; MediaKind.IMAGE -> R.drawable.ic_image }
     private fun size(f: File) = "%.1f MB".format(f.length() / 1e6)
-    private fun detail(m: MediaItemInfo) = listOfNotNull(m.artist.ifEmpty { null }, if (m.durationMs > 0) "%d:%02d".format(m.durationMs / 60_000, m.durationMs / 1000 % 60) else null).joinToString(" · ")
+    private fun detail(m: MediaItemInfo) = listOfNotNull(m.artist.ifEmpty { null }, if (m.durationMs > 0) Ui.clock(m.durationMs) else null).joinToString(" · ")
 
     private fun needed(k: MediaKind) = if (Build.VERSION.SDK_INT < 33) Manifest.permission.READ_EXTERNAL_STORAGE else when (k) {
         MediaKind.VIDEO -> Manifest.permission.READ_MEDIA_VIDEO; MediaKind.AUDIO -> Manifest.permission.READ_MEDIA_AUDIO; MediaKind.IMAGE -> Manifest.permission.READ_MEDIA_IMAGES
     }
-    private fun allowed(k: MediaKind) = activity.checkSelfPermission(needed(k)) == PackageManager.PERMISSION_GRANTED
+    private fun allowed(k: MediaKind) = host.checkSelfPermission(needed(k)) == PackageManager.PERMISSION_GRANTED
 
     private fun query(kind: MediaKind): List<MediaItemInfo> {
         val table = when (kind) {
@@ -203,7 +198,7 @@ class MediaBrowser(
         if (timed) columns += "duration"
         if (kind == MediaKind.AUDIO) columns += listOf("title", "artist")
         val out = ArrayList<MediaItemInfo>()
-        activity.contentResolver.query(table, columns.toTypedArray(), null, null, MediaStore.MediaColumns.DATE_ADDED + " DESC")?.use { c ->
+        host.contentResolver.query(table, columns.toTypedArray(), null, null, MediaStore.MediaColumns.DATE_ADDED + " DESC")?.use { c ->
             while (c.moveToNext() && out.size < 5000) out += MediaItemInfo(
                 url = ContentUris.withAppendedId(table, c.getLong(0)).toString(),
                 title = (if (kind == MediaKind.AUDIO) c.getString(4) else null) ?: c.getString(1) ?: "Untitled",
@@ -214,5 +209,8 @@ class MediaBrowser(
         return out
     }
 
-    private companion object { const val PAGE = 60 }
+    companion object {
+        const val FILES = 3
+        private const val PAGE = 60
+    }
 }

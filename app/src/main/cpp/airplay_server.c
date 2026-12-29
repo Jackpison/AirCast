@@ -128,6 +128,8 @@ static void on_register(void *cls, const char *id, const char *pk, const char *n
     g_cb.client_paired(id, pk, name);
 }
 
+static char g_languages[128];
+
 static bool on_check_register(void *cls, const char *pk) { (void) cls; return g_cb.client_known(pk); }
 static void on_show_pin(void *cls, char *pin) { (void) cls; g_cb.show_pin(pin); }
 
@@ -238,7 +240,9 @@ int ac_start(const ac_config_t *c, const ac_callbacks_t *callbacks) {
     g_raop = raop_init(&cb);
     if (!g_raop) { result = -2; goto fail; }
     raop_set_log_callback(g_raop, on_log, NULL);
-    raop_set_log_level(g_raop, LOGGER_INFO);
+    snprintf(g_languages, sizeof(g_languages), "%s", c->languages ? c->languages : "en");
+    raop_set_lang(g_raop, NULL, NULL, g_languages);     /* kept by the library */
+    raop_set_log_level(g_raop, LOGGER_WARNING);
 
     char id[18];
     snprintf(id, sizeof(id), "%02X:%02X:%02X:%02X:%02X:%02X", c->hw_addr[0], c->hw_addr[1],

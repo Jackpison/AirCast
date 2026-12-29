@@ -725,6 +725,7 @@ raop_rtp_mirror_thread(void *arg)
                     if (sps_pps_len > sizeof(sps_pps)) {
                         logger_log(raop_rtp_mirror->logger, LOGGER_ERR, "\nInvalid SPS+PPS length %zu exceeds limit %zu, aborting",
                                    sps_pps_len, sizeof(sps_pps));
+                        sps_pps_len = 0;    /* AirCast: or the next picture would copy that much */
                         break;
                     }
                     ptr = sps_pps;
@@ -813,6 +814,7 @@ raop_rtp_mirror_thread(void *arg)
                     if (sps_pps_len > sizeof(sps_pps)) {
                         logger_log(raop_rtp_mirror->logger, LOGGER_ERR, "\nInvalid SPS+PPS length %zu exceeds limit %zu, aborting",
                                    sps_pps_len, sizeof(sps_pps));
+                        sps_pps_len = 0;    /* AirCast: or the next picture would copy that much */
                         break;
                     }
                     unsigned char *ptr = sps_pps;

@@ -349,6 +349,18 @@ httpd_remove_known_connections(httpd_t *httpd) {
     }
 }
 
+/* AirCast: used once a new client has been admitted */
+void
+httpd_remove_known_connections_except(httpd_t *httpd, const void *user_data) {
+    for (int i = 0; i < httpd->max_connections; i++) {
+        http_connection_t *connection = &httpd->connections[i];
+        if (!connection->connected || connection->type == CONNECTION_TYPE_UNKNOWN || connection->user_data == user_data) {
+            continue;
+        }
+        connection->pending_remove = 1;
+    }
+}
+
 void
 httpd_remove_connections_by_type(httpd_t *httpd, connection_type_t type) {
     for (int i = 0; i < httpd->max_connections; i++) {
@@ -364,7 +376,7 @@ static THREAD_RETVAL
 httpd_thread(void *arg)
 {
     httpd_t *httpd = arg;
-    char buffer[1024];
+    char buffer[16384];
     int timeout_limit = 60; //drop connection after 60 secs of silence
 
     bool logger_debug = (logger_get_level(httpd->logger) >= LOGGER_DEBUG);
@@ -587,7 +599,7 @@ httpd_thread(void *arg)
 
                     int written = 0;
                     while (written < datalen) {
-                        int ret = send(connection->socket_fd, data + written, datalen - written, 0);
+                        int ret = send(connection->socket_fd, data + written, datalen - written, MSG_NOSIGNAL);
                         if (ret == -1) {
                             logger_log(httpd->logger, LOGGER_ERR, "httpd error in sending data");
                             break;

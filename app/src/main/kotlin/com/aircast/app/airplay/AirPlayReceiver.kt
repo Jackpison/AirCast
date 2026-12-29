@@ -2,9 +2,13 @@ package com.aircast.app.airplay
 
 import android.util.Log
 import com.aircast.app.App
+import com.aircast.app.Prompts
 import com.aircast.app.media.AudioOutput
 import com.aircast.app.media.Hub
+import com.aircast.app.media.MediaPlayer
 import com.aircast.app.media.MirrorSession
+import com.aircast.app.media.PictureLimits
+import com.aircast.core.AccessControl
 import com.aircast.core.AccessMode
 import com.aircast.core.Cast
 import com.aircast.core.MediaControl
@@ -12,43 +16,8 @@ import com.aircast.core.MediaItemInfo
 import com.aircast.core.NalUnits
 import com.aircast.core.SyncClock
 import com.aircast.core.TrackInfo
+import com.aircast.core.isWebLink
 import java.io.File
-
-object AirPlayNative {
-    init { System.loadLibrary("aircast") }
-
-    /** Called from the library's own threads. Text arrives as UTF-8 bytes. */
-    interface Listener {
-        fun video(data: ByteArray, ptsUs: Long, h265: Boolean)
-        fun videoSize(width: Int, height: Int, h265: Boolean)
-        fun videoPaused(paused: Boolean)
-        fun audioFormat(ct: Int, samplesPerFrame: Int, withScreen: Boolean)
-        fun audio(data: ByteArray, ptsUs: Long, ct: Int)
-        fun audioFlush()
-        fun volume(gain: Float)
-        fun metadata(dmap: ByteArray)
-        fun coverArt(image: ByteArray)
-        fun progress(position: Double, duration: Double)
-        fun clientRequest(id: ByteArray, model: ByteArray, name: ByteArray): Boolean
-        fun clientPaired(id: ByteArray, publicKey: ByteArray, name: ByteArray)
-        fun clientKnown(publicKey: ByteArray): Boolean
-        fun showPin(pin: ByteArray)
-        fun mirrorStopped()
-        fun allDisconnected()
-        fun connectionLost()
-        fun playUrl(url: ByteArray, start: Float)
-        fun seek(position: Float)
-        fun rate(rate: Float)
-        fun stopUrl()
-        fun playbackInfo(out: DoubleArray)
-    }
-
-    /** Returns the port, or a negative error code. */
-    external fun start(listener: Listener, name: ByteArray, deviceId: ByteArray, keyFile: String, width: Int, height: Int,
-                       fps: Int, h265: Boolean, videoCast: Boolean, requirePin: Boolean, port: Int): Int
-    external fun stop()
-    external fun disconnectClients()
-}
 
 /** Receives screen mirroring, music and video from Apple devices. */
 class AirPlayReceiver(private val app: App) : AirPlayNative.Listener {
@@ -67,15 +36,20 @@ class AirPlayReceiver(private val app: App) : AirPlayNative.Listener {
     private val musicClock = SyncClock(0)
 
     fun start(): Boolean {
-        val height = prefs.resolution
+        val height = PictureLimits.airPlayHeight(app)
         val port = AirPlayNative.start(this, prefs.announcedName("AirPlay").toByteArray(), prefs.airPlayId,
             File(app.filesDir, "airplay.pem").path, height * 16 / 9, height, 60,
-            h265 = prefs.hevc && height > 1080, videoCast = true, requirePin = prefs.accessMode == AccessMode.PIN, port = 7000)
+            h265 = prefs.hevc && height > 1080, videoCast = true, requirePin = prefs.accessMode == AccessMode.PIN, port = 7000,
+            languages = android.os.LocaleList.getDefault().toLanguageTags().replace(',', ':'))
         Log.i(TAG, "AirPlay started: $port")
         return port > 0
     }
 
-    fun stop() { AirPlayNative.stop(); endAll() }
+    fun stop() {
+        app.access.cancel()
+        AirPlayNative.stop()
+        endAll()
+    }
 
     private fun endAll() {
         session?.finished(); session = null
@@ -171,34 +145,44 @@ class AirPlayReceiver(private val app: App) : AirPlayNative.Listener {
     // --- Who may connect ---
 
     override fun clientRequest(id: ByteArray, model: ByteArray, name: ByteArray): Boolean {
-        client = String(name).take(60).ifBlank { String(model).ifBlank { "Apple device" } }
-        refusedMirror = false
-        hidePin()
-        if (app.access.mode == AccessMode.PIN) return true // the library has checked it
-        // iPhones give up after a while. An answer that comes later still counts for the next try.
-        return app.access.ask("airplay:" + String(id), client, "AirPlay", 20_000)
+        val who = AccessControl.cleanName(String(name).ifBlank { String(model).ifBlank { "Apple device" } })
+        val key = "airplay:" + String(id)
+        val access = app.access
+        val allowed = when {
+            access.mode == AccessMode.PIN -> true // the library has checked it
+            access.mode == AccessMode.OPEN || access.isKnown(key) -> true
+            session != null || music != null || playingUrl -> {
+                // Waiting here would freeze the device that is already sharing. A yes counts for the next try.
+                App.background { access.ask(key, who, "AirPlay", 30_000) }
+                false
+            }
+            else -> access.ask(key, who, "AirPlay", 20_000)
+        }
+        if (allowed) { client = who; refusedMirror = false; hidePin() }
+        return allowed
     }
 
     override fun clientPaired(id: ByteArray, publicKey: ByteArray, name: ByteArray) =
-        app.access.remember("airplay-key:" + String(publicKey), String(name))
+        app.access.remember("airplay-key:" + String(publicKey), AccessControl.cleanName(String(name)))
 
     override fun clientKnown(publicKey: ByteArray) = app.access.isKnown("airplay-key:" + String(publicKey))
 
-    override fun showPin(pin: ByteArray) { pinShown = true; App.ui { com.aircast.app.Prompts.pin(String(pin)) } }
-    private fun hidePin() { if (pinShown) { pinShown = false; App.ui { com.aircast.app.Prompts.pin(null) } } }
+    override fun showPin(pin: ByteArray) { pinShown = true; App.ui { Prompts.pin(String(pin)) } }
+    private fun hidePin() { if (pinShown) { pinShown = false; App.ui { Prompts.pin(null) } } }
 
     // --- Video sent as a link (YouTube, Safari) ---
 
     override fun playUrl(url: ByteArray, start: Float) {
+        val link = String(url)
+        if (!isWebLink(link)) return
         playingUrl = true
-        media.onEnded = null
-        media.onClosedHere = { playingUrl = false; drop() }
-        media.play(MediaItemInfo(String(url), title = "From $client"), (start * 1000).toLong(), from = client)
+        media.play(MediaItemInfo(link, title = "From $client"), (start * 1000).toLong(), from = client,
+            owner = MediaPlayer.Owner(onClosedOnTv = { playingUrl = false; drop() }))
     }
 
     override fun seek(position: Float) { if (playingUrl) media.seekTo((position * 1000).toLong()) }
     override fun rate(rate: Float) { if (playingUrl) if (rate == 0f) media.pause() else media.play() }
-    override fun stopUrl() { if (playingUrl) { playingUrl = false; media.onClosedHere = null; media.stop() } }
+    override fun stopUrl() { if (playingUrl) { playingUrl = false; media.stop() } }
 
     override fun playbackInfo(out: DoubleArray) {
         val duration = media.durationMs / 1000.0

@@ -16,7 +16,6 @@ import android.media.AudioPlaybackCaptureConfiguration
 import android.media.AudioRecord
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
-import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.util.DisplayMetrics
@@ -24,36 +23,14 @@ import android.util.Log
 import android.view.Display
 import com.aircast.app.App
 import com.aircast.app.R
-import com.aircast.app.ReceiverService
+import com.aircast.app.Notices
 import com.aircast.app.media.SurfaceEncoder
 import com.aircast.app.ui.MainActivity
 import com.aircast.core.AdaptiveBitrate
 import com.aircast.core.Cast
 import com.aircast.core.CastSender
-import com.aircast.core.Ssdp
-import java.net.InetAddress
-import java.net.URI
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
-
-/** An AirCast TV found on the network, or typed in by address. */
-data class Tv(val id: String, val name: String, val host: String, val port: Int) {
-    companion object {
-        /** Blocks for a few seconds, reporting TVs as they answer. */
-        fun search(local: InetAddress?, seconds: Int = 4, found: (Tv) -> Unit) = Ssdp.search(Ssdp.AIRCAST_TYPE, local, seconds) { f ->
-            val uri = runCatching { URI(f.location) }.getOrNull() ?: return@search
-            val id = f.headers["x-aircast-id"] ?: return@search
-            if (id == App.instance.prefs.uuid) return@search // this device
-            found(Tv(id, Uri.decode(f.headers["x-aircast-name"] ?: "AirCast"), f.address.hostAddress!!, uri.port))
-        }
-
-        fun typed(address: String): Tv? {
-            val host = address.trim().removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore(':')
-            val valid = host.split('.').let { p -> p.size == 4 && p.all { (it.toIntOrNull() ?: -1) in 0..255 } }
-            return if (valid) Tv(host, host, host, 8443) else null
-        }
-    }
-}
 
 /** Shares this phone's screen with an AirCast TV. */
 class ScreenShareService : Service(), CastSender.Listener {
@@ -106,7 +83,7 @@ class ScreenShareService : Service(), CastSender.Listener {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, ScreenShareService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         @Suppress("DEPRECATION")
-        val n = ReceiverService.builder(this, "receiver").setContentTitle("Sharing your screen").setContentText("On $name")
+        val n = Notices.builder(this, Notices.QUIET).setContentTitle("Sharing your screen").setContentText("On $name")
             .setSmallIcon(R.drawable.ic_stat).setOngoing(true).setContentIntent(open).addAction(0, "Stop", stop).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(3, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION) else startForeground(3, n)
     }
@@ -115,7 +92,7 @@ class ScreenShareService : Service(), CastSender.Listener {
         val m = DisplayMetrics()
         @Suppress("DEPRECATION")
         (getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(m)
-        return SurfaceEncoder.fit(m.widthPixels, m.heightPixels, app.prefs.shareQuality)
+        return SurfaceEncoder.fit(m.widthPixels, m.heightPixels, minOf(app.prefs.shareQuality, SurfaceEncoder.limit))
     }
 
     /** Starts the encoder, or replaces it when the phone turns. */

@@ -155,8 +155,18 @@ object NalUnits {
     private fun type(d: ByteArray, at: Int, h265: Boolean) =
         if (h265) (d[at].toInt() shr 1) and 0x3F else d[at].toInt() and 0x1F
 
-    fun isKeyFrame(d: ByteArray, h265: Boolean) = ranges(d).any {
-        !it.isEmpty() && type(d, it.first, h265).let { t -> if (h265) t in 16..21 else t == 5 }
+    /** Looks only as far as the first picture data, which follows a few small headers. */
+    fun isKeyFrame(d: ByteArray, h265: Boolean): Boolean {
+        var i = 0
+        while (i + 3 < d.size) {
+            if (d[i].toInt() == 0 && d[i + 1].toInt() == 0 && d[i + 2].toInt() == 1) {
+                val t = type(d, i + 3, h265)
+                if (h265 && t < 32) return t in 16..21
+                if (!h265 && t in 1..5) return t == 5
+                i += 3
+            } else i++
+        }
+        return false
     }
 
     /** Parameter sets with start codes: SPS and PPS for H.264, VPS+SPS+PPS joined for HEVC. Null if absent. */

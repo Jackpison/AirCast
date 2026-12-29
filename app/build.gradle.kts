@@ -12,8 +12,9 @@ android {
         applicationId = "com.aircast.app"
         minSdk = 25 // Fire OS 6
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionName = "0.1.0"
+        // 0.1.0 becomes 100 and 1.2.3 becomes 10203, so only the name needs changing for a release.
+        versionCode = versionName!!.split('.').map(String::toInt).let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
         // Fire TV sticks run 32-bit apps, phones 64-bit ones. For an emulator, pass -Pabis=x86 or x86_64.
         ndk { abiFilters += (providers.gradleProperty("abis").orNull ?: "armeabi-v7a,arm64-v8a").split(",") }
         externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=c++_static") } }

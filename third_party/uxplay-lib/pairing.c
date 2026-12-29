@@ -34,6 +34,7 @@ typedef struct srp_s {
     unsigned char verifier[SRP_VERIFIER_SIZE];
     unsigned char session_key[SRP_SESSION_KEY_SIZE];
     unsigned char private_key[SRP_PRIVATE_KEY_SIZE];
+    bool proved;    /* AirCast: the client has shown that it knows the PIN */
 } srp_t;
 
 struct pairing_s {
@@ -147,6 +148,9 @@ pairing_session_reset_keys(pairing_session_t *session) {
     session->ecdh_ours = NULL;
     x25519_key_destroy(session->ecdh_theirs);
     session->ecdh_theirs = NULL;
+    if (session->status == STATUS_HANDSHAKE) {
+        session->status = STATUS_SETUP;     /* AirCast: nothing to finish without keys */
+    }
 }
 
 void
@@ -184,7 +188,10 @@ pairing_session_handshake(pairing_session_t *session, const unsigned char ecdh_k
 
     session->ecdh_ours = x25519_key_generate();
 
-    x25519_derive_secret(session->ecdh_secret, session->ecdh_ours, session->ecdh_theirs);
+    if (x25519_derive_secret(session->ecdh_secret, session->ecdh_ours, session->ecdh_theirs) < 0) {
+        pairing_session_reset_keys(session);
+        return -1;
+    }
 
     session->status = STATUS_HANDSHAKE;
     return 0;
@@ -322,6 +329,10 @@ pairing_digest_verify(const char *method, const char * authorization, const char
 #endif
     
     /* H1 = H(username : realm : password ) */
+    if (!username || !realm || !nonce || !uri || !response || !pwd || (qop && (!nc || !cnonce))) {
+        free(sentence);
+        return false;
+    }
     len = strlen(username) + strlen(realm) + strlen(pwd) + 3;
     raw = (char *) calloc(len, sizeof(char));
     if (!raw) {
@@ -602,6 +613,11 @@ srp_validate_proof(pairing_session_t *session, pairing_t *pairing, const unsigne
                                                     b, len_b,
                                                     &B, &len_B, NULL, NULL, 1);
 
+    if (!verifier) {    /* AirCast: A = 0 (mod N) */
+        free (session->srp);
+        session->srp = NULL;
+        return -1;
+    }
     srp_verifier_verify_session(verifier, proof, &M2);
     authenticated = srp_verifier_is_authenticated(verifier);
     if (authenticated == 0) {
@@ -613,9 +629,11 @@ srp_validate_proof(pairing_session_t *session, pairing_t *pairing, const unsigne
     }
     session_key = srp_verifier_get_session_key(verifier, &len_K);
     if (len_K != SRP_SESSION_KEY_SIZE) {
+        srp_verifier_delete(verifier);
         return -2;
     }
     memcpy(session->srp->session_key, session_key, len_K);
+    session->srp->proved = true;
     memcpy(proof, M2, proof_len);
     srp_verifier_delete(verifier);
     return 0;
@@ -626,6 +644,10 @@ srp_confirm_pair_setup(pairing_session_t *session, pairing_t *pairing,
     unsigned char aesKey[16] = {0}, aesIV[16] = {0};
     unsigned char hash[SHA512_DIGEST_LENGTH] = {0};
     unsigned char pk[ED25519_KEY_SIZE] = {0};
+    /* AirCast: without the proof step the session key is still all zeros, which anyone could use to skip the PIN */
+    if (!session || !session->srp || !session->srp->proved) {
+        return -1;
+    }
     /* decrypt client epk to get client pk, authenticate with auth_tag*/ 
 
     const char *salt = "Pair-Setup-AES-Key";
@@ -653,7 +675,7 @@ srp_confirm_pair_setup(pairing_session_t *session, pairing_t *pairing,
     int pk_len_client  = gcm_decrypt(epk, ED25519_KEY_SIZE, pk, aesKey, aesIV, auth_tag);
     if (pk_len_client <= 0) {
        /* authentication failed */
-         return pk_len_client;
+         return -1;
     }
 
     /* success, from server viewpoint */

@@ -94,6 +94,10 @@ struct raop_s {
     char *random_pw;
     unsigned char auth_fail_count;
 
+    /* AirCast: address of the client that was admitted, which may also send video links */
+    unsigned char admitted[16];
+    int admittedlen;
+
     /* used for setting HLS video language choices */
     const char *lang;
     const char *lang_system;
@@ -124,9 +128,71 @@ struct raop_conn_s {
     bool pair_verified;
     bool registration_pending;
     bool have_active_remote;
+    bool admitted;    /* AirCast: this connection's SETUP was accepted */
     sdp_t *sdp;
 };
 typedef struct raop_conn_s raop_conn_t;
+
+/* AirCast: access control. Upstream lets a new client replace the current one as soon as it sends any
+ * request, and lets anybody send video links. Here both need the client to be admitted first. */
+static bool
+conn_from_loopback(const raop_conn_t *conn) {
+    static const unsigned char v6[16] = { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1 };
+    static const unsigned char mapped[13] = { 0,0,0,0,0,0,0,0,0,0,0xff,0xff,127 };
+    if (conn->remotelen == 4) return conn->remote[0] == 127;
+    return conn->remotelen == 16 && (!memcmp(conn->remote, v6, 16) || !memcmp(conn->remote, mapped, 13));
+}
+
+static bool
+conn_from_admitted_client(const raop_conn_t *conn) {
+    const raop_t *raop = conn->raop;
+    return raop->admittedlen > 0 && raop->admittedlen == conn->remotelen &&
+        !memcmp(raop->admitted, conn->remote, conn->remotelen);
+}
+
+/* Makes the client on this connection the current one, and lets go of any other. */
+static void
+conn_admit(raop_conn_t *conn) {
+    raop_t *raop = conn->raop;
+    bool replaces = false;
+    raop_conn_t *other;
+    for (int n = 1; (other = (raop_conn_t *) httpd_get_connection_by_type(raop->httpd, CONNECTION_TYPE_RAOP, n)); n++) {
+        if (other == conn || !other->admitted) continue;
+        replaces = true;
+        if (other->raop_rtp_mirror) raop_rtp_mirror_stop(other->raop_rtp_mirror);
+        if (other->raop_rtp) raop_rtp_stop(other->raop_rtp);
+        if (other->raop_ntp) raop_ntp_stop(other->raop_ntp);
+    }
+    if (!conn_from_admitted_client(conn) && httpd_count_connection_type(raop->httpd, CONNECTION_TYPE_AIRPLAY)) {
+        replaces = true;
+    }
+    if (replaces) {
+        logger_log(raop->logger, LOGGER_INFO, "switching to a new client");
+        httpd_remove_known_connections_except(raop->httpd, conn);
+        if (raop->callbacks.video_reset) {
+            raop->callbacks.video_reset(raop->callbacks.cls, RESET_TYPE_NOHOLD);
+        }
+    }
+    conn->admitted = true;
+    if (conn->remotelen > 0 && conn->remotelen <= (int) sizeof(raop->admitted)) {
+        memcpy(raop->admitted, conn->remote, conn->remotelen);
+        raop->admittedlen = conn->remotelen;
+    }
+}
+
+/* Whether a request may change what is on screen. Asks for clients that send only a video link. */
+static bool
+conn_may_control(raop_conn_t *conn, http_request_t *request) {
+    raop_t *raop = conn->raop;
+    if (conn_from_admitted_client(conn)) return true;
+    if (raop->use_pin || !raop->callbacks.report_client_request) return false;
+    bool admit = false;
+    char empty[] = "";
+    const char *id = http_request_get_header(request, "X-Apple-Device-ID");
+    raop->callbacks.report_client_request(raop->callbacks.cls, id ? (char *) id : empty, empty, empty, &admit);
+    if (admit) conn_admit(conn);
+    return admit;
+}
 
 #include "raop_handlers.h"
 #include "http_handlers.h"
@@ -187,6 +253,7 @@ conn_init(void *opaque, unsigned char *local, int locallen, unsigned char *remot
     conn->pair_verified = false;
     conn->registration_pending = false;
     conn->have_active_remote = false;
+    conn->admitted = false;
     
     if (raop->callbacks.conn_init) {
         raop->callbacks.conn_init(raop->callbacks.cls);
@@ -286,21 +353,14 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
 
     if (conn->connection_type == CONNECTION_TYPE_UNKNOWN) {
         if (cseq || ble) {
-            if (httpd_count_connection_type(raop->httpd, CONNECTION_TYPE_RAOP)) {
+            /* AirCast: with "nohold", conn_admit() switches clients later, and only for an admitted one */
+            if (!httpd_nohold(raop->httpd) && httpd_count_connection_type(raop->httpd, CONNECTION_TYPE_RAOP)) {
                 char ipaddr[40] = { '\0' };
                 utils_ipaddress_to_string(conn->remotelen, conn->remote, conn->zone_id, ipaddr, (int) (sizeof(ipaddr)));
-                if (httpd_nohold(raop->httpd)) {
-                    logger_log(raop->logger, LOGGER_INFO, "*****\"nohold\" feature: switch to new connection request from %s", ipaddr);		  
-                    httpd_remove_known_connections(raop->httpd);
-                    if (raop->callbacks.video_reset) {
-                        raop->callbacks.video_reset(raop->callbacks.cls, RESET_TYPE_NOHOLD);
-                    }
-                } else {
-                    logger_log(raop->logger, LOGGER_WARNING, "rejecting new connection request from %s", ipaddr);
-                    *response = http_response_create();
-                    http_response_init(*response, protocol, 409, "Conflict: Server is connected to another client");
-                    goto finish;
-                }
+                logger_log(raop->logger, LOGGER_WARNING, "rejecting new connection request from %s", ipaddr);
+                *response = http_response_create();
+                http_response_init(*response, protocol, 409, "Conflict: Server is connected to another client");
+                goto finish;
             }
             logger_log(raop->logger, LOGGER_DEBUG, "New connection %p identified as Connection type RAOP", ptr);
             httpd_set_connection_type(raop->httpd, ptr, CONNECTION_TYPE_RAOP);
@@ -490,6 +550,24 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
         handler = &http_handler_hls;
     }
 
+    /* AirCast: everything beyond describing, pairing and asking to connect needs an admitted client */
+    if (handler != NULL) {
+        bool allowed = true;
+        if (hls_request) {
+            allowed = conn_from_loopback(conn);    /* playlists are only for our own player */
+        } else if (!strcmp(protocol, "HTTP/1.1")) {
+            allowed = !strcmp(url, "/server-info") || conn_may_control(conn, request);
+        } else if (!strcmp(method, "RECORD") || !strcmp(method, "FLUSH") || !strcmp(method, "TEARDOWN") ||
+                   !strcmp(method, "SET_PARAMETER") || !strcmp(method, "GET_PARAMETER")) {
+            allowed = conn->admitted;
+        }
+        if (!allowed) {
+            logger_log(raop->logger, LOGGER_WARNING, "refused %s from a client that was not admitted", method);
+            http_response_init(*response, protocol, 401, "Unauthorized");
+            goto finish;
+        }
+    }
+
     if (handler != NULL) {
         handler(conn, request, *response, &response_data, &response_datalen);
     } else {
@@ -563,6 +641,12 @@ conn_destroy(void *ptr) {
     raop_conn_t *conn = ptr;
     raop_t *raop = conn->raop;
     logger_log(raop->logger, LOGGER_DEBUG, "Destroying connection");
+
+    /* AirCast: admission ends with the client's last connection (this one is still counted) */
+    if (conn_from_admitted_client(conn) && httpd_count_connection_type(raop->httpd, CONNECTION_TYPE_RAOP) +
+        httpd_count_connection_type(raop->httpd, CONNECTION_TYPE_AIRPLAY) <= 1) {
+        raop->admittedlen = 0;
+    }
 
     if (raop->callbacks.conn_destroy) {
         raop->callbacks.conn_destroy(raop->callbacks.cls);

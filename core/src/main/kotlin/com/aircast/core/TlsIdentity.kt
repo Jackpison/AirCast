@@ -71,6 +71,9 @@ class TlsIdentity(val key: PrivateKey, val certificate: X509Certificate) {
             return TlsIdentity(pair.private, parse(cert))
         }
 
+        /** TLS 1.2 and up; Android 9 and older still offer 1.0 by default. */
+        internal fun modern(supported: Array<String>) = supported.filter { it == "TLSv1.2" || it == "TLSv1.3" }.toTypedArray()
+
         /** Client side: accept exactly one certificate, or on first use report which one was seen. */
         fun pinnedContext(expected: String?, seen: (String) -> Unit): SSLContext {
             val trust = object : X509TrustManager {

@@ -422,7 +422,7 @@ http_handler_action(raop_conn_t *conn, http_request_t *request, http_response_t 
         goto post_action_error;
     }    
     const char *apple_session_id = get_apple_session_id(airplay_video);
-    if (strcmp(session_id, apple_session_id)){
+    if (!apple_session_id || strcmp(session_id, apple_session_id)){
         logger_log(raop->logger, LOGGER_ERR, "X-Apple-Session-ID has changed:\n  was:\"%s\"\n  now:\"%s\"",
                    apple_session_id, session_id);
         goto post_action_error;
@@ -480,7 +480,9 @@ http_handler_action(raop_conn_t *conn, http_request_t *request, http_response_t 
         plist_t req_params_item_uuid_node = plist_dict_get_item(req_params_item_node, "uuid");
         char* remove_uuid = NULL;
         plist_get_string_val(req_params_item_uuid_node, &remove_uuid);
-        assert(remove_uuid);
+        if (!remove_uuid) {
+            goto post_action_error;
+        }
         int id  =  get_playlist_by_uuid(raop, remove_uuid);
         if (id == raop->current_video) {
             raop->current_video = -1;
@@ -513,7 +515,6 @@ http_handler_action(raop_conn_t *conn, http_request_t *request, http_response_t 
             char *plist_xml = NULL;
             uint32_t plist_len = 0;
             plist_to_xml(req_params_item_node, &plist_xml, &plist_len);
-            printf("playlistInsert parameter item list is:\n%s", plist_xml);
             plist_mem_free(plist_xml);
         }
         logger_log(raop->logger, LOGGER_ERR, "FIXME: playlistInsert is not yet implemented");
@@ -569,7 +570,7 @@ http_handler_action(raop_conn_t *conn, http_request_t *request, http_response_t 
 #endif
         fcup_response_datalen = (int) uint_val;
         char *playlist = NULL;
-        if (!fcup_response_data) {
+        if (!fcup_response_data || fcup_response_datalen <= 0) {
             goto post_action_error;
         } else {
             playlist = (char *) malloc(fcup_response_datalen + 2);
@@ -588,7 +589,6 @@ http_handler_action(raop_conn_t *conn, http_request_t *request, http_response_t 
             plist_mem_free(fcup_response_data);
 #endif
         }
-        assert(playlist);
         if (strncmp(playlist,"#EXTM3U\n", strlen("#EXTM3U\n"))) {
             logger_log(raop->logger, LOGGER_ERR,"playlist is not a valid M3U8 playlist");
             free(playlist);
@@ -617,6 +617,10 @@ http_handler_action(raop_conn_t *conn, http_request_t *request, http_response_t 
             }
 
             const char *uri_prefix = get_uri_prefix(airplay_video);
+            if (!uri_prefix || !*uri_prefix) {
+                free(playlist);
+                goto post_action_error;
+            }
             char ** uri_list = NULL;
             int num_uri = 0;
             char *uri_local_prefix = get_uri_local_prefix(airplay_video);
@@ -627,8 +631,15 @@ http_handler_action(raop_conn_t *conn, http_request_t *request, http_response_t 
             }
             playlist_len = strlen(playlist);
             create_media_uri_table(uri_prefix, playlist, playlist_len, &uri_list, &num_uri);	
-            char *new_master = adjust_master_playlist (playlist, playlist_len,  uri_prefix, uri_local_prefix);
+            char *new_master = adjust_master_playlist (playlist, uri_prefix, uri_local_prefix);
             free(playlist);
+            if (!new_master) {
+                for (int i = 0; i < num_uri; i++) {
+                    free(uri_list[i]);
+                }
+                free(uri_list);
+                goto post_action_error;
+            }
             store_master_playlist(airplay_video, new_master);
             create_media_data_store(airplay_video, uri_list, num_uri);
             free (uri_list);
@@ -642,7 +653,10 @@ http_handler_action(raop_conn_t *conn, http_request_t *request, http_response_t 
             int uri_num = get_next_media_uri_id(airplay_video);
             --uri_num;    // (next num is current num + 1)
             int ret = store_media_playlist(airplay_video, playlist, &count, &duration, &endlist, uri_num);
-            if (ret == 1) {
+            if (ret < 0) {
+                logger_log(raop->logger, LOGGER_ERR, "unexpected media playlist");
+                goto post_action_error;
+            } else if (ret == 1) {
                 logger_log(raop->logger, LOGGER_DEBUG,"media_playlist is a duplicate: do not store");
             } else if (count) {
                 logger_log(raop->logger, LOGGER_DEBUG,
@@ -733,6 +747,9 @@ http_handler_play(raop_conn_t *conn, http_request_t *request, http_response_t *r
     }
     char* playback_uuid = NULL;
     plist_get_string_val(req_uuid_node, &playback_uuid);
+    if (!playback_uuid) {
+       goto play_error;
+    }
 
 #if 0
     for (int i = 0; i < MAX_AIRPLAY_VIDEO; i++) {
@@ -791,8 +808,6 @@ http_handler_play(raop_conn_t *conn, http_request_t *request, http_response_t *r
         }
     }
 
-    assert (count < MAX_AIRPLAY_VIDEO);
-    assert(id == -1);
     /* initialize new airplay_video structure to hold playlist */
     for (int i = 0; i < MAX_AIRPLAY_VIDEO; i++) {
         if (raop->airplay_video[i]) {
@@ -801,7 +816,10 @@ http_handler_play(raop_conn_t *conn, http_request_t *request, http_response_t *r
         id = i;
         break;
     }
-    assert(id >= 0);
+    if (id < 0) {
+        plist_mem_free(playback_uuid);
+        goto play_error;
+    }
 
     raop->current_video = id;
     raop->airplay_video[id] = airplay_video_init(raop, raop->port, raop->lang, raop->lang_subtitles, raop->lang_system);
@@ -840,6 +858,9 @@ http_handler_play(raop_conn_t *conn, http_request_t *request, http_response_t *r
     } else {
         plist_get_string_val(req_content_location_node, &playback_location);
     }
+    if (!playback_location) {
+        goto play_error;
+    }
     /* we support HLS playlists if the playback location is terminated by "/master.m3u8", otherwise pass location to player */
     const char *uri_suffix = strstr(playback_location, "/master.m3u8");    
     
@@ -864,7 +885,7 @@ http_handler_play(raop_conn_t *conn, http_request_t *request, http_response_t *r
         plist_t req_client_proc_name_node = plist_dict_get_item(req_root_node, "clientProcName");
         if (req_client_proc_name_node) {
             plist_get_string_val(req_client_proc_name_node, &client_proc_name);
-            if (!strstr(supported_hls_proc_names, client_proc_name)){
+            if (client_proc_name && !strstr(supported_hls_proc_names, client_proc_name)){
                 logger_log(raop->logger, LOGGER_WARNING, "Unsupported m3u8 HLS streaming format: clientProcName %s not found in supported list: %s",
                            client_proc_name, supported_hls_proc_names);
             }
@@ -881,7 +902,7 @@ http_handler_play(raop_conn_t *conn, http_request_t *request, http_response_t *r
         set_playback_location(airplay_video, location, strlen(location));
         free(location);
         char *uri_prefix = (char *) calloc(strlen(playback_location) + 1, sizeof(char));
-        if (!playback_location) {
+        if (!uri_prefix) {
             printf("Memeory allocation failed (playback_location)\n");
             exit(1);
         }

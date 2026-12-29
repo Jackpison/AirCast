@@ -1,0 +1,36 @@
+package com.aircast.core
+
+import org.json.JSONException
+import org.json.JSONObject
+
+/** A published version of AirCast, as GitHub describes it. */
+data class Release(val version: String, val apkUrl: String, val size: Long, val sha256: String?, val notes: String) {
+    companion object {
+        const val APK = "AirCast.apk"
+
+        /** Reads GitHub's "latest release" answer. Null when it has no APK that we would trust to download. */
+        fun parse(json: String): Release? = try {
+            val o = JSONObject(json)
+            val assets = o.getJSONArray("assets")
+            val apk = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.optString("name") == APK }
+            val url = apk?.optString("browser_download_url").orEmpty()
+            if (apk == null || o.optBoolean("draft") || !url.startsWith("https://github.com/")) null
+            else Release(o.getString("tag_name").removePrefix("v"), url, apk.optLong("size"),
+                apk.optString("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")?.lowercase(), o.optString("body").trim())
+        } catch (e: JSONException) { null }
+
+        /** Compares versions such as 0.2.0 and 0.10.1 number by number. */
+        fun isNewer(candidate: String, current: String): Boolean {
+            val a = numbers(candidate) ?: return false
+            val b = numbers(current) ?: return false
+            for (i in 0 until maxOf(a.size, b.size)) {
+                val d = (a.getOrElse(i) { 0 }).compareTo(b.getOrElse(i) { 0 })
+                if (d != 0) return d > 0
+            }
+            return false
+        }
+
+        private fun numbers(v: String): List<Int>? =
+            v.removePrefix("v").substringBefore('-').split('.').map { it.toIntOrNull() ?: return null }
+    }
+}

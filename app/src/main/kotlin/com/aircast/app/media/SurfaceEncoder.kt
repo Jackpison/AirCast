@@ -106,7 +106,15 @@ class SurfaceEncoder(val width: Int, val height: Int, fps: Int, bitrate: Int, pr
             return round(width) to round(height)
         }
 
+        /** Largest picture height the hardware encodes at 30 fps. */
+        val limit: Int by lazy {
+            val caps = android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos
+                .filter { it.isEncoder && MediaFormat.MIMETYPE_VIDEO_AVC in it.supportedTypes }
+                .mapNotNull { it.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC).videoCapabilities }
+            listOf(2160, 1440, 1080, 720).firstOrNull { h -> caps.any { runCatching { it.areSizeAndRateSupported(h * 16 / 9, h / 16 * 16, 30.0) }.getOrDefault(false) } } ?: 720
+        }
+
         fun bitrateFor(width: Int, height: Int, fps: Int) =
-            (width.toLong() * height * fps * 12 / 100).coerceIn(1_500_000, 25_000_000).toInt()
+            (width.toLong() * height * fps * 12 / 100).coerceIn(1_500_000, 40_000_000).toInt()
     }
 }

@@ -19,6 +19,9 @@ class WebSocket internal constructor(
     class Text(val text: String) : Message
     class Binary(val data: ByteArray) : Message
 
+    /** Largest message to accept, in bytes. Small until the peer has been let in. */
+    @Volatile var maxMessage = 16 * 1024
+
     val remoteAddress: String get() = socket.inetAddress?.hostAddress ?: ""
 
     private val input = DataInputStream(input)
@@ -42,8 +45,9 @@ class WebSocket internal constructor(
                 var length = (b1 and 0x7F).toLong()
                 if (length == 126L) length = input.readUnsignedShort().toLong()
                 else if (length == 127L) length = input.readLong()
-                if (length < 0 || length + assembled.size > MAX_MESSAGE) throw IOException("WebSocket message too large")
+                if (length < 0 || length + assembled.size > maxMessage) throw IOException("WebSocket message too large")
                 val mask = if (masked) ByteArray(4).also { input.readFully(it) } else null
+                if (op >= OP_CLOSE && (length > 125 || b0 and 0x80 == 0)) throw IOException("Bad WebSocket control frame")
                 val data = ByteArray(length.toInt())
                 input.readFully(data)
                 if (mask != null) applyMask(data, mask)
@@ -108,7 +112,7 @@ class WebSocket internal constructor(
     fun setReadTimeout(millis: Int) { socket.soTimeout = millis }
 
     internal companion object {
-        const val MAX_MESSAGE = 16 * 1024 * 1024
+        const val MAX_MEDIA_MESSAGE = 16 * 1024 * 1024
         const val OP_CONTINUE = 0
         const val OP_TEXT = 1
         const val OP_BINARY = 2

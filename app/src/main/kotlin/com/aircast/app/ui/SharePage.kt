@@ -1,0 +1,109 @@
+package com.aircast.app.ui
+
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionManager
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.text.InputType
+import android.widget.EditText
+import android.widget.LinearLayout
+import com.aircast.app.App
+import com.aircast.app.Networks
+import com.aircast.app.R
+import com.aircast.app.media.PictureLimits
+import com.aircast.app.media.SurfaceEncoder
+import com.aircast.app.send.ScreenShareService
+import com.aircast.app.send.ScreenShareService.Phase
+import com.aircast.app.send.Tv
+
+/** Shows this phone's screen on a TV that runs AirCast. */
+class SharePage(host: MainActivity) : ColumnPage(host) {
+    private val tvs = ArrayList<Tv>()
+    private var searching = false
+    private var chosen: Tv? = null
+    private val share = ScreenShareService
+
+    override fun build(): LinearLayout {
+        val page = ui.column(heading("Share this phone"), gap = 12)
+        when (share.phase) {
+            Phase.IDLE -> idle(page)
+            Phase.PIN -> pin(page)
+            else -> {
+                val state = when (share.phase) { Phase.CONNECTING -> "Connecting"; Phase.WAITING -> "Waiting for the TV"; else -> "Sharing" }
+                val text = when (share.phase) { Phase.WAITING -> "Choose Allow with the TV remote."; Phase.SHARING -> "Your screen is on the TV. You can use other apps now."; else -> "This takes a second or two." }
+                page.addView(ui.card(ui.text(state, 14f, ui.accent, 500), ui.display(share.tvName, 32f), ui.text(text, 16f, ui.muted), gap = 8), Ui.wide())
+                page.addView(ui.button(if (share.phase == Phase.SHARING) "Stop sharing" else "Cancel", primary = true) { share.stop(host) }, Ui.wide())
+            }
+        }
+        return page
+    }
+
+    private fun idle(page: LinearLayout) {
+        share.message?.let { page.addView(ui.text(it, 16f, ui.danger)) }
+        page.addView(ui.text(when {
+            tvs.isNotEmpty() -> "Choose a TV"
+            searching -> "Looking for TVs running AirCast…"
+            else -> "No TV found. Open AirCast on the TV and connect both to the same Wi-Fi."
+        }, 17f, ui.muted))
+        tvs.forEach { tv -> page.addView(ui.item(R.drawable.ic_tv, tv.name, tv.host) { connect(tv) }, Ui.wide()) }
+        page.addView(ui.row(ui.button("Search again") { search() }, ui.button("Enter address") { typeAddress() }, gap = 12))
+        page.addView(ui.label("How it is sent"))
+        if (Build.VERSION.SDK_INT >= 29) page.addView(ui.item(null, "Share sound", "Some music and film apps do not allow their sound to be shared.", on = prefs.shareSound) {
+            prefs.shareSound = !prefs.shareSound; refresh()
+        }, Ui.wide())
+        page.addView(ui.item(null, "Picture quality", null, PictureLimits.label(prefs.shareQuality)) {
+            host.sheet.choose("Picture quality", listOf(720, 1080, 1440, 2160).filter { it <= maxOf(1080, SurfaceEncoder.limit) }, prefs.shareQuality,
+                { Sheet.Option(PictureLimits.label(it), if (it > 1080) "Needs fast Wi-Fi" else null) }) { prefs.shareQuality = it; refresh() }
+        }, Ui.wide())
+    }
+
+    private fun pin(page: LinearLayout) {
+        page.addView(ui.text("Enter the PIN shown on ${share.tvName}", 18f))
+        share.message?.let { page.addView(ui.text(it, 15f, ui.danger)) }
+        val field = EditText(host).apply { inputType = InputType.TYPE_CLASS_NUMBER; textSize = 34f; hint = "0000"; filters = arrayOf(android.text.InputFilter.LengthFilter(4)) }
+        page.addView(field, Ui.wide())
+        page.addView(ui.row(ui.button("Connect", primary = true) { share.enterPin(field.text.toString()) }, ui.button("Cancel") { share.stop(host) }, gap = 12))
+        field.post { field.requestFocus() }
+    }
+
+    fun search() {
+        if (searching || share.phase != Phase.IDLE) return
+        searching = true
+        tvs.clear()
+        host.refresh()
+        App.background {
+            val lock = (app.getSystemService(Context.WIFI_SERVICE) as WifiManager).createMulticastLock("aircast-search").apply { acquire() }
+            try { Tv.search(Networks.find(app)?.address) { tv -> App.ui { tvs += tv; host.refresh() } } }
+            finally { lock.release(); App.ui { searching = false; host.refresh() } }
+        }
+    }
+
+    private fun typeAddress() = host.sheet.ask("TV address", prefs.lastTv.ifEmpty { "192.168." }, InputType.TYPE_CLASS_PHONE, "The TV shows it on its home screen.", "Connect") {
+        val tv = Tv.typed(it)
+        if (tv == null) app.say("That is not an address like 192.168.1.20") else connect(tv)
+    }
+
+    private fun connect(tv: Tv) {
+        chosen = tv
+        if (Build.VERSION.SDK_INT >= 29 && prefs.shareSound && host.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            host.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), SOUND)
+        } else askCapture()
+    }
+
+    /** Also after a no to sound: the picture is then shared silently. */
+    fun askCapture() {
+        val m = host.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        @Suppress("DEPRECATION") host.startActivityForResult(m.createScreenCaptureIntent(), 1)
+    }
+
+    fun onCapture(result: Int, data: Intent?) {
+        val tv = chosen ?: return
+        if (result == Activity.RESULT_OK && data != null) share.start(host, data, tv)
+    }
+
+    companion object { const val SOUND = 2 }
+}

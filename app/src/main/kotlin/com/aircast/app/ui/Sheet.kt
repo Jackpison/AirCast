@@ -1,0 +1,117 @@
+package com.aircast.app.ui
+
+import android.graphics.Color
+import android.text.InputFilter
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import com.aircast.app.R
+
+/** Choices, questions and text entry: a panel at the side on a TV, at the bottom on a phone. */
+class Sheet(private val host: PromptActivity) {
+    private val ui get() = host.ui
+    private var shade: View? = null
+    private var onDismiss: (() -> Unit)? = null
+    val isOpen get() = shade != null
+
+    class Option(val label: String, val detail: String? = null, val icon: Int? = null)
+
+    /** A list that may still grow, such as TVs being found. */
+    inner class Options(private val heading: android.widget.TextView, private val list: LinearLayout, private val shade: View) {
+        val isOpen get() = this@Sheet.shade === shade
+        fun title(t: String) { heading.text = t }
+        fun add(o: Option, first: Boolean = false, pick: () -> Unit) {
+            val v = ui.item(o.icon, o.label, o.detail, quiet = true) { close(); pick() }
+            list.addView(v, Ui.wide())
+            if (first || list.childCount == 1) v.post { v.requestFocus() }
+        }
+    }
+
+    fun options(title: String, detail: String? = null): Options {
+        val heading = ui.display(title, 24f)
+        val list = ui.column(gap = 4)
+        val body = ui.column(heading, gap = 12)
+        if (detail != null) body.addView(ui.text(detail, 15f, ui.muted))
+        body.addView(list, Ui.wide())
+        return Options(heading, list, open(body))
+    }
+
+    fun <T> choose(title: String, options: List<T>, current: T, label: (T) -> Option, set: (T) -> Unit) {
+        val sheet = options(title)
+        val selected = options.indexOf(current)
+        options.forEachIndexed { i, o ->
+            val l = label(o)
+            sheet.add(Option(l.label, l.detail, if (i == selected) R.drawable.ic_check else R.drawable.ic_blank), first = i == selected) { set(o) }
+        }
+    }
+
+    fun confirm(title: String, detail: String?, yes: String, no: String = "Cancel", action: () -> Unit) {
+        val go = ui.button(yes, primary = true) { close(); action() }
+        val stay = ui.button(no) { close() }
+        val body = ui.column(ui.display(title, 24f), gap = 12)
+        if (detail != null) body.addView(ui.text(detail, 16f, ui.muted))
+        body.addView(ui.row(go, stay, gap = 12).apply { setPadding(0, ui.dp(8), 0, 0) })
+        open(body)
+        go.post { go.requestFocus() }
+    }
+
+    fun ask(title: String, value: String, type: Int, detail: String? = null, yes: String = "Save", maxLength: Int = 200, onCancel: () -> Unit = {}, done: (String) -> Unit) {
+        val field = EditText(host).apply {
+            setText(value); setSelection(text.length)
+            inputType = type; setSingleLine(); textSize = if (type == InputType.TYPE_CLASS_NUMBER) 32f else 20f
+            imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            filters = arrayOf(InputFilter.LengthFilter(maxLength))
+        }
+        val submit = { onDismiss = null; close(); done(field.text.toString().trim()) }
+        field.setOnEditorActionListener { _, _, _ -> submit(); true }
+        val body = ui.column(ui.display(title, 24f), gap = 12)
+        if (detail != null) body.addView(ui.text(detail, 15f, ui.muted))
+        body.addView(field, Ui.wide())
+        body.addView(ui.row(ui.button(yes, primary = true) { submit() }, ui.button("Cancel") { close() }, gap = 12).apply { setPadding(0, ui.dp(6), 0, 0) })
+        open(body)
+        onDismiss = onCancel
+        field.post { field.requestFocus() }
+    }
+
+    fun close() {
+        val s = shade ?: return
+        shade = null
+        host.removeOverlay(s)
+        onDismiss.also { onDismiss = null }?.invoke()
+    }
+
+    private fun open(body: LinearLayout): View {
+        close()
+        val side = !ui.compact
+        body.setPadding(ui.dp(28), ui.dp(if (side) 40 else 26), ui.dp(28), ui.dp(30))
+        val panel = Pane(host).apply {
+            show(body)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(ui.raised)
+                val r = ui.dp(24).toFloat()
+                cornerRadii = if (side) floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r) else floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            }
+            isClickable = true
+        }
+        val s = FrameLayout(host).apply {
+            setBackgroundColor(Color.argb(150, 0, 0, 0))
+            setOnClickListener { close() }
+            isFocusable = false
+            addView(panel, if (side) FrameLayout.LayoutParams(ui.dp(400), MATCH_PARENT, Gravity.END) else FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
+        }
+        panel.isFocusable = false
+        shade = s
+        host.addOverlay(s)
+        s.alpha = 0f
+        s.animate().alpha(1f).setDuration(120).start()
+        if (side) panel.translationX = ui.dp(48).toFloat() else panel.translationY = ui.dp(48).toFloat()
+        panel.animate().translationX(0f).translationY(0f).setDuration(160).start()
+        return s
+    }
+}

@@ -98,7 +98,11 @@ abstract class Screens(private val tv: Boolean) {
     }
 
     protected fun press(code: Int) {
-        activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        val used = activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        // Moving the focus is the window's job, and there is no real window here.
+        val direction = mapOf(KeyEvent.KEYCODE_DPAD_LEFT to View.FOCUS_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT to View.FOCUS_RIGHT,
+            KeyEvent.KEYCODE_DPAD_UP to View.FOCUS_UP, KeyEvent.KEYCODE_DPAD_DOWN to View.FOCUS_DOWN)[code]
+        if (!used && direction != null) activity.window.decorView.findFocus()?.focusSearch(direction)?.requestFocus(direction)
         activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
         settle()
     }
@@ -146,13 +150,57 @@ class TvScreensTest : Screens(true) {
     }
 
     @Test fun `settings switch and keep the remote's place`() {
+        receiving(); open(); tap("Settings"); tap("Ways to connect")
+        press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
+        val row = focused()
+        assertTrue(row, row.startsWith("DLNA") && row.endsWith("On"))
+        activity.window.decorView.findFocus().performClick(); settle()
+        assertFalse(app.prefs.dlna)
+        assertEquals("the remote stays on the same row", row.removeSuffix("On") + "Off", focused())
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertTrue("left leads back to the group", texts(activity.window.decorView.findFocus()).contains("Ways to connect"))
+        assertShows("DLNA")
+    }
+
+    @Test fun `every settings group opens`() {
         receiving(); open(); tap("Settings")
-        val before = app.prefs.dlna
-        val row = activity.window.decorView.findFocus()
-        tap("DLNA")
-        assertNotEquals(before, app.prefs.dlna)
-        assertNotNull(row)
-        assertNotNull(activity.window.decorView.findFocus())
+        for ((group, row) in listOf("This device" to "Name", "Who can connect" to "New devices", "Picture" to "iPhone and Mac resolution", "Recording" to "Recording quality",
+            "Running" to "Start with the device", "Updates and about" to "Check for updates")) { tap(group); assertShows(row); shot("tv-settings-${group.take(7).trim()}") }
+    }
+
+    @Test fun `a sheet keeps the remote to itself`() {
+        receiving(); open(); tap("Settings"); tap("Picture")
+        activity.window.decorView.findFocus().performClick(); settle(); Thread.sleep(250); settle()
+        assertShows("The best this TV and network can do")
+        assertTrue("starts on the current choice", texts(activity.window.decorView.findFocus()).contains("Automatic"))
+        shot("tv-sheet")
+        repeat(12) { press(KeyEvent.KEYCODE_DPAD_LEFT); press(KeyEvent.KEYCODE_DPAD_UP) }
+        assertTrue(texts(activity.window.decorView.findFocus()).contains("Automatic"))
+        press(KeyEvent.KEYCODE_BACK)
+        assertFalse(texts().any { "The best this TV" in it })
+        assertTrue(focused().contains("iPhone and Mac resolution"))
+        activity.window.decorView.findFocus().performClick(); settle(); tap("4K")
+        assertEquals(2160, app.prefs.resolution)
+    }
+
+    @Test fun `an update is offered on the home screen`() {
+        receiving(); open()
+        ReflectionHelpers.setField(Updater, "state", Updater.Available(com.aircast.core.Release("0.2.0", "https://github.com/x", 1, null, "Faster start.")))
+        Updater.onChanged!!(); settle()
+        assertShows("AirCast 0.2.0 is ready"); shot("tv-update")
+        tap("Settings"); tap("Updates and about"); assertShows("Faster start."); shot("tv-about")
+        ReflectionHelpers.setField(Updater, "state", Updater.Idle)
+    }
+
+    private fun focused() = activity.window.decorView.findFocus().let { it.contentDescription?.toString() ?: texts(it).joinToString() }
+
+    @Test fun `music shows its cover and progress`() {
+        val cover = java.io.ByteArrayOutputStream().also { o -> Bitmap.createBitmap(600, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF2F6F8F.toInt()) }.compress(Bitmap.CompressFormat.JPEG, 80, o) }.toByteArray()
+        val view = com.aircast.app.ui.MusicView(com.aircast.app.ui.Ui(Robolectric.buildActivity(MainActivity::class.java).setup().get().also { activity = it }))
+        activity.setContentView(view)
+        val n = Hub.NowPlaying("Phone").apply { track = com.aircast.core.TrackInfo("A Song", "An Artist", "An Album"); this.cover = cover; durationMs = 200_000; positionMs = 50_000; positionAt = System.nanoTime() / 1_000_000 }
+        view.show(n); settle()
+        assertShows("An Artist · An Album"); assertShows("/ 3:20"); shot("tv-music")
     }
 
     @Test fun `asks before a new device connects`() {

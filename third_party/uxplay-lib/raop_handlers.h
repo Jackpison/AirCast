@@ -507,15 +507,13 @@ raop_handler_pairverify(raop_conn_t *conn,
             logger_log(raop->logger, LOGGER_ERR, "Invalid pair-verify data");
             return;
         }
-        /* We can fall through these errors, the result will just be garbage... */
-        if (pairing_session_handshake(conn->session, data + 4, data + 4 + X25519_KEY_SIZE)) {
-            logger_log(raop->logger, LOGGER_ERR, "Error initializing pair-verify handshake");
-        }
-        if (pairing_session_get_public_key(conn->session, public_key)) {
-            logger_log(raop->logger, LOGGER_ERR, "Error getting ECDH public key");
-        }
-        if (pairing_session_get_signature(conn->session, signature)) {
-            logger_log(raop->logger, LOGGER_ERR, "Error getting ED25519 signature");
+        if (pairing_session_handshake(conn->session, data + 4, data + 4 + X25519_KEY_SIZE) ||
+            pairing_session_get_public_key(conn->session, public_key) ||
+            pairing_session_get_signature(conn->session, signature)) {
+            /* AirCast: refuse. The buffers have not been filled in. */
+            logger_log(raop->logger, LOGGER_ERR, "pair-verify handshake failed");
+            http_response_set_disconnect(response, 1);
+            return;
         }
 
         if (raop->use_pin) {
@@ -843,6 +841,7 @@ raop_handler_setup(raop_conn_t *conn,
             http_response_init(response, "RTSP/1.0", 401, "Unauthorized");
             return;
         }
+        conn_admit(conn);    /* AirCast */
 
         char* eiv = NULL;
         uint64_t eiv_len = 0;	
@@ -874,8 +873,10 @@ raop_handler_setup(raop_conn_t *conn,
         free(eiv);	
         free(ekey);
         if (ret < 0) {
-            logger_log(raop->logger, LOGGER_ERR, "SETUP 1: invalid EIV and/or EKEY: sizes (&d,%d) != (16,72)", eiv, ekey);
+            logger_log(raop->logger, LOGGER_ERR, "SETUP 1: invalid EIV and/or EKEY: sizes (%d,%d) != (16,72)", (int) eiv_len, (int) ekey_len);
             http_response_init(response, "RTSP/1.0", 400, "Bad Request");
+            plist_free(res_root_node);
+            plist_free(req_root_node);
             return;
         }
 
