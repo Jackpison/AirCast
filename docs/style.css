@@ -75,6 +75,8 @@ figcaption { color: var(--soft); margin-top: 16px; max-width: 46ch; }
 .sources li { display: grid; grid-template-columns: 5fr 4fr 260px; gap: 24px; align-items: center; padding: 19px 0; border-top: 1px solid var(--line); }
 .sources li:last-child { border-bottom: 1px solid var(--line); }
 .sources li h3 { font-size: 30px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; }
+.sources li:target { border-color: var(--gold); scroll-margin-top: 30vh; }
+.sources li:target h3 { color: var(--gold); }
 .sources li p { color: var(--soft); }
 .sources li span { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
 .sources .none { color: var(--gold); font-weight: 600; font-size: 16px; padding: 12px 0; }

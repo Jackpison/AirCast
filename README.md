@@ -1,12 +1,30 @@
 <a href="https://jackpison.github.io/AirCast/"><img src="docs/img/banner.jpg" alt="AirCast: your phone, on the TV. A dark living room, with the same picture on the TV and on a phone."></a>
 
-# AirCast
+<h1 align="center">AirCast</h1>
 
-AirCast turns a **Fire TV Stick, Android TV, Google TV, Windows PC, Mac, Linux PC, Steam Deck or Raspberry Pi** into a wireless screen for every phone and laptop at home. It is free and open source, with no account, no ads and no paid features.
+<p align="center"><b>Turn the TV you already have into a wireless screen for every phone and laptop at home.</b><br>Free and open source. No account, no ads, no paid version.</p>
 
-**[Download](https://jackpison.github.io/AirCast/#download)** · [Install](#install) · [Share a screen](#share-a-screen) · [Features](#features) · [Questions](#questions) · [Privacy and security](#privacy-and-security) · [Build it yourself](CONTRIBUTING.md) · [Sponsor](https://github.com/sponsors/Jackpison)
+<p align="center">
+  <a href="https://jackpison.github.io/AirCast/#tv"><img src="docs/img/button-tv.png" width="408" alt="Get AirCast for TV"></a>
+  <a href="https://jackpison.github.io/AirCast/#android"><img src="docs/img/button-android.png" width="408" alt="Get AirCast for Android"></a>
+  <br>
+  <a href="https://jackpison.github.io/AirCast/#windows"><img src="docs/img/button-windows.png" width="160" alt="Windows"></a>
+  <a href="https://jackpison.github.io/AirCast/#mac"><img src="docs/img/button-mac.png" width="160" alt="Mac"></a>
+  <a href="https://jackpison.github.io/AirCast/#linux"><img src="docs/img/button-linux.png" width="160" alt="Linux"></a>
+  <a href="https://jackpison.github.io/AirCast/#linux"><img src="docs/img/button-steam-deck.png" width="160" alt="Steam Deck"></a>
+  <a href="https://jackpison.github.io/AirCast/#raspberry-pi"><img src="docs/img/button-raspberry-pi.png" width="160" alt="Raspberry Pi"></a>
+  <br>
+  <a href="https://jackpison.github.io/AirCast/"><img src="docs/img/button-website.png" width="160" alt="Website"></a>
+  <a href="#install"><img src="docs/img/button-install.png" width="160" alt="How to install"></a>
+  <a href="#questions"><img src="docs/img/button-problem.png" width="160" alt="Get help"></a>
+  <a href="https://github.com/sponsors/Jackpison"><img src="docs/img/button-sponsor.png" width="160" alt="Sponsor"></a>
+</p>
 
-[![Latest release](https://img.shields.io/github/v/release/Jackpison/AirCast?label=release&color=F5B70A&labelColor=1C1C1C)](../../releases/latest) [![Downloads](https://img.shields.io/github/downloads/Jackpison/AirCast/total?label=downloads&color=F5B70A&labelColor=1C1C1C)](../../releases) [![Tests](https://img.shields.io/github/actions/workflow/status/Jackpison/AirCast/ci.yml?branch=main&label=tests&labelColor=1C1C1C)](../../actions/workflows/ci.yml)
+<p align="center">
+  <a href="../../releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Jackpison/AirCast?label=release&color=F5B70A&labelColor=1C1C1C"></a>
+  <a href="../../releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Jackpison/AirCast/total?label=downloads&color=F5B70A&labelColor=1C1C1C"></a>
+  <a href="../../actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Jackpison/AirCast/ci.yml?branch=main&label=tests&labelColor=1C1C1C"></a>
+</p>
 
 ## Share a screen
 
@@ -56,7 +74,10 @@ The computer app receives up to four screens, records them and plays the files i
 
 ## Download
 
-The [website](https://jackpison.github.io/AirCast/#download) links straight to the newest files. They are also under [Releases](../../releases/latest).
+Use the buttons at the top, or take a file from the [latest release](../../releases/latest).
+
+<details>
+<summary><b>Which file is for which device?</b></summary>
 
 | Device | File |
 |---|---|
@@ -67,6 +88,8 @@ The [website](https://jackpison.github.io/AirCast/#download) links straight to t
 | **Mac** | `AirCast-X.Y.Z-macOS-AppleSilicon.dmg` or `-macOS-Intel.dmg` |
 | **Linux, Steam Deck** | `AirCast-X.Y.Z-Linux.AppImage` or `-Linux.deb` |
 | **Raspberry Pi** 4 and 5, 64-bit | `AirCast-X.Y.Z-RaspberryPi.deb` |
+
+</details>
 
 <details>
 <summary>Smaller TV files, for one kind of processor</summary>
