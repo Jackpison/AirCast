@@ -46,8 +46,11 @@ class Backdrop(ui: Ui) : FrameLayout(ui.c) {
  */
 @SuppressLint("ViewConstructor")
 class LoopView(c: Context, private val video: Int, private val videoWidth: Int, private val videoHeight: Int) : TextureView(c), TextureView.SurfaceTextureListener {
-    @Volatile private var player: Player? = null
+    private var player: Player? = null
+    private var before: Player? = null // may still hold the surface on a slow device
+    private var failures = 0
     private val rest = Runnable { stop() }
+    private val retry = Runnable { play() }
 
     init { surfaceTextureListener = this; isOpaque = false; alpha = 0f; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
 
@@ -56,10 +59,17 @@ class LoopView(c: Context, private val video: Int, private val videoWidth: Int, 
         App.cancel(rest)
         if (!isAvailable || !isShown || windowVisibility != VISIBLE || !animates(context)) return
         App.later(REST_MS, rest)
-        if (player == null) player = Player(Surface(surfaceTexture)).apply { start() }
+        if (player == null) player = Player(Surface(surfaceTexture), before).apply { start() }
     }
 
-    fun stop() { App.cancel(rest); player?.end(); player = null }
+    fun stop() { App.cancel(rest); App.cancel(retry); player?.let { it.end(); before = it }; player = null }
+
+    /** Without this, one bad moment would leave the picture still until the page is left. */
+    private fun failed(p: Player) {
+        if (player !== p) return
+        before = p; player = null
+        if (++failures < 5) App.later(RETRY_MS, retry)
+    }
 
     override fun onSurfaceTextureAvailable(s: SurfaceTexture, w: Int, h: Int) { cover(w, h); play() }
     override fun onSurfaceTextureSizeChanged(s: SurfaceTexture, w: Int, h: Int) = cover(w, h)
@@ -74,7 +84,7 @@ class LoopView(c: Context, private val video: Int, private val videoWidth: Int, 
         setTransform(Matrix().apply { setScale(videoWidth * scale / w, videoHeight * scale / h, w / 2f, h / 2f) })
     }
 
-    private inner class Player(private val surface: Surface) : Thread("AirCast-loop") {
+    private inner class Player(private val surface: Surface, private var before: Player?) : Thread("AirCast-loop") {
         @Volatile private var ended = false
 
         /** Waits, because the surface must not go away under the decoder. */
@@ -84,6 +94,7 @@ class LoopView(c: Context, private val video: Int, private val videoWidth: Int, 
             var codec: MediaCodec? = null
             val file = MediaExtractor()
             try {
+                before?.join(); before = null
                 context.resources.openRawResourceFd(video).use { file.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
                 val format = file.getTrackFormat(0)
                 file.selectTrack(0)
@@ -109,7 +120,7 @@ class LoopView(c: Context, private val video: Int, private val videoWidth: Int, 
                     codec.releaseOutputBuffer(o, true)
                 }
             } catch (_: InterruptedException) {
-            } catch (e: Exception) { Log.w("AirCast", "The banner stays still", e) } finally {
+            } catch (e: Exception) { Log.w("AirCast", "The banner did not start", e); App.ui { failed(this) } } finally {
                 runCatching { codec?.stop() }
                 codec?.release()
                 file.release()
@@ -118,5 +129,5 @@ class LoopView(c: Context, private val video: Int, private val videoWidth: Int, 
         }
     }
 
-    private companion object { const val REST_MS = 180_000L }
+    private companion object { const val REST_MS = 180_000L; const val RETRY_MS = 3_000L }
 }
