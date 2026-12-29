@@ -1,5 +1,7 @@
 # AirCast
 
+[![CI](https://github.com/Jackpison/AirCast/actions/workflows/ci.yml/badge.svg)](https://github.com/Jackpison/AirCast/actions/workflows/ci.yml)
+
 Show your phone or computer on the TV. AirCast is one free Android app that turns a Fire TV Stick, Android TV or Google TV into a wireless screen, and turns an Android phone into a sender.
 
 No account, no ads, no paid features. Screens go straight from one device to the other over your home network.
@@ -19,12 +21,14 @@ No account, no ads, no paid features. Screens go straight from one device to the
 ## Features
 
 - **Up to four screens at once**, arranged to fit their shapes. Press OK to switch sound and controls between them.
-- **Record** any mirrored screen in 480p, 720p or 1080p. Copy recordings to a phone or computer through the browser.
+- **Record** any mirrored screen, in 1080p or up to 4K where the video chip can do it. Copy recordings to a phone or computer through the browser.
 - **Send the picture on** to a second TV that runs AirCast.
 - **Rotate**, fill the screen, mute, and see the live connection speed.
 - **You decide who connects:** approve new devices with the remote, ask for a PIN, or allow everyone at home.
 - **Subtitles** for videos: add `.srt`, `.vtt` or `.ass` files from the browser.
-- Up to 4K HEVC from devices that support it, hardware decoding, and an adjustable delay for games or weak Wi-Fi.
+- **4K by itself**, when the TV, its video chip, the network and the sending device can all do it. Otherwise 1080p.
+- Hardware decoding, and an adjustable delay for games or weak Wi-Fi.
+- **Updates in the app:** AirCast tells you about a new version and installs it. No need to visit a website on the TV again.
 - Waits in the background and starts with the TV.
 
 ## Install on a Fire TV Stick
@@ -34,7 +38,7 @@ It needs Fire OS 6 or newer. Sticks with **Vega OS** cannot install Android apps
 1. On the Fire TV, open **Settings › My Fire TV › About** and press OK on the device name seven times.
 2. Go back and open **Developer options**.
 3. Install **Downloader** from the Appstore, then allow it under **Developer options › Install unknown apps**.
-4. In Downloader, open the address of the APK file and choose **Install**.
+4. In Downloader, open `github.com/Jackpison/AirCast/releases/latest/download/AirCast.apk` and choose **Install**.
 
 Or install from a computer: turn on **ADB debugging** in Developer options, then run these with your TV's address.
 
@@ -46,6 +50,12 @@ adb connect 192.168.1.20
 adb install AirCast.apk
 ```
 
+### Updates
+
+AirCast looks for a new version once a day while it is open, and shows it on the home screen. The first time, Android asks you to allow AirCast to install apps. You can also check under **Settings › Updates and about**, or switch the daily check off there.
+
+An update is installed only if it matches the checksum on GitHub and is signed with the same key as the app you have.
+
 ### Let it open by itself
 
 AirCast shows incoming screens whenever it is open. To let it also appear over other apps, Android wants one more permission, which Fire TV has no menu for:
@@ -55,6 +65,25 @@ adb shell appops set com.aircast.app SYSTEM_ALERT_WINDOW allow
 ```
 
 On Android TV, Google TV and phones, use **Settings › Open by itself over other apps** in AirCast instead.
+
+## 4K
+
+| From | What decides |
+|---|---|
+| iPhone, iPad, Mac | Newer devices send HEVC above 1080p when the TV offers it. AirCast offers 4K on a 4K TV with an HEVC chip and a link of 200 Mbps or more. You can also choose the resolution yourself. A mirrored phone is never sharper than its own screen |
+| Android phone | **Share › Picture quality**, up to what the phone can encode |
+| Browser | **4K** under Picture on the page |
+| Videos sent as a link, DLNA and media servers | The video itself. They are not reduced |
+
+## Security
+
+- New devices need your approval, or a PIN. Choose the PIN if people you don't know use your network: approval goes by the identity a device claims, which someone on the same network could copy.
+- Screens from the AirCast app and browsers travel encrypted. DLNA does not encrypt; that is how DLNA works.
+- Web pages you visit cannot control the TV, and links from other devices cannot reach files on it.
+- AirCast collects nothing. The only internet address it contacts by itself is GitHub, for updates.
+- Every change is tested against a simulated iPhone, a set of pairing attacks, and thousands of damaged requests, with memory checking on.
+
+Found a hole? Please use **Security › Report a vulnerability** on GitHub instead of a public issue.
 
 ## Good to know
 
@@ -70,6 +99,7 @@ On Android TV, Google TV and phones, use **Settings › Open by itself over othe
 | Part | How |
 |---|---|
 | AirPlay mirroring and sound | Against a simulated iPhone: every picture and sound packet arrives intact |
+| AirPlay pairing and access | Attacks that try to skip the PIN or crash the app, and fuzzing with memory checks |
 | Browser sharing | In real Chromium against the real receiver code, with picture, sound and PIN |
 | DLNA, access control, recording layout, sync | Unit tests |
 | Every screen of the app, on TV and phone | Rendered and driven with a simulated remote |
@@ -91,7 +121,7 @@ third_party/build-openssl.sh
 ./gradlew :app:assembleRelease
 ```
 
-The APK appears in `app/build/outputs/apk/release/`. It is signed with your computer's debug key. An APK built on a different computer has a different key, so uninstall the old one first, or set your own key as described in `app/build.gradle.kts`.
+The APK appears in `app/build/outputs/apk/release/`. It is signed with your computer's debug key, so it cannot replace a released version: uninstall that first. To use your own key, see `app/build.gradle.kts`.
 
 ### Tests
 
@@ -107,7 +137,14 @@ cmake -S native-test -B build/native-test && cmake --build build/native-test && 
 node web-test/cast.test.js "java -cp $(./gradlew -q :core:webDemoClasspath | tail -1) com.aircast.core.WebDemoKt"
 ```
 
-The second needs Python and ffmpeg; the third needs Playwright and ffmpeg.
+The second needs Python with `cryptography`, and ffmpeg; the third needs Playwright and ffmpeg. GitHub runs all of them for every change.
+
+### Release
+
+1. Set `versionName` in `app/build.gradle.kts` and push.
+2. On GitHub, publish a release with the tag `v` plus that version, such as `v0.1.0`.
+
+GitHub then tests, builds and signs the app and attaches `AirCast.apk`, which takes about ten minutes. It needs two repository secrets: `AIRCAST_KEYSTORE_BASE64` and `AIRCAST_KEYSTORE_PASSWORD`. Keep a copy of the key somewhere safe. Without it, installed apps can never be updated again.
 
 ### Where things are
 

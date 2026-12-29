@@ -19,6 +19,8 @@ section { padding: clamp(56px, 9vw, 128px) var(--edge) 0; max-width: 1560px; mar
 .lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; margin: clamp(24px, 3vw, 40px) 0; }
 .lead p:first-child { max-width: 54ch; color: var(--muted); font-size: 20px; }
 .button { display: inline-block; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; padding: 17px 28px; border-radius: 14px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 22px; }
+.plain { color: var(--cream); font-weight: 500; white-space: nowrap; }
 .button:hover { background: var(--cream); color: var(--on-accent); }
 .tv { border: 10px solid #050606; outline: 1px solid var(--high); border-radius: 22px; overflow: hidden; background: #050606; }
 .tv img { display: block; width: 100%; height: auto; border-radius: 10px; }
