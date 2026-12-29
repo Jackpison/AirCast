@@ -58,9 +58,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libssl-dev ffmpeg python3-cryptography
       - run: cmake -S native/test -B build/native-test -DCMAKE_BUILD_TYPE=Debug "-DCMAKE_C_FLAGS=-fsanitize=address,undefined" "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined"
       - run: cmake --build build/native-test -j "$(nproc)"
-      - run: ctest --test-dir build/native-test --output-on-failure -j 3
-        env:
-          ASAN_OPTIONS: detect_leaks=0
+      - run: ctest --test-dir build/native-test --output-on-failure -j 3 # memory that is lost counts as a failure too
 
   browser:
     name: Browser page in Chromium

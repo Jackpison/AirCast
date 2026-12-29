@@ -32,7 +32,7 @@ class Session {
     this.fps = mode.fps;
     this.wantKey = true;
     this.lastPts = 0;
-    this.sent = this.frames = 0;
+    this.sent = this.frames = this.total = 0;
     this.track.contentHint = mode.hint;
     this.track.addEventListener("ended", () => this.stop());
   }
@@ -159,7 +159,7 @@ class Session {
     new DataView(message.buffer).setBigInt64(4, BigInt(Math.round(pts)));
   }
 
-  push(message) { if (this.ws.readyState === 1) { this.ws.send(message); this.sent += message.length; } }
+  push(message) { if (this.ws.readyState === 1) { this.ws.send(message); this.sent += message.length; this.total += message.length; } }
 
   // --- Sound ---
 
@@ -199,6 +199,11 @@ class Session {
       if (rate !== this.bitrate) { this.bitrate = rate; this.config.bitrate = Math.round(rate); this.encoder.configure(this.config); this.wantKey = true; }
       if (lostLast) this.repeat(); // the newest picture never went out
     }
+    // A TV that lost its power never says goodbye: nothing leaves this computer any more.
+    const waiting = this.ws.bufferedAmount, gone = this.total - waiting;
+    this.stuck = waiting === 0 || gone > (this.gone ?? -1) ? 0 : this.stuck + 1;
+    this.gone = gone;
+    if (this.stuck >= 40) { this.stop("The connection to the TV was lost."); return; }
     if (this.ticks % 10 === 0) this.say({ type: "alive" });
     if (this.ticks % 2 === 0) {
       $("numbers").textContent = `${(this.sent * 8 / 1e6).toFixed(1)} Mbps, ${this.frames} fps${this.width ? `, ${this.width}×${this.height}` : ""}`;

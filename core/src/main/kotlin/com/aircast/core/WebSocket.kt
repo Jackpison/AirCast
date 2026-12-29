@@ -14,6 +14,8 @@ class WebSocket internal constructor(
     private val socket: Socket,
     input: InputStream,
     private val isClient: Boolean,
+    /** What lies beneath an encrypted [socket], if known. Closing that first frees a write that is stuck. */
+    private val wire: Socket? = null,
 ) : Closeable {
     sealed interface Message
     class Text(val text: String) : Message
@@ -106,6 +108,7 @@ class WebSocket internal constructor(
     override fun close() {
         if (isClosed) return
         isClosed = true
+        runCatching { wire?.close() } // an encrypted socket alone would wait for its last write, which may never end
         runCatching { socket.close() }
     }
 

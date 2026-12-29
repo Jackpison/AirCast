@@ -155,7 +155,7 @@ On Android TV, Google TV and phones, use **Settings › General › Open by itse
 | Every screen of the app, on TV and phone | Rendered and driven with a simulated remote |
 | The whole app on an emulated Android 11 TV | A simulated iPhone was approved with the remote, and its picture and sound played; an older version found, downloaded and installed an update |
 | Real iPhone 15 Pro Max to a Fire TV Stick and an Android TV | Picture and sound work well with 0.2.0 on the Fire TV Stick. The quicker video start of 0.2.1 is **not yet** confirmed there |
-| Real Android phone to a Fire TV Stick | The phone app did not find the TV up to 0.2.1. The new search of 0.2.2 is **not yet** confirmed there |
+| Real Android phone to a Fire TV Stick | The phone found the TV once the TV had 0.2.2. Sharing the screen from it is **not yet** confirmed |
 | Real Windows PC, Mac, Steam Deck and Raspberry Pi | **Not yet** |
 
 ## Build

@@ -13,6 +13,20 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 - **Problem report.** Help › Something is not working makes a text with versions, settings and recent messages. Names, addresses, links and codes are taken out before anyone sees it.
 - **AirCast for Mac,** with an Apple chip or an Intel chip.
 
+### Fixed
+
+- **Android phones keep finding the TV.** The part of the TV app that answers them could go quiet after a while or right after the TV started, until AirCast was opened anew. It now repairs itself, also on computers. iPhones look in another way and were not affected.
+- When the TV loses its power or its Wi-Fi, the phone, the browser page and a second TV notice within half a minute. They could go on "sharing" for a long time.
+- Pressing Rotate twice quickly, or Rotate and Record, could leave a black picture. Ending a screen just as its phone hung up could make the TV count its free places wrongly.
+- The PIN stays on the TV for as long as the phone waits for it. It went away after half that time.
+- Computers show screens from browsers that have no H.264, such as Chromium on Linux.
+
+### Security
+
+- A phone calls itself by another name towards every TV. A false TV on the same network could otherwise have learned the name and used it to get into the real one. TVs and computers ask once more about phones they already know.
+- A device that was let in could crash AirCast with one empty AirPlay message, and faulty pairing messages used up a little memory each time. Both are fixed, and every change is now tested for lost memory too.
+- "Wants to connect" ignores the remote for its first moment, so that a press meant for something else cannot allow a stranger.
+
 ## [0.2.2] - 2026-12-29
 
 ### Changed

@@ -823,6 +823,7 @@ struct SRPVerifier *  srp_verifier_new( SRP_HashAlgorithm alg, SRP_NGType ng_typ
 
        if(!k)
        {
+          free( (void*) ver->username );    /* AirCast: this used to leak */
           free(ver);
           ver = 0;
           goto cleanup_and_exit;
@@ -849,6 +850,7 @@ struct SRPVerifier *  srp_verifier_new( SRP_HashAlgorithm alg, SRP_NGType ng_typ
 
        if(!u)
        {
+          free( (void*) ver->username );    /* AirCast: this used to leak */
           free(ver);
           ver = 0;
           goto cleanup_and_exit;
@@ -883,11 +885,13 @@ struct SRPVerifier *  srp_verifier_new( SRP_HashAlgorithm alg, SRP_NGType ng_typ
 
        ver->bytes_B = *bytes_B;
     } else {
+       free( (void*) ver->username );    /* AirCast: this used to leak */
        free(ver);
        ver = 0;
     }
 
  cleanup_and_exit:
+    if (!ver && ng) delete_ng( ng );
     BN_free(s);
     BN_free(v);
     BN_free(A);

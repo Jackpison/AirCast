@@ -112,6 +112,13 @@ class MediaTest {
         assertTrue(!target.exists() && !java.io.File(target.path + ".part").exists())
     }
 
+    @Test fun `a browser without H264 is shown too`() {
+        val data = javaClass.getResourceAsStream("/frame.vp8")!!.readBytes()
+        var size = ""
+        VideoDecoder.live("vp8").use { it.decode(data, 7) { p -> size = "${p.width}x${p.height} at ${p.showAtUs}"; p.close() } }
+        assertEquals("160x90 at 7", size)
+    }
+
     @Test fun `sound of an iPhone is decoded`() {
         AacDecoder(lowDelay = true).use { d ->
             // The packet iPhones send while nothing plays.

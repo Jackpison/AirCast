@@ -58,16 +58,17 @@ class HttpServer(
     private val onWebSocket: ((HttpRequest, WebSocket) -> Unit)? = null,
     private val handler: (HttpRequest) -> HttpResponse,
 ) : Closeable {
-    private val server: ServerSocket = bind(preferredPort)
+    @Volatile private var server: ServerSocket = bind(preferredPort)
+    @Volatile private var closed = false
     private val clients: MutableSet<Socket> = ConcurrentHashMap.newKeySet()
     private val count = AtomicInteger()
 
-    val port: Int get() = server.localPort
+    val port: Int = server.localPort
 
     init {
         thread("$name-accept") {
-            while (!server.isClosed) {
-                val socket = try { server.accept() } catch (e: SocketException) { break } catch (e: IOException) { continue }
+            while (!closed) {
+                val socket = try { server.accept() } catch (e: IOException) { if (!closed) reopen(); continue }
                 // One device must not be able to use up every connection.
                 if (count.get() >= MAX_CONNECTIONS || clients.count { it.inetAddress == socket.inetAddress } >= MAX_PER_CLIENT) { runCatching { socket.close() }; continue }
                 count.incrementAndGet()
@@ -85,8 +86,20 @@ class HttpServer(
         }
     }
 
+    private fun open(port: Int) = ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(port), 16) }
+
+    /** Android can take a listening socket away, for example while the device sleeps. Others know this port, so it stays the same. */
+    private fun reopen() {
+        try {
+            Thread.sleep(PAUSE)
+            runCatching { server.close() }
+            val s = open(port)
+            server = s
+            if (closed) s.close()
+        } catch (_: IOException) {} // the next round tries again
+    }
+
     private fun bind(preferred: Int): ServerSocket {
-        fun open(port: Int) = ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(port), 16) }
         // When another program has the port, the next one in line keeps the address the same at every start, and with it
         // the certificate a browser has accepted. Any free port is the last resort.
         if (preferred != 0) for (port in preferred until preferred + 5) try { return open(port) } catch (_: IOException) {}
@@ -186,11 +199,13 @@ class HttpServer(
     }
 
     override fun close() {
+        closed = true
         runCatching { server.close() }
         clients.forEach { runCatching { it.close() } }
     }
 
     internal companion object {
+        const val PAUSE = 500L
         const val MAX_CONNECTIONS = 48
         const val MAX_PER_CLIENT = 16
         const val MAX_HEAD = 32 * 1024

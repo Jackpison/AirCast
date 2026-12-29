@@ -81,7 +81,8 @@ class VideoDecoder private constructor(private val context: AVCodecContext) : Au
 
         /** For live screens: every picture comes out as soon as it is complete. */
         fun live(codec: String): VideoDecoder {
-            val decoder = avcodec_find_decoder(if (codec == "h265") AV_CODEC_ID_HEVC else AV_CODEC_ID_H264) ?: throw DecodingFailed("No decoder for $codec")
+            // Browsers without H.264, such as Chromium on Linux, send VP8.
+            val decoder = avcodec_find_decoder(when (codec) { "h265" -> AV_CODEC_ID_HEVC; "vp8" -> AV_CODEC_ID_VP8; else -> AV_CODEC_ID_H264 }) ?: throw DecodingFailed("No decoder for $codec")
             val c = avcodec_alloc_context3(decoder)
             c.flags(c.flags() or AV_CODEC_FLAG_LOW_DELAY)
             c.thread_type(AVCodecContext.FF_THREAD_SLICE) // threads per picture would each add a picture of delay

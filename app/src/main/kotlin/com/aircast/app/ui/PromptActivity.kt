@@ -3,6 +3,7 @@ package com.aircast.app.ui
 import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -19,6 +20,7 @@ abstract class PromptActivity : Activity(), Prompts.Host {
     protected lateinit var root: FrameLayout
     private var prompt: View? = null
     private var shown: AccessControl.Request? = null
+    private var shownAt = 0L
 
     /** Panels that take over the remote, the topmost last. */
     private val overlays = ArrayList<View>()
@@ -66,6 +68,7 @@ abstract class PromptActivity : Activity(), Prompts.Host {
     override fun showPrompt(request: AccessControl.Request?, pin: String?) {
         prompt?.let { if (it in overlays) removeOverlay(it) else root.removeView(it) }
         prompt = null
+        if (request != null && request !== shown) shownAt = SystemClock.uptimeMillis()
         shown = request
         if (request == null && pin == null) return
         val panel = if (request != null) {
@@ -97,6 +100,9 @@ abstract class PromptActivity : Activity(), Prompts.Host {
     private fun View.guarded() = apply { filterTouchesWhenObscured = true }
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        // A press that was meant for what the question has just covered must not let somebody in.
+        val pressed = if (e.downTime > 0) e.downTime else SystemClock.uptimeMillis()
+        if (shown != null && pressed < shownAt + SETTLE_MS) return true
         if (e.keyCode == KeyEvent.KEYCODE_BACK) {
             val r = shown
             if (r != null || sheet.isOpen) {
@@ -106,4 +112,6 @@ abstract class PromptActivity : Activity(), Prompts.Host {
         }
         return super.dispatchKeyEvent(e)
     }
+
+    private companion object { const val SETTLE_MS = 700L }
 }

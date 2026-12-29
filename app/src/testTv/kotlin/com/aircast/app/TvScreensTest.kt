@@ -30,6 +30,20 @@ class TvScreensTest : Screens(true) {
     private fun described(v: android.view.View = activity.window.decorView): List<String> =
         listOfNotNull(v.contentDescription?.toString()) + ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { described(g.getChildAt(it)) } } ?: emptyList())
 
+    @Test fun `a press that was meant for something else answers no question`() {
+        receiving(); open()
+        val answer = java.util.concurrent.FutureTask { app.access.ask("0123456789abcdef", "Mallory", "AirPlay", 20_000) }
+        Thread(answer).start()
+        repeat(200) { settle(); if (texts().none { "Mallory" in it }) Thread.sleep(10) }
+        assertShows("Mallory wants to connect")
+        press(KeyEvent.KEYCODE_BACK)
+        assertShows("Mallory wants to connect")
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(1))
+        press(KeyEvent.KEYCODE_BACK)
+        assertFalse(answer.get(5, java.util.concurrent.TimeUnit.SECONDS)); settle()
+        assertTrue(texts().none { "Mallory" in it })
+    }
+
     @Test fun home() {
         app.history.add("Pixel 9", "Holiday.mp4"); app.history.add("Laptop", "Screen mirroring, Browser"); app.history.add("Priya's iPhone", "Screen mirroring, AirPlay")
         receiving(); open()
