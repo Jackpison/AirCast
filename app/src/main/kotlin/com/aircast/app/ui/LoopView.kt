@@ -13,6 +13,7 @@ import android.util.Log
 import android.view.Surface
 import android.view.TextureView
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.ImageView
 import com.aircast.app.App
@@ -42,7 +43,7 @@ class Backdrop(ui: Ui) : FrameLayout(ui.c) {
 
 /**
  * Plays a short silent video over and over, without the pause that players make at the seam: the file starts with a
- * complete picture, so its packets can simply go round. It rests while hidden, and after some minutes without a key.
+ * complete picture, so its packets can simply go round. It rests while hidden, and after some minutes without the remote.
  */
 @SuppressLint("ViewConstructor")
 class LoopView(c: Context, private val video: Int, private val videoWidth: Int, private val videoHeight: Int) : TextureView(c), TextureView.SurfaceTextureListener {
@@ -51,6 +52,7 @@ class LoopView(c: Context, private val video: Int, private val videoWidth: Int, 
     private var failures = 0
     private val rest = Runnable { stop() }
     private val retry = Runnable { play() }
+    private val moved = ViewTreeObserver.OnGlobalFocusChangeListener { _, _ -> play() } // every step of the remote
 
     init { surfaceTextureListener = this; isOpaque = false; alpha = 0f; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
 
@@ -71,6 +73,8 @@ class LoopView(c: Context, private val video: Int, private val videoWidth: Int, 
         if (++failures < 5) App.later(RETRY_MS, retry)
     }
 
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); viewTreeObserver.addOnGlobalFocusChangeListener(moved) }
+    override fun onDetachedFromWindow() { viewTreeObserver.removeOnGlobalFocusChangeListener(moved); super.onDetachedFromWindow() }
     override fun onSurfaceTextureAvailable(s: SurfaceTexture, w: Int, h: Int) { cover(w, h); play() }
     override fun onSurfaceTextureSizeChanged(s: SurfaceTexture, w: Int, h: Int) = cover(w, h)
     override fun onSurfaceTextureUpdated(s: SurfaceTexture) { if (alpha == 0f) animate().alpha(1f).setDuration(600).start() }
