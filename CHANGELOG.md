@@ -19,6 +19,7 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 - When the TV loses its power or its Wi-Fi, the phone, the browser page and a second TV notice within half a minute. They could go on "sharing" for a long time.
 - Pressing Rotate twice quickly, or Rotate and Record, could leave a black picture. Ending a screen just as its phone hung up could make the TV count its free places wrongly.
 - The PIN stays on the TV for as long as the phone waits for it. It went away after half that time.
+- A slow media server could show its list in a folder that was opened after it.
 - Computers show screens from browsers that have no H.264, such as Chromium on Linux.
 
 ### Security
