@@ -12,7 +12,7 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 - The phone app installs its updates itself, instead of opening the download page.
 - Settings has six clear sections: General, Connections, Security, Picture & sound, Recording and Updates. Each shows what is set, and rarely needed options are under Advanced.
 - Updates always shows what is new in your version.
-- Clearer download names: `Android.apk` for phones, and `TV-arm32.apk` next to `TV-arm64.apk`.
+- Clearer download names: `Android.apk` for phones, and `TV-arm32.apk` next to `TV-arm64.apk`. The release page now lists the right file for each device, and what AirCast does not run on.
 
 ### Fixed
 

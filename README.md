@@ -14,17 +14,20 @@ Every release has a file for each device. The [website](https://jackpison.github
 
 | To receive on | File |
 |---|---|
-| Fire TV Stick, Android TV, Google TV | `AirCast-X.Y.Z-TV.apk` |
+| Fire TV with Fire OS 6 or newer | `AirCast-X.Y.Z-TV.apk` |
+| Android TV and Google TV with Android 7.1 or newer | `AirCast-X.Y.Z-TV.apk` |
 | Windows 10 or 11 | Installer `AirCast-X.Y.Z-Windows-setup.exe`, or portable `AirCast-X.Y.Z-Windows-portable.zip` |
 | Linux, Steam Deck | `AirCast-X.Y.Z-Linux.AppImage`, or `-Linux.deb` |
 | Raspberry Pi 4 and 5, 64-bit | `AirCast-X.Y.Z-RaspberryPi.deb` |
 
 | To send from | File |
 |---|---|
-| Android phone | `AirCast-X.Y.Z-Android.apk` |
+| Android phone or tablet, Android 7.1 or newer | `AirCast-X.Y.Z-Android.apk` |
 | iPhone, iPad, Mac, or any browser | Nothing |
 
-`-TV-arm32`, `-TV-arm64`, `-TV-x86` and `-TV-x86_64` are smaller TV files for one processor each.
+`TV.apk` runs on all of these TVs. `TV-arm32.apk` (most Fire TV Sticks), `TV-arm64.apk`, `TV-x86.apk` and `TV-x86_64.apk` are the same app for one processor each, and about a third of the size.
+
+It does not run on Fire TV Sticks with Vega OS, on Samsung, LG or Roku TVs, or on Apple TV. Connect a computer or an Android TV box to those.
 
 ## What you can send
 
