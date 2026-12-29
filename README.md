@@ -83,8 +83,6 @@ On Android TV, Google TV and phones, use **Settings › Open by itself over othe
 - AirCast collects nothing. The only internet address it contacts by itself is GitHub, for updates.
 - Every change is tested against a simulated iPhone, a set of pairing attacks, and thousands of damaged requests, with memory checking on.
 
-Found a hole? Please use **Security › Report a vulnerability** on GitHub instead of a public issue.
-
 ## Good to know
 
 - **The Google Cast button will not list AirCast.** Google's apps accept only devices with a certificate from Google. Use AirCast on the phone, or a DLNA app.
@@ -103,6 +101,7 @@ Found a hole? Please use **Security › Report a vulnerability** on GitHub inste
 | Browser sharing | In real Chromium against the real receiver code, with picture, sound and PIN |
 | DLNA, access control, recording layout, sync | Unit tests |
 | Every screen of the app, on TV and phone | Rendered and driven with a simulated remote |
+| The whole app on an emulated Android 11 TV | A simulated iPhone was approved with the remote and its picture played; an older version found, downloaded and installed an update |
 | Real iPhone, Android phone and Fire TV Stick | **Not yet** |
 
 ## Build

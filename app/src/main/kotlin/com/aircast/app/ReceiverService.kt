@@ -218,7 +218,6 @@ class ReceiverService : Service() {
 
         /** Applies changed settings. */
         fun restart(c: Context) { if (running != null) c.startService(Intent(c, ReceiverService::class.java).setAction(ACTION_RESTART)) }
-
     }
 }
 
