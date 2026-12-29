@@ -44,6 +44,11 @@ class AudioOutput {
     private var movedAt = 0L
     private val stamp = AudioTimestamp()
 
+    // For the summary in the log.
+    private var received = 0
+    private var dropped = 0
+    private var padded = 0
+
     private val thread = Thread(::run, "AirCast-audio").apply { start() }
 
     fun setFormat(coding: Coding, rate: Int, channels: Int) {
@@ -73,7 +78,7 @@ class AudioOutput {
                     if (block == null) continue
                     if (block.format != null) { wanted = block.format; retryAt = 0 }
                     if (wanted != format && System.nanoTime() >= retryAt) configure(wanted!!)
-                    if (block.data != null) decode(block.data, block.playAtUs)
+                    if (block.data != null) { received++; decode(block.data, block.playAtUs) }
                 } catch (e: InterruptedException) {
                     throw e
                 } catch (e: Exception) {
@@ -189,8 +194,8 @@ class AudioOutput {
         else if (now - movedAt > STALLED_US) { movedAt = now; fill(t) }
         val queued = (written - played).toInt().coerceAtLeast(0) * 1_000_000L / f.rate // the position wraps at 32 bits
         when (val action = sync.decide(heardAt(t, f.rate, now, queued), playAtUs, queued)) {
-            AudioSync.Drop -> return
-            is AudioSync.Pad -> write(t, ByteArray((action.us * f.rate / 1_000_000).toInt() * frame), frame)
+            AudioSync.Drop -> { dropped++; return }
+            is AudioSync.Pad -> { padded++; write(t, ByteArray((action.us * f.rate / 1_000_000).toInt() * frame), frame) }
             AudioSync.Play -> {}
         }
         write(t, pcm, frame)
@@ -211,6 +216,10 @@ class AudioOutput {
     }
 
     private fun close() {
+        track?.let { t ->
+            Log.i(TAG, "Ended after $received blocks: $dropped dropped as late, $padded pauses, ${runCatching { t.underrunCount }.getOrDefault(-1)} gaps in the output, ${written / t.sampleRate} s written")
+            received = 0; dropped = 0; padded = 0
+        }
         track?.let { runCatching { it.release() } }
         track = null
         decoder?.let { runCatching { it.stop() }; runCatching { it.release() } }
