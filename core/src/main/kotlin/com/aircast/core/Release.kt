@@ -20,14 +20,13 @@ data class Release(val version: String, val apkUrl: String, val size: Long, val 
 
         /**
          * Reads GitHub's "latest release" answer. Null when it has no APK that we would trust to download.
-         * [kinds] are the files that suit this device, the best first, such as "TV-arm" for AirCast-0.2.0-TV-arm.apk.
+         * [kind] is the file for this device, such as "TV" for AirCast-0.2.0-TV.apk.
          */
-        fun parse(json: String, kinds: List<String>): Release? = try {
+        fun parse(json: String, kind: String): Release? = try {
             val o = JSONObject(json)
             val version = o.getString("tag_name").removePrefix("v")
             val assets = o.getJSONArray("assets")
-            val files = (0 until assets.length()).map { assets.getJSONObject(it) }.associateBy { it.optString("name") }
-            val apk = kinds.firstNotNullOfOrNull { files["AirCast-$version-$it.apk"] }
+            val apk = (0 until assets.length()).map { assets.getJSONObject(it) }.find { it.optString("name") == "AirCast-$version-$kind.apk" }
             val url = apk?.optString("browser_download_url").orEmpty()
             if (apk == null || o.optBoolean("draft") || !url.startsWith("https://github.com/")) null
             else Release(version, url, apk.optLong("size"),

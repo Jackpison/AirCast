@@ -21,10 +21,10 @@ Every release has a file for each device. The [website](https://jackpison.github
 
 | To send from | File |
 |---|---|
-| Android phone | `AirCast-X.Y.Z-Phone.apk` |
+| Android phone | `AirCast-X.Y.Z-Android.apk` |
 | iPhone, iPad, Mac, or any browser | Nothing |
 
-`-TV-arm`, `-TV-arm64`, `-TV-x86` and `-TV-x86_64` are smaller TV files for one processor each.
+`TV.apk` runs on every Fire TV and Android TV, whatever its processor.
 
 ## What you can send
 
@@ -78,7 +78,7 @@ adb install AirCast-*-TV.apk
 
 ### On an Android phone
 
-Install `AirCast-X.Y.Z-Phone.apk`. It does not come from the Play Store, so **Google Play Protect** may warn about it or stop it, because it does not know the app and the app can capture the screen. The phone app asks for no permission it does not need: it cannot install apps, start by itself or draw over other apps. If you trust the file, choose **More details › Install anyway**.
+Install `AirCast-X.Y.Z-Android.apk`. It does not come from the Play Store, so **Google Play Protect** may warn about it or stop it, because it does not know the app and the app can capture the screen. The phone app asks for no permission it does not need: it cannot install apps, start by itself or draw over other apps. If you trust the file, choose **More details › Install anyway**.
 
 ### On a computer
 

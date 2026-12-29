@@ -8,22 +8,22 @@ class ReleaseTest {
         """{"tag_name":"v0.2.0","body":"Faster.\n","assets":[{"name":"notes.txt"},{"name":"$name","size":123,"digest":"sha256:ABCD","browser_download_url":"$url"}]}"""
 
     @Test fun `reads a release`() =
-        assertEquals(Release("0.2.0", "https://github.com/Jackpison/AirCast/releases/download/v0.2.0/AirCast-0.2.0-TV.apk", 123, "abcd", "Faster."), Release.parse(json(), listOf("TV-arm", "TV")))
+        assertEquals(Release("0.2.0", "https://github.com/Jackpison/AirCast/releases/download/v0.2.0/AirCast-0.2.0-TV.apk", 123, "abcd", "Faster."), Release.parse(json(), "TV"))
 
     @Test fun `shows the changes as plain text`() {
         val notes = "## What's new in v0.2.0\r\n\r\n### Fixed\n\n- **Sound** stays in `sync`, see [the guide](https://example.com/a).\n\n\n## Install or update\n\n- Download it"
         assertEquals("Fixed\n\n• Sound stays in sync, see the guide.", Release("0.2.0", "", 0, null, notes).changes)
         assertEquals("Faster.", Release("0.2.0", "", 0, null, "Faster.\n\n---\n\n### Downloads\n\n- A file").changes)
-        assertEquals("Faster.", Release.parse(json(), listOf("TV-arm", "TV"))!!.changes)
+        assertEquals("Faster.", Release.parse(json(), "TV")!!.changes)
     }
 
     @Test fun `ignores anything unexpected`() {
-        assertNull(Release.parse(json(url = "http://github.com/x/AirCast-0.2.0-TV.apk"), listOf("TV-arm", "TV")))
-        assertNull(Release.parse(json(url = "https://github.com.evil.example/AirCast-0.2.0-TV.apk"), listOf("TV-arm", "TV")))
-        assertNull(Release.parse(json(name = "Other.apk"), listOf("TV-arm", "TV")))
-        assertNull("a file of another version", Release.parse(json(name = "AirCast-0.1.9-TV.apk"), listOf("TV-arm", "TV")))
+        assertNull(Release.parse(json(url = "http://github.com/x/AirCast-0.2.0-TV.apk"), "TV"))
+        assertNull(Release.parse(json(url = "https://github.com.evil.example/AirCast-0.2.0-TV.apk"), "TV"))
+        assertNull(Release.parse(json(name = "Other.apk"), "TV"))
+        assertNull("a file of another version", Release.parse(json(name = "AirCast-0.1.9-TV.apk"), "TV"))
         assertNull(Release.parse("""{"message":"Not Found"}""", listOf("TV")))
-        assertNull(Release.parse("<html>", listOf("TV-arm", "TV")))
+        assertNull(Release.parse("<html>", "TV"))
     }
 
     @Test fun `compares versions as numbers`() {

@@ -36,16 +36,12 @@ $changes
 
 | Device | Download |
 |---|---|
-| Android phone or tablet | $(get Phone.apk "Phone app") |
+| Android phone or tablet | $(get Android.apk "Phone app") |
 | iPhone, iPad, Mac | Nothing. Choose AirCast under *Screen Mirroring* |
 | Windows, Chromebook, Linux | Nothing. Open the address shown on the big screen in Chrome or Edge |
 
 On a TV, open \`jackpison.github.io/AirCast\` in the Downloader app. If you already have AirCast there, it offers this update by itself. The [README]($repo#install) has every step.
 
-<details><summary>Smaller TV files, for one processor each</summary>
-
-$(get TV-arm.apk "ARM"), $(get TV-arm64.apk "ARM64"), $(get TV-x86.apk "x86"), $(get TV-x86_64.apk "x86_64"). The TV app above contains all four. Checksums are in $(get checksums.txt "checksums.txt").
-
-</details>
+Checksums of every file are in $(get checksums.txt "checksums.txt").
 NOTES
 if [ -n "$previous" ]; then printf '\n**Full changelog:** %s/compare/%s...v%s\n' "$repo" "$previous" "$version"; fi

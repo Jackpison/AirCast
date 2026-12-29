@@ -32,14 +32,6 @@ android {
         create("phone") { dimension = "device" }
     }
 
-    // An APK for each processor type, and one that runs on all of them.
-    splits.abi {
-        isEnable = onlyAbis == null
-        reset()
-        include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-        isUniversalApk = true
-    }
-
     externalNativeBuild {
         cmake {
             path = file("../native/CMakeLists.txt")
