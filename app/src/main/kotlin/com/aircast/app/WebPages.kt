@@ -38,7 +38,7 @@ class WebPages(private val app: App) {
         "/files" -> files(r)
         "/subtitles" -> if (r.method == "POST") upload(r) else HttpResponse.redirect("/files")
         "/recording" -> recording(r)
-        "/style.css", "/mark.svg", "/cast.js" -> asset(r.path)
+        "/style.css", "/mark.svg", "/cast.js", "/sound.js", "/files.js" -> asset(r.path)
         else -> HttpResponse.text(404, "Not found")
     }
 

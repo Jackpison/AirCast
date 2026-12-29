@@ -352,9 +352,9 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
 
     private fun showMusic(n: Hub.NowPlaying) {
         if (mediaShown !== n) {
-            val cover = ImageView(this).apply { id = 1; background = ui.box(ui.raised, 20); clipToOutline = true; scaleType = ImageView.ScaleType.CENTER_CROP }
-            val words = ui.column(ui.text("", 34f, weight = 700, lines = 2).apply { id = 2 }, ui.text("", 21f, ui.muted, lines = 2).apply { id = 3 },
-                ui.text("", 16f, ui.muted).apply { id = 4; setPadding(0, ui.dp(18), 0, 0) }, gap = 8)
+            val cover = ImageView(this).apply { id = R.id.music_cover; background = ui.box(ui.raised, 20); clipToOutline = true; scaleType = ImageView.ScaleType.CENTER_CROP }
+            val words = ui.column(ui.text("", 34f, weight = 700, lines = 2).apply { id = R.id.music_title }, ui.text("", 21f, ui.muted, lines = 2).apply { id = R.id.music_artist },
+                ui.text("", 16f, ui.muted).apply { id = R.id.music_time; setPadding(0, ui.dp(18), 0, 0) }, gap = 8)
             val side = ui.dp(if (ui.compact) 220 else 300)
             val box = LinearLayout(this).apply {
                 orientation = if (ui.compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
@@ -369,17 +369,17 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
             progress = {
                 val at = if (n.positionAt == 0L) 0 else (n.positionMs + System.nanoTime() / 1_000_000 - n.positionAt).coerceAtMost(n.durationMs)
                 fun t(ms: Long) = "%d:%02d".format(ms / 60_000, ms / 1000 % 60)
-                box.findViewById<TextView>(4)?.text = if (n.durationMs > 0) "${t(at)} / ${t(n.durationMs)}" else ""
+                box.findViewById<TextView>(R.id.music_time)?.text = if (n.durationMs > 0) "${t(at)} / ${t(n.durationMs)}" else ""
             }
         }
         val v = mediaView!!
-        v.findViewById<TextView>(2).text = n.track.title.ifEmpty { "Playing from ${n.from}" }
-        v.findViewById<TextView>(3).text = listOf(n.track.artist, n.track.album).filter { it.isNotEmpty() }.joinToString(" · ")
+        v.findViewById<TextView>(R.id.music_title).text = n.track.title.ifEmpty { "Playing from ${n.from}" }
+        v.findViewById<TextView>(R.id.music_artist).text = listOf(n.track.artist, n.track.album).filter { it.isNotEmpty() }.joinToString(" · ")
         val c = n.cover
         if (c !== coverShown) {
             coverShown = c
             val b = c?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-            v.findViewById<ImageView>(1).apply { if (b != null) setImageBitmap(b) else setImageResource(R.drawable.ic_music) }
+            v.findViewById<ImageView>(R.id.music_cover).apply { if (b != null) setImageBitmap(b) else setImageResource(R.drawable.ic_music) }
         }
         progress?.invoke()
     }

@@ -1,0 +1,6 @@
+<resources>
+    <item name="music_cover" type="id" />
+    <item name="music_title" type="id" />
+    <item name="music_artist" type="id" />
+    <item name="music_time" type="id" />
+</resources>

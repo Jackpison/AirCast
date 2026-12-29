@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files on {{TV}}</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+
+</head>
+<body>
+<header><a href="/"><img src="/mark.svg" alt="Back to sharing"></a></header>
+<main>
+  <h1><span>Files on</span>{{TV}}</h1>
+  <p>On the TV, open Media, then Recordings or Subtitles. Enter the code you see there.</p>
+  <form class="row" action="/files" method="get">
+    <input class="code" name="code" type="text" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="Code" autofocus required>
+    <button>Open</button>
+  </form>
+  <p class="error" role="alert">{{NOTE}}</p>
+</main>
+<footer></footer>
+</body>
+</html>

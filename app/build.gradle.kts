@@ -14,8 +14,8 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0.0"
-        // Fire TV sticks run 32-bit apps, phones 64-bit ones; x86_64 is for emulators.
-        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64") }
+        // Fire TV sticks run 32-bit apps, phones 64-bit ones. For an emulator, pass -Pabis=x86 or x86_64.
+        ndk { abiFilters += (providers.gradleProperty("abis").orNull ?: "armeabi-v7a,arm64-v8a").split(",") }
         externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=c++_static") } }
     }
 

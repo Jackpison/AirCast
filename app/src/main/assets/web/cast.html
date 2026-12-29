@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share to {{TV}}</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script src="/cast.js" defer></script>
+</head>
+<body>
+<header><img src="/mark.svg" alt="AirCast"><a href="/files">Files</a></header>
+<main>
+  <h1><span id="lead">Share your screen to</span>{{TV}}</h1>
+
+  <section id="setup">
+    <button id="share">Share screen</button>
+    <p id="problem" class="error" role="alert" hidden></p>
+    <div class="fields">
+      <label>Your name on the TV <input id="name" type="text" maxlength="40" autocomplete="off"></label>
+      <label>Picture
+        <select id="quality">
+          <option value="smooth">Smooth, for video and games</option>
+          <option value="sharp">Sharp, for text and slides</option>
+        </select>
+      </label>
+      <label>Share sound <input id="sound" type="checkbox" checked></label>
+    </div>
+    <p id="hint" hidden></p>
+  </section>
+
+  <section id="pin" hidden>
+    <p class="status" id="pinText">Enter the PIN shown on the TV</p>
+    <form class="row" id="pinForm">
+      <input id="pinCode" class="code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN">
+      <button>Connect</button>
+    </form>
+  </section>
+
+  <section id="live" hidden>
+    <video id="preview" muted playsinline></video>
+    <p class="status" id="status" role="status"></p>
+    <p class="numbers" id="numbers"></p>
+    <div class="row"><button id="stop">Stop sharing</button></div>
+  </section>
+</main>
+<footer></footer>
+</body>
+</html>

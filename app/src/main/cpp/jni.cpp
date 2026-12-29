@@ -1,4 +1,5 @@
 // JNI layer for com.aircast.app.airplay.AirPlayNative.
+#include <cstdlib>
 #include <android/log.h>
 #include <jni.h>
 #include <pthread.h>

@@ -9,7 +9,7 @@ SHA256=a8f84a39918ec6415ce765d9b429d313ba97b8143169c172e734b9514464f5b2
 API=25
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="${OPENSSL_WORK_DIR:-$HERE/openssl/.build}"
-ABIS=("$@"); [ ${#ABIS[@]} -gt 0 ] || ABIS=(armeabi-v7a arm64-v8a x86_64)
+ABIS=("$@"); [ ${#ABIS[@]} -gt 0 ] || ABIS=(armeabi-v7a arm64-v8a)
 
 if [ -z "${ANDROID_NDK_HOME:-}" ]; then
   : "${ANDROID_HOME:?Set ANDROID_NDK_HOME or ANDROID_HOME}"

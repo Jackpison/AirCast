@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files on {{TV}}</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script src="/files.js" defer></script>
+</head>
+<body>
+<header><a href="/"><img src="/mark.svg" alt="Back to sharing"></a></header>
+<main>
+  <h1><span>Files on</span>{{TV}}</h1>
+  <section>
+    <h2>Recordings</h2>
+    <ul>{{ROWS}}</ul>
+  </section>
+  <section>
+    <h2>Add subtitles</h2>
+    <p>Give the file the same name as the video and it is used automatically.</p>
+    <div class="row"><input id="file" type="file" accept=".srt,.vtt,.ass,.ssa" multiple aria-label="Subtitle files"><button id="send" data-code="{{CODE}}">Send to TV</button></div>
+    <p id="result" role="status"></p>
+  </section>
+</main>
+<footer></footer>
+</body>
+</html>
