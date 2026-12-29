@@ -2,10 +2,12 @@ package com.aircast.desktop
 
 import com.aircast.core.Cast
 import com.aircast.core.SyncClock
+import java.io.File
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import org.bytedeco.ffmpeg.global.avutil.av_frame_clone
 
 /** One device that shows its screen here. */
 class Screen(val name: String, val via: String, latencyMs: Int, private val askKeyFrame: () -> Unit, private val disconnect: () -> Unit, private val onEnd: (Screen) -> Unit) {
@@ -15,7 +17,7 @@ class Screen(val name: String, val via: String, latencyMs: Int, private val askK
     private val soundClock = SyncClock(latencyMs * 1000L) // while no picture has set the pace yet
     private val packets = ArrayBlockingQueue<Packet>(2000)
     private val pictures = ConcurrentLinkedDeque<Picture>()
-    private val sound = lazy { AudioOutput().also { it.setMuted(muted); it.setGain(gain) } }
+    private val sound = lazy { AudioOutput().also { it.setMuted(muted); it.setGain(gain); it.tap = recorder?.let { r -> r::sound } } }
     private val frames = AtomicInteger()
     private val bytes = AtomicLong()
     private var askedAt = 0L
@@ -49,6 +51,28 @@ class Screen(val name: String, val via: String, latencyMs: Int, private val askK
 
     @Volatile private var lost = false
 
+    // --- Recording ---
+
+    @Volatile private var recorder: Recorder? = null
+    private var latest: Picture? = null // to begin with, since a device whose screen stands still sends nothing new
+    val recordingSince get() = recorder?.startedAt
+
+    fun record(file: File, onDone: (File, String?) -> Unit) = synchronized(this) {
+        if (ended || recorder != null) return
+        val r = Recorder(file) { f, problem -> synchronized(this) { recorder = null; if (hasSound) sound.value.tap = null }; onDone(f, problem) }
+        latest?.let { p -> av_frame_clone(p.frame)?.let { f -> Picture(f, System.nanoTime() / 1000).use(r::picture) } }
+        recorder = r
+        if (hasSound) sound.value.tap = r::sound
+    }
+
+    fun stopRecording() { recorder?.stop() }
+
+    private fun keep(p: Picture) = synchronized(this) {
+        recorder?.picture(p)
+        latest?.close()
+        latest = av_frame_clone(p.frame)?.let { Picture(it, p.showAtUs) }
+    }
+
     fun soundFormat(coding: AudioOutput.Coding, rate: Int, channels: Int) { if (!ended) sound.value.setFormat(coding, rate, channels) }
 
     fun sound(ptsUs: Long, data: ByteArray) {
@@ -80,6 +104,7 @@ class Screen(val name: String, val via: String, latencyMs: Int, private val askK
                     (decoder ?: VideoDecoder.live("h264").also { decoder = it; codec = "h264" }).decode(p.data, p.showAtUs) { picture ->
                         width = picture.width; height = picture.height
                         frames.incrementAndGet()
+                        keep(picture)
                         pictures.addLast(picture)
                         while (pictures.size > 8) pictures.pollFirst()?.close()
                     }
@@ -92,6 +117,7 @@ class Screen(val name: String, val via: String, latencyMs: Int, private val askK
         } finally {
             decoder?.close()
             while (true) (pictures.pollFirst() ?: break).close()
+            synchronized(this) { latest?.close(); latest = null }
         }
     }
 
@@ -123,6 +149,7 @@ class Screen(val name: String, val via: String, latencyMs: Int, private val askK
     fun finished() {
         if (ended) return
         ended = true
+        stopRecording()
         thread.interrupt()
         if (hasSound) sound.value.release()
         onEnd(this)

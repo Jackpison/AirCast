@@ -68,6 +68,50 @@ class MediaTest {
         assertNull(player.item)
     }
 
+    /** Hands the pictures of the clip, and a tone, to [recorder] as a screen would. */
+    private fun share(recorder: Recorder, change: Int) {
+        val begin = 5_000_000L
+        val pictures = ArrayList<Picture>()
+        val file = java.io.File.createTempFile("clip", ".mp4").apply { writeBytes(clip); deleteOnExit() }
+        player.open(file)
+        until("it plays") { player.state == State.PLAYING }
+        until("it ends") { player.next(System.nanoTime() / 1000)?.let { pictures += it }; player.finished }
+        pictures.forEachIndexed { i, p ->
+            val at = begin + i * 40_000L
+            // Halfway, the phone is turned.
+            val turned = if (i < change) null else org.bytedeco.ffmpeg.global.avutil.av_frame_alloc().width(p.height).height(p.width).format(0).also { org.bytedeco.ffmpeg.global.avutil.av_frame_get_buffer(it, 0) }
+            Picture(turned ?: org.bytedeco.ffmpeg.global.avutil.av_frame_clone(p.frame), at).use(recorder::picture)
+            val pcm = java.nio.ByteBuffer.allocate(1764 * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            for (n in 0 until 1764) { val v = (8000 * kotlin.math.sin(2 * Math.PI * 440 * (i * 1764 + n) / 44_100)).toInt().toShort(); pcm.putShort(v); pcm.putShort(v) }
+            recorder.sound(pcm.array(), 44_100, 2, at)
+            p.close(); Thread.sleep(8)
+        }
+    }
+
+    @Test fun `a screen is recorded with its sound, also when the phone turns`() {
+        val target = java.io.File.createTempFile("recording", ".mp4").apply { delete(); deleteOnExit() }
+        val done = java.util.concurrent.CompletableFuture<String>()
+        val recorder = Recorder(target) { _, problem -> done.complete(problem ?: "saved") }
+        share(recorder, 25)
+        recorder.stop()
+        assertEquals("saved", done.get(20, java.util.concurrent.TimeUnit.SECONDS))
+        System.getProperty("screenshots").takeIf { it.isNotEmpty() }?.let { target.copyTo(java.io.File(it, "recording.mp4"), overwrite = true) }
+        player.open(target)
+        until("the recording plays") { player.state == State.PLAYING }
+        assertTrue("it lasts ${player.durationMs} ms", player.durationMs in 1500..2300)
+        var shown = 0
+        until("it ends") { player.next(System.nanoTime() / 1000)?.use { assertEquals(160, it.width); shown++ }; player.finished }
+        assertTrue("$shown pictures", shown >= 30)
+    }
+
+    @Test fun `a recording without a picture leaves nothing behind`() {
+        val target = java.io.File.createTempFile("recording", ".mp4").apply { delete() }
+        val done = java.util.concurrent.CompletableFuture<String?>()
+        Recorder(target) { _, problem -> done.complete(problem) }.stop()
+        assertEquals("There was no picture to record", done.get(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertTrue(!target.exists() && !java.io.File(target.path + ".part").exists())
+    }
+
     @Test fun `sound of an iPhone is decoded`() {
         AacDecoder(lowDelay = true).use { d ->
             // The packet iPhones send while nothing plays.

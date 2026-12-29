@@ -12,11 +12,10 @@ import java.awt.LinearGradientPaint
 import java.awt.RadialGradientPaint
 import java.awt.RenderingHints
 import java.awt.geom.Area
-import java.awt.geom.Path2D
 import java.awt.geom.Point2D
 import java.awt.geom.Rectangle2D
-import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
+import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.max
 import kotlin.math.min
@@ -33,12 +32,10 @@ interface Actions {
  * on top of them. Sizes are in points of a 1060 × 610 page, which grows with the window as on a TV.
  */
 class Interface(private val settings: Settings, private val receiver: Receiver, private val actions: Actions) {
-    enum class Page(val title: String) { HOME("Home"), HELP("How to share"), SETTINGS("Settings") }
-
-    private class Spot(val area: Rectangle2D.Float, val action: () -> Unit)
+    enum class Page(val title: String) { HOME("Home"), FEATURES("Features"), DEVICES("Devices"), MEDIA("Media"), RECORDINGS("Recordings"), SETTINGS("Settings"), HELP("Help") }
 
     var page = Page.HOME
-        set(v) { field = v; focus = -1; editing = null; changed = true }
+        set(v) { field = v; focus = -1; editing = null; if (v == Page.MEDIA || v == Page.RECORDINGS) look() else first = 0; changed = true }
     @Volatile var request: AccessControl.Request? = null
         set(v) { field = v; focus = -1; changed = true }
     @Volatile var pin: String? = null
@@ -49,6 +46,14 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
     var fullScreen = false
 
     private var spots = ArrayList<Spot>()
+
+    // Lists that can be longer than the page.
+    private var library = Library.VIDEOS
+    @Volatile private var files: List<File>? = null
+    private var first = 0
+    private var rows = 0
+    private var listed = IntRange.EMPTY // which spots are its lines
+    private var length = 0
     private var focus = -1
     private var pointerX = -1f
     private var pointerY = -1f
@@ -56,11 +61,14 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
     private var notice: String? = null
     private var noticeUntil = 0L
     private var controlsUntil = 0L
+    private var tickedAt = 0L
     private var scale = 1f
 
     /** Where the moving picture of the home page goes, in points, or null on other pages. */
     var banner: Rectangle2D.Float? = null; private set
     val points get() = scale
+    val reached get() = length
+    val lastShown get() = min(length, first + rows)
 
     val showing get() = receiver.screens.isNotEmpty() || receiver.media.isActive || receiver.music != null
     private val controls get() = System.currentTimeMillis() < controlsUntil
@@ -70,6 +78,8 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
     /** Things that pass by themselves. */
     fun tick() {
         val now = System.currentTimeMillis()
+        // Clocks on the page: the position in a film, and the red light of a recording.
+        if (now / 500 != tickedAt && ((controls && receiver.media.isActive) || receiver.screens.any { it.recordingSince != null })) { tickedAt = now / 500; changed = true }
         if (notice != null && now > noticeUntil) { notice = null; changed = true }
         if (controlsUntil != 0L && now > controlsUntil) { controlsUntil = 0; focus = -1; changed = true }
     }
@@ -91,8 +101,32 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
 
     fun move(step: Int) {
         if (showing) controlsUntil = System.currentTimeMillis() + 5000
-        if (spots.isNotEmpty()) focus = Math.floorMod(if (focus < 0 && step < 0) -1 else focus + step, spots.size)
+        if (step > 0 && focus == listed.last && first + rows < length) first++
+        else if (step < 0 && focus == listed.first && first > 0) first--
+        else if (spots.isNotEmpty()) focus = Math.floorMod(if (focus < 0 && step < 0) -1 else focus + step, spots.size)
         changed = true
+    }
+
+    /** Turns of the mouse wheel. */
+    fun wheel(lines: Int) { first = (first - lines).coerceIn(0, max(0, length - rows)); changed = true }
+
+    /** Reads the folders of the open page. Large ones can take a moment. */
+    private fun look() {
+        first = 0; files = null
+        val wanted = page; val what = library
+        Thread({
+            val found = runCatching { if (wanted == Page.RECORDINGS) Library.recorded() else what.files() }.getOrDefault(emptyList())
+            if (page == wanted && library == what) { files = found; changed = true }
+        }, "AirCast-files").apply { isDaemon = true }.start()
+    }
+
+    private fun record(s: Screen) {
+        if (s.recordingSince != null) { s.stopRecording(); return }
+        s.record(Library.newRecording(s.name)) { file, problem ->
+            say(problem?.let { "Recording stopped: $it" } ?: "Saved as ${file.name}")
+            if (page == Page.RECORDINGS) look()
+        }
+        say("Recording ${s.name}")
     }
 
     fun press() {
@@ -131,8 +165,8 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
         g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON)
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
         g.scale(scale.toDouble(), scale.toDouble())
+        spots = ArrayList(); listed = IntRange.EMPTY; length = 0
         val p = Painter(g, target.width / scale, target.height / scale)
-        spots = ArrayList()
         banner = null
         if (showing) p.player() else p.window()
         notice?.let { p.notice(it) }
@@ -142,75 +176,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
         g.dispose()
     }
 
-    private inner class Painter(val g: Graphics2D, val w: Float, val h: Float) {
-        fun box(x: Float, y: Float, w: Float, h: Float, r: Float) = RoundRectangle2D.Float(x, y, w, h, r * 2, r * 2)
-        fun fill(s: java.awt.Shape, c: Color) { g.paint = c; g.fill(s) }
-
-        private fun framed(x: Float, y: Float, w: Float, h: Float, r: Float, inside: Color, line: Color, width: Float = 1f) {
-            fill(box(x, y, w, h, r), inside)
-            g.paint = line; g.stroke = BasicStroke(width); g.draw(box(x + width / 2, y + width / 2, w - width, h - width, r - width / 2))
-        }
-
-        fun surface(x: Float, y: Float, w: Float, h: Float, r: Float = 14f) = framed(x, y, w, h, r, CARD, EDGE)
-
-        /** Marks an area as a choice, and paints it in gold while it has the focus. */
-        fun choice(x: Float, y: Float, w: Float, h: Float, r: Float, plain: (() -> Unit)?, action: () -> Unit): Boolean {
-            val on = focus == spots.size
-            spots += Spot(Rectangle2D.Float(x, y, w, h), action)
-            if (on) fill(box(x, y, w, h, r), DEEP) else plain?.invoke()
-            return on
-        }
-
-        /** A card that is a choice. Its words stay as they are, and a gold frame shows the focus. */
-        private fun card(x: Float, y: Float, w: Float, h: Float, action: () -> Unit) {
-            val on = focus == spots.size
-            spots += Spot(Rectangle2D.Float(x, y, w, h), action)
-            if (on) framed(x, y, w, h, 14f, Color(0x202020), DEEP, 2f) else surface(x, y, w, h)
-        }
-
-        private fun badge(name: String, x: Float, y: Float, size: Float) { fill(box(x, y, size, size, 10f), TINT); icon(name, x + size * .24f, y + size * .24f, size * .52f, GOLD) }
-
-        fun text(s: String, x: Float, y: Float, size: Float, c: Color = CREAM, bold: Boolean = false, face: Font = BODY, width: Float = Float.MAX_VALUE): Float {
-            g.font = face.deriveFont(if (bold) Font.BOLD else Font.PLAIN, size)
-            g.paint = c
-            val m = g.fontMetrics
-            var t = s
-            if (m.stringWidth(t) > width) { while (t.isNotEmpty() && m.stringWidth("$t…") > width) t = t.dropLast(1); t = "$t…" }
-            g.drawString(t, x, y)
-            return m.getStringBounds(t, g).width.toFloat()
-        }
-
-        /** Several lines. Returns where the next one would start. */
-        fun lines(s: String, x: Float, y: Float, width: Float, size: Float, c: Color = MUTED): Float {
-            g.font = BODY.deriveFont(size)
-            val m = g.fontMetrics
-            var at = y
-            for (paragraph in s.split('\n')) {
-                var line = ""
-                for (word in paragraph.split(' ')) {
-                    val longer = if (line.isEmpty()) word else "$line $word"
-                    if (m.stringWidth(longer) > width && line.isNotEmpty()) { text(line, x, at, size, c); at += size * 1.4f; line = word } else line = longer
-                }
-                text(line, x, at, size, c); at += size * 1.4f
-            }
-            return at
-        }
-
-        fun middle(s: String, y: Float, size: Float, c: Color = CREAM, bold: Boolean = false, face: Font = BODY, centre: Float = w / 2) {
-            g.font = face.deriveFont(if (bold) Font.BOLD else Font.PLAIN, size)
-            text(s, centre - g.fontMetrics.stringWidth(s) / 2f, y, size, c, bold, face)
-        }
-
-        fun button(label: String, x: Float, y: Float, main: Boolean, action: () -> Unit): Float {
-            g.font = BODY.deriveFont(Font.BOLD, 16f)
-            val width = g.fontMetrics.stringWidth(label) + 44f
-            val on = focus == spots.size
-            spots += Spot(Rectangle2D.Float(x, y, width, 42f), action)
-            framed(x, y, width, 42f, 10f, if (main) DEEP else if (on) EDGE else HIGH, if (on) CREAM else if (main) DEEP else EDGE, if (on) 2f else 1f)
-            text(label, x + 22, y + 27, 16f, if (main) INK else CREAM, bold = true)
-            return width
-        }
-
+    private inner class Painter(g: Graphics2D, w: Float, h: Float) : Canvas(g, w, h, spots, focus) {
         // --- Window ---
 
         fun window() {
@@ -222,7 +188,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             }
             fill(room, GROUND)
             menu()
-            when (page) { Page.HOME -> home(); Page.HELP -> help(); Page.SETTINGS -> settings() }
+            when (page) { Page.HOME -> home(); Page.FEATURES -> features(); Page.DEVICES -> devices(); Page.MEDIA -> media(); Page.RECORDINGS -> recordings(); Page.SETTINGS -> settings(); Page.HELP -> help() }
         }
 
         private fun menu() {
@@ -241,42 +207,6 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             val ready = receiver.webAddress != null
             text(if (ready) "Ready" else "No network", 30f, h - 46, 13f, if (ready) GOOD else MUTED, bold = true)
             text(settings.name, 30f, h - 27, 13f, MUTED, width = 160f)
-        }
-
-        fun mark(x: Float, y: Float, size: Float) {
-            val s = size / 93.5f
-            val old = g.transform
-            g.translate(x.toDouble() - 4 * s, y.toDouble() - 10 * s); g.scale(s.toDouble(), s.toDouble())
-            val screen = Area(box(22f, 16f, 74f, 56f, 9f))
-            fun play(grow: Float) = Path2D.Float().apply { moveTo(5.5f - grow, 20.3f - grow * 1.6f); lineTo(59.6f + grow * 2.2f, 44f); lineTo(5.5f - grow, 67.7f + grow * 1.6f); closePath() }
-            screen.subtract(Area(play(4f)))
-            fill(screen, CREAM); fill(box(39f, 81f, 40f, 8f, 4f), CREAM)
-            g.clip(box(5.5f, 21f, 52f, 46f, 5f))
-            fill(play(0f), DEEP)
-            g.clip = null
-            g.transform = old
-        }
-
-        private fun icon(name: String, x: Float, y: Float, s: Float, c: Color) {
-            g.paint = c; g.stroke = BasicStroke(s * 0.085f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
-            fun line(vararg v: Float) = Path2D.Float().apply { moveTo(x + v[0] * s, y + v[1] * s); for (i in 2 until v.size step 2) lineTo(x + v[i] * s, y + v[i + 1] * s) }.let(g::draw)
-            fun rect(a: Float, b: Float, w: Float, h: Float, r: Float) = g.draw(box(x + a * s, y + b * s, w * s, h * s, r * s))
-            when (name) {
-                "android" -> { g.draw(java.awt.geom.Arc2D.Float(x + .12f * s, y + .22f * s, .76f * s, .9f * s, 0f, 180f, java.awt.geom.Arc2D.CHORD)); line(.28f, .1f, .36f, .28f); line(.72f, .1f, .64f, .28f); fill(box(x + .33f * s, y + .46f * s, .08f * s, .08f * s, .04f * s), c); fill(box(x + .59f * s, y + .46f * s, .08f * s, .08f * s, .04f * s), c) }
-                "HOME" -> { line(.08f, .5f, .5f, .1f, .92f, .5f); line(.2f, .42f, .2f, .9f, .8f, .9f, .8f, .42f) }
-                "HELP" -> { rect(.05f, .14f, .9f, .6f, .1f); line(.32f, .92f, .68f, .92f); line(.42f, .3f, .62f, .44f, .42f, .58f, .42f, .3f) }
-                "SETTINGS" -> { for ((i, k) in listOf(.66f, .3f, .56f).withIndex()) { val v = .2f + i * .3f; line(.06f, v, .94f, v); fill(box(x + (k - .1f) * s, y + (v - .1f) * s, .2f * s, .2f * s, .1f * s), c) } }
-                "phone" -> { rect(.24f, .02f, .52f, .96f, .1f); line(.42f, .12f, .58f, .12f) }
-                "laptop" -> { rect(.12f, .16f, .76f, .5f, .06f); line(.02f, .84f, .98f, .84f) }
-                "sound" -> { line(.08f, .38f, .28f, .38f, .52f, .16f, .52f, .84f, .28f, .62f, .08f, .62f, .08f, .38f); line(.68f, .36f, .74f, .5f, .68f, .64f); line(.82f, .24f, .92f, .5f, .82f, .76f) }
-                "mute" -> { line(.08f, .38f, .28f, .38f, .52f, .16f, .52f, .84f, .28f, .62f, .08f, .62f, .08f, .38f); line(.68f, .38f, .92f, .62f); line(.92f, .38f, .68f, .62f) }
-                "fill" -> { line(.1f, .34f, .1f, .1f, .34f, .1f); line(.66f, .1f, .9f, .1f, .9f, .34f); line(.9f, .66f, .9f, .9f, .66f, .9f); line(.34f, .9f, .1f, .9f, .1f, .66f) }
-                "rotate" -> { g.draw(java.awt.geom.Arc2D.Float(x + .12f * s, y + .12f * s, .76f * s, .76f * s, 60f, 290f, java.awt.geom.Arc2D.OPEN)); line(.66f, .02f, .72f, .2f, .54f, .28f) }
-                "window" -> { rect(.06f, .14f, .88f, .72f, .08f); line(.4f, .5f, .7f, .5f) }
-                "end" -> { line(.2f, .2f, .8f, .8f); line(.8f, .2f, .2f, .8f) }
-                "pause" -> { line(.34f, .16f, .34f, .84f); line(.66f, .16f, .66f, .84f) }
-                "play" -> line(.26f, .14f, .84f, .5f, .26f, .86f, .26f, .14f)
-            }
         }
 
         private fun home() {
@@ -312,12 +242,12 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             }
             y += 82 + gap
             val left = (b.width - gap) * .53f
-            panel("phone", "Remembered devices", b.x, y, left)
+            panel("phone", "Remembered devices", b.x, y, left, Page.DEVICES)
             val known = settings.load().map { it.name }.takeLast(4).reversed()
             if (known.isEmpty()) lines("None yet. Devices you allow show up in this list and connect without asking.", b.x + 18, y + 62, left - 36, 13.5f)
             known.forEachIndexed { i, name -> line(i, b.x, y, left); text(name, b.x + 18, y + 61 + i * 30, 13.5f, bold = true, width = left - 36) }
             val x = b.x + left + gap; val width = b.width - left - gap
-            panel("laptop", "This computer", x, y, width)
+            panel("laptop", "This computer", x, y, width, Page.SETTINGS)
             listOf("Address" to (receiver.webAddress ?: "Not connected"), "Screens at once" to "Up to 4", "Resolution" to resolution(),
                 "New devices" to when (settings.mode) { AccessMode.ASK -> "Ask first"; AccessMode.PIN -> "Need a PIN"; AccessMode.OPEN -> "Always allowed" }).forEachIndexed { i, (name, value) ->
                 line(i, x, y, width)
@@ -335,8 +265,8 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             }
         }
 
-        private fun panel(icon: String, title: String, x: Float, y: Float, width: Float) {
-            card(x, y, width, PANEL) { page = Page.SETTINGS }
+        private fun panel(icon: String, title: String, x: Float, y: Float, width: Float, opens: Page) {
+            card(x, y, width, PANEL) { page = opens }
             icon(icon, x + 18, y + 14, 17f, MUTED)
             text(title, x + 45, y + 28, 15.5f, bold = true)
         }
@@ -345,8 +275,105 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
 
         private fun resolution() = settings.resolution.let { if (it == 0) "Automatic" else if (it == 2160) "4K" else "${it}p" }
 
+        private fun title(s: String) = text(s, 248f, 70f, 34f, face = HEADING)
+
+        private fun features() {
+            title("Features")
+            class Feature(val icon: String, val name: String, val detail: String, val value: String? = null, val on: Boolean? = null, val act: () -> Unit)
+            fun later(what: String) = { say("Share a screen first. Then move the mouse and choose $what.") }
+            val list = listOf(
+                Feature("RECORDINGS", "Record", "Save what a phone or computer shows", act = later("Record")),
+                Feature("FEATURES", "Several screens", "Up to four devices side by side", "4") { page = Page.HELP },
+                Feature("rotate", "Rotate", "Turn a sideways picture upright", act = later("Rotate")),
+                Feature("mute", "Mute", "Silence one screen, keep the others", act = later("Mute")),
+                Feature("fill", "Fill the window", "No black bars; the edges are cut off", on = settings.fill) { settings.fill = !settings.fill },
+                Feature("window", "Full screen", "Switch to it when something is shared", on = settings.fullScreen) { settings.fullScreen = !settings.fullScreen },
+                Feature("bolt", "Game mode", "The shortest delay, for good Wi-Fi", on = settings.delayMs <= 40) { settings.delayMs = if (settings.delayMs <= 40) 100 else 40 },
+                Feature("image", "Resolution", "What iPhones and Macs send", resolution()) { nextResolution() },
+                Feature("lock", "Who can connect", "Ask, use a PIN, or allow all", mode()) { nextMode() },
+                Feature("film", "Play your files", "Videos, music and photos") { page = Page.MEDIA },
+                Feature("DEVICES", "Remembered devices", "They connect without asking", settings.load().size.toString()) { page = Page.DEVICES },
+                Feature("update", "Updates", "Open the download page", Computer.version) { actions.openLink(DOWNLOADS) })
+            val gap = 12f; val width = (w - 288 - gap * 2) / 3; val height = min(124f, (h - 96 - 30 - gap * 3) / 4)
+            list.forEachIndexed { i, f ->
+                val x = 248 + i % 3 * (width + gap); val y = 96 + i / 3 * (height + gap)
+                card(x, y, width, height, f.act)
+                badge(f.icon, x + 14, y + 13, 34f)
+                if (f.on != null) toggle(x + width - 56, y + 18, f.on)
+                f.value?.let { v -> g.font = BODY.deriveFont(Font.BOLD, 14f); text(v, x + width - 16 - g.fontMetrics.stringWidth(v), y + 35, 14f, GOLD, bold = true) }
+                text(f.name, x + 15, y + height - 34, 15.5f, bold = true, width = width - 28)
+                text(f.detail, x + 15, y + height - 15, 12.5f, MUTED, width = width - 28)
+            }
+        }
+
+        /** As many lines as fit. The wheel and the arrow keys reach the others. */
+        private fun <T> list(all: List<T>, y: Float, icon: (T) -> String, name: (T) -> String, detail: (T) -> String, value: String, act: (T) -> Unit) {
+            val step = 62f
+            length = all.size; rows = max(1, ((h - y - 34) / step).toInt()); first = first.coerceIn(0, max(0, length - rows))
+            val begin = spots.size
+            all.drop(first).take(rows).forEachIndexed { i, item ->
+                val top = y + i * step
+                card(248f, top, w - 288, 54f) { act(item) }
+                badge(icon(item), 260f, top + 10, 34f)
+                g.font = BODY.deriveFont(Font.BOLD, 14f)
+                val right = g.fontMetrics.stringWidth(value)
+                text(name(item), 308f, top + 24, 15.5f, bold = true, width = w - 288 - 100 - right)
+                text(detail(item), 308f, top + 42, 12.5f, MUTED, width = w - 288 - 100 - right)
+                text(value, w - 60 - right, top + 33, 14f, GOLD, bold = true)
+            }
+            listed = begin until spots.size
+            if (length > rows) {
+                val space = rows * step - 8; val part = max(24f, space * rows / length)
+                fill(box(w - 32, y, 4f, space, 2f), EDGE); fill(box(w - 32, y + (space - part) * first / (length - rows), 4f, part, 2f), GOLD)
+                middle("${first + 1} to ${min(length, first + rows)} of $length", h - 14, 12.5f, MUTED, centre = 248 + (w - 288) / 2)
+            }
+        }
+
+        private fun devices() {
+            title("Devices")
+            val known = settings.load().reversed()
+            if (known.isEmpty()) return empty("DEVICES", "No devices yet", "Devices you allow are listed here. They can connect again without asking.", 96f)
+            text("These connect without asking. Choose one to forget it.", 250f, 96f, 14f, MUTED)
+            list(known, 114f, { if (it.id.startsWith("ip:")) "film" else "phone" }, { it.name }, { if (it.id.startsWith("airplay")) "AirPlay" else if (it.id.startsWith("ip:")) "DLNA" else "AirCast app or browser" }, "Forget") {
+                receiver.access.forget(it.id); say("${it.name} has to ask again")
+            }
+        }
+
+        private fun media() {
+            title("Media")
+            var x = 248f
+            for (l in Library.entries) {
+                g.font = BODY.deriveFont(Font.BOLD, 15f)
+                val width = g.fontMetrics.stringWidth(l.title) + 36f
+                val on = focus == spots.size; val here = l == library
+                spots += Spot(Rectangle2D.Float(x, 92f, width, 38f)) { library = l; look() }
+                framed(x, 92f, width, 38f, 10f, if (here) CHOSEN else HIGH, if (on) DEEP else if (here) CHOSEN else EDGE, if (on) 2f else 1f)
+                text(l.title, x + 18, 116f, 15f, if (here) GOLD else CREAM, bold = true)
+                x += width + 10
+            }
+            files(library.kind, 146f, "No ${library.title.lowercase()} here", "AirCast looks in ${library.folder.path}")
+        }
+
+        private fun recordings() {
+            title("Recordings")
+            g.font = BODY.deriveFont(Font.BOLD, 16f)
+            button("Open folder", w - 40 - g.fontMetrics.stringWidth("Open folder") - 44, 38f, false) { Computer.openFolder(Library.recordings) }
+            files(MediaKind.VIDEO, 96f, "Nothing recorded yet", "While a screen is showing, move the mouse and choose Record.")
+        }
+
+        private fun files(kind: MediaKind, y: Float, none: String, hint: String) {
+            val icon = when (kind) { MediaKind.AUDIO -> "music"; MediaKind.IMAGE -> "image"; else -> "film" }
+            val all = files ?: return empty(icon, "Looking…", "", y)
+            if (all.isEmpty()) return empty(icon, none, hint, y)
+            list(all, y, { icon }, { it.nameWithoutExtension }, { f -> "${DAY.format(java.util.Date(f.lastModified()))} · ${f.length() / 100_000 / 10f} MB" }, if (kind == MediaKind.IMAGE) "Show" else "Play") { receiver.media.open(it) }
+        }
+
+        private fun mode() = when (settings.mode) { AccessMode.ASK -> "Ask me"; AccessMode.PIN -> "PIN"; AccessMode.OPEN -> "Allow all" }
+        private fun nextMode() { val all = listOf(AccessMode.ASK, AccessMode.PIN, AccessMode.OPEN); settings.setMode(all[(all.indexOf(settings.mode) + 1) % 3]); actions.restartReceivers() }
+        private fun nextResolution() { val all = listOf(0, 720, 1080, 1440, 2160); settings.resolution = all[(all.indexOf(settings.resolution) + 1) % all.size]; actions.restartReceivers() }
+
         private fun help() {
-            text("How to share", 248f, 70f, 34f, face = HEADING)
+            title("How to share")
             val name = "“${settings.name}”"
             val cards = listOf(
                 Triple("phone", "iPhone, iPad, Mac", "1. Connect it to the same network as this computer.\n2. Open Control Centre and choose Screen Mirroring.\n3. Pick $name.\n\nTo send one video or song, tap the AirPlay button inside the app instead."),
@@ -364,7 +391,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
         }
 
         private fun settings() {
-            text("Settings", 248f, 70f, 34f, face = HEADING)
+            title("Settings")
             var y = 92f
             fun row(name: String, detail: String, value: String, on: Boolean? = null, action: () -> Unit) {
                 val x = 248f; val width = w - 288
@@ -373,20 +400,17 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
                 text(name, x + 18, top + 23, 16f, bold = true)
                 text(detail, x + 18, top + 42, 12.5f, MUTED, width = width - 210)
                 if (on != null) {
-                    fill(box(x + width - 62, top + 15, 42f, 24f, 12f), if (on) DEEP else Color(0x333333))
-                    fill(box(x + width - (if (on) 40 else 58), top + 19, 16f, 16f, 8f), if (on) INK else MUTED)
+                    toggle(x + width - 62, top + 15, on)
                 } else { g.font = BODY.deriveFont(Font.BOLD, 15f); val s = g.fontMetrics.stringWidth(value).coerceAtMost(240); text(value, x + width - 20 - s, top + 33, 15f, GOLD, bold = true, width = 240f) }
                 y += 60
             }
             val e = editing
             row("Name", if (e != null) "Type the new name, then press Enter" else "What others see when they look for this computer", if (e != null) "$e|" else settings.name) { if (e == null) editing = StringBuilder(settings.name) else press() }
-            val modes = listOf(AccessMode.ASK, AccessMode.PIN, AccessMode.OPEN)
             row("New devices", when (settings.mode) { AccessMode.ASK -> "You approve each device once"; AccessMode.PIN -> "Safest. Each device enters a PIN once"; AccessMode.OPEN -> "Anyone on this network can cast without asking" },
-                when (settings.mode) { AccessMode.ASK -> "Ask me"; AccessMode.PIN -> "PIN"; AccessMode.OPEN -> "Allow all" }) { settings.setMode(modes[(modes.indexOf(settings.mode) + 1) % 3]); actions.restartReceivers() }
+                mode()) { nextMode() }
             val known = settings.load().size
-            row("Remembered devices", "They connect without asking. Click to forget them all", known.toString()) { receiver.access.forgetAll(); say("AirCast will ask again") }
-            val sizes = listOf(0, 720, 1080, 1440, 2160)
-            row("iPhone and Mac resolution", "Automatic follows this display", resolution()) { settings.resolution = sizes[(sizes.indexOf(settings.resolution) + 1) % sizes.size]; actions.restartReceivers() }
+            row("Remembered devices", "They connect without asking. See or forget them", known.toString()) { page = Page.DEVICES }
+            row("iPhone and Mac resolution", "Automatic follows this display", resolution()) { nextResolution() }
             val delays = listOf(40, 70, 100, 150, 250, 400)
             row("Delay", "Raise it if something stutters, lower it for games", "${settings.delayMs} ms") { settings.delayMs = delays[(delays.indexOf(settings.delayMs) + 1) % delays.size] }
             row("Fill the display", "Switch to full screen when something is shared", "", settings.fullScreen) { settings.fullScreen = !settings.fullScreen }
@@ -406,6 +430,12 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
                 media.photo != null -> media.photo!!.let { p -> val k = min(w / p.width, h / p.height); fill(Rectangle2D.Float(0f, 0f, w, h), Color.BLACK); g.drawImage(p, ((w - p.width * k) / 2).toInt(), ((h - p.height * k) / 2).toInt(), (p.width * k).toInt(), (p.height * k).toInt(), null) }
                 media.state == com.aircast.core.MediaControl.State.LOADING -> middle("Loading…", h / 2, 18f, MUTED)
             }
+            receiver.screens.firstOrNull { it.recordingSince != null }?.let { r ->
+                val t = (System.currentTimeMillis() - r.recordingSince!!.coerceAtMost(System.currentTimeMillis())) / 1000
+                fill(box(w - 132, 24f, 108f, 34f, 17f), Color(14, 14, 14, 215))
+                if (t % 2 == 0L) fill(box(w - 118, 35.5f, 11f, 11f, 5.5f), DANGER)
+                text("%d:%02d".format(t / 60, t % 60), w - 98, 46f, 15f, bold = true)
+            }
             if (!controls && music == null) return
             class Control(val icon: String, val label: String, val on: Boolean, val act: () -> Unit)
             val list = ArrayList<Control>()
@@ -413,15 +443,19 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             if (s != null) {
                 if (receiver.screens.size > 1) list += Control("window", "Switch", false) { val all = receiver.screens.toList(); val next = all[(all.indexOf(s) + 1) % all.size]; all.forEach { it.mute(it !== next) }; say("Sound and controls: ${next.name}") }
                 list += Control(if (s.muted) "mute" else "sound", if (s.muted) "Unmute" else "Mute", s.muted) { s.mute(!s.muted) }
+                list += Control(if (s.recordingSince != null) "stop" else "RECORDINGS", if (s.recordingSince != null) "Stop" else "Record", s.recordingSince != null) { record(s) }
                 list += Control("rotate", "Rotate", false) { s.turns = (s.turns + 1) % 4 }
                 list += Control("fill", "Fill", settings.fill) { settings.fill = !settings.fill }
             } else if (media.isActive && media.item?.kind != MediaKind.IMAGE) {
+                list += Control("back", "10 seconds", false) { media.seekTo((media.positionMs - 10_000).coerceAtLeast(0)) }
                 val playing = media.state == com.aircast.core.MediaControl.State.PLAYING
                 list += Control(if (playing) "pause" else "play", if (playing) "Pause" else "Play", false) { if (playing) media.pause() else media.play() }
+                list += Control("forward", "10 seconds", false) { media.seekTo(media.positionMs + 10_000) }
                 list += Control(if (media.muted) "mute" else "sound", if (media.muted) "Unmute" else "Mute", media.muted) { media.muted = !media.muted }
             }
             list += Control("window", if (fullScreen) "Window" else "Full screen", false) { actions.toggleFullScreen() }
             list += Control("end", "End", false) { if (s != null) s.end() else receiver.endAll() }
+            val timed = s == null && media.durationMs > 0
             val size = 84f
             val width = list.size * size + 16
             val x = (w - width) / 2; val y = h - 106
@@ -434,7 +468,17 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
                 icon(c.icon, cx + size / 2 - 12, y + 17, 24f, color)
                 middle(c.label, y + 61, 12.5f, color, bold = true, centre = cx + size / 2)
             }
-            (s?.let { "${it.name} · ${it.width}×${it.height}" } ?: media.item?.title)?.let { middle(it, y - 14, 15f, bold = true) }
+            (s?.let { "${it.name} · ${it.width}×${it.height}" } ?: media.item?.title)?.let { middle(it, y - if (timed) 40 else 14, 15f, bold = true) }
+            if (timed) { progress(x, y - 20, width, media.positionMs, media.durationMs) }
+        }
+
+        private fun progress(x: Float, y: Float, width: Float, at: Long, of: Long) {
+            fun clock(ms: Long) = "%d:%02d".format(ms / 60_000, ms / 1000 % 60)
+            text(clock(at), x, y + 5, 13f, bold = true)
+            g.font = BODY.deriveFont(Font.BOLD, 13f); val end = g.fontMetrics.stringWidth(clock(of))
+            text(clock(of), x + width - end, y + 5, 13f, bold = true)
+            val space = width - 110
+            fill(box(x + 55, y - 2, space, 5f, 2.5f), Color(255, 255, 255, 60)); fill(box(x + 55, y - 2, space * (at.toFloat() / of).coerceIn(0f, 1f), 5f, 2.5f), DEEP)
         }
 
         private fun song(title: String, artist: String, cover: BufferedImage?) {
@@ -491,25 +535,10 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
     }
 
     companion object {
+        private val DAY = java.text.SimpleDateFormat("d MMM yyyy, HH:mm")
         const val DOWNLOADS = "https://github.com/Jackpison/AirCast/releases/latest"
         /** What the home page needs below its banner, and how high its two panels are. */
         private const val PANEL = 170f
         private const val BELOW = 42f + 82 + 12 + PANEL + 34
-        // The colours of the TV app: app/src/main/res/values/colors.xml
-        val GROUND = Color(0x0A0A0A)
-        private val CARD = Color(0x171717)
-        private val EDGE = Color(0x2A2A2A)
-        private val HIGH = Color(0x222222)
-        private val CREAM = Color(0xFFFFFF)
-        private val MUTED = Color(0xB5AFA8)
-        private val GOLD = Color(0xFBBF24)
-        private val DEEP = Color(0xF5B70A)
-        private val TINT = Color(245, 183, 10, 31)
-        private val CHOSEN = Color(0x2A2312)
-        private val INK = Color(0x1A1405)
-        private val GOOD = Color(0x4ADE80)
-        private val DANGER = Color(0xF87171)
-        private val HEADING: Font = Interface::class.java.getResourceAsStream("/bricolage-bold.ttf")!!.use { Font.createFont(Font.TRUETYPE_FONT, it) }
-        private val BODY = Font(when (Computer.kind) { Computer.Kind.WINDOWS -> "Segoe UI"; Computer.Kind.MAC -> "Helvetica Neue"; Computer.Kind.LINUX -> "Noto Sans" }, Font.PLAIN, 16)
     }
 }

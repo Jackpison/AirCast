@@ -20,6 +20,7 @@ import org.bytedeco.javacpp.BytePointer
 import org.bytedeco.javacpp.Pointer
 import org.bytedeco.javacpp.PointerPointer
 import java.awt.image.BufferedImage
+import java.io.File
 import java.net.URI
 import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.atomic.AtomicInteger
@@ -51,15 +52,25 @@ class MediaPlayer(private val onChange: () -> Unit) : MediaControl {
     override val positionMs get() = if (state == MediaControl.State.PLAYING) ((now() - anchorUs) / 1000).coerceIn(heldMs, if (durationMs > heldMs) durationMs else Long.MAX_VALUE) else heldMs
     val isActive get() = item != null
 
+    /** The file of the item, when it was chosen on this computer. Other devices can only ever send links. */
+    @Volatile private var file: File? = null
+
     override fun load(item: MediaItemInfo) = play(item, 0)
 
+    /** Plays a file of this computer, for the person who sits at it. */
+    fun open(f: File) { onClosedHere = null; start(Library.item(f), f, 0) }
+
     fun play(item: MediaItemInfo, startMs: Long) {
-        if (!isWebLink(item.url)) return
+        if (isWebLink(item.url)) start(item, null, startMs)
+    }
+
+    private fun start(item: MediaItemInfo, file: File?, startMs: Long) {
         val id = halt()
+        this.file = file
         this.item = item
         photo = null; error = null; finished = false; durationMs = item.durationMs
         set(MediaControl.State.LOADING, startMs)
-        thread(id) { if (item.kind == MediaKind.IMAGE) picture(item, id) else read(item, startMs, id) }
+        thread(id) { if (item.kind == MediaKind.IMAGE) picture(item, file, id) else read(item, file, startMs, id) }
     }
 
     override fun play() { if (state == MediaControl.State.PAUSED || state == MediaControl.State.STOPPED) seekTo(heldMs) }
@@ -77,9 +88,10 @@ class MediaPlayer(private val onChange: () -> Unit) : MediaControl {
         val i = item ?: return
         if (i.kind == MediaKind.IMAGE) return
         val id = halt()
+        val f = file
         finished = false
         set(MediaControl.State.LOADING, ms)
-        thread(id) { read(i, ms, id) }
+        thread(id) { read(i, f, ms, id) }
     }
 
     /** The viewer closed it on this computer. */
@@ -107,9 +119,9 @@ class MediaPlayer(private val onChange: () -> Unit) : MediaControl {
         }
     }, "AirCast-media").apply { isDaemon = true; start() }
 
-    private fun picture(item: MediaItemInfo, id: Int) {
-        val c = URI(item.url).toURL().openConnection().apply { connectTimeout = 10_000; readTimeout = 15_000 }
-        val data = c.getInputStream().use { it.readNBytes(60_000_000) }
+    private fun picture(item: MediaItemInfo, file: File?, id: Int) {
+        val stream = file?.inputStream() ?: URI(item.url).toURL().openConnection().apply { connectTimeout = 10_000; readTimeout = 15_000 }.getInputStream()
+        val data = stream.use { it.readNBytes(60_000_000) }
         val reader = ImageIO.getImageReaders(ImageIO.createImageInputStream(data.inputStream())).asSequence().firstOrNull() ?: throw DecodingFailed("This kind of photo cannot be shown")
         reader.input = ImageIO.createImageInputStream(data.inputStream())
         // A photo can claim to be enormous. It is read in steps, so that it never needs more than the screen can show.
@@ -119,7 +131,7 @@ class MediaPlayer(private val onChange: () -> Unit) : MediaControl {
         if (generation.get() == id) { photo = image; set(MediaControl.State.PLAYING, 0) }
     }
 
-    private fun read(item: MediaItemInfo, startMs: Long, id: Int) {
+    private fun read(item: MediaItemInfo, file: File?, startMs: Long, id: Int) {
         fun current() = generation.get() == id
         val context = avformat_alloc_context()
         // Lets a slow server be abandoned at once when something else is chosen.
@@ -127,13 +139,13 @@ class MediaPlayer(private val onChange: () -> Unit) : MediaControl {
         context.interrupt_callback(AVIOInterruptCB().callback(interrupt))
         val options = AVDictionary(null)
         // Links come from other devices: only the web may be opened, whatever a playlist inside says.
-        av_dict_set(options, "protocol_whitelist", "http,https,tls,tcp,crypto,httpproxy,data", 0)
+        av_dict_set(options, "protocol_whitelist", if (file != null) "file" else "http,https,tls,tcp,crypto,httpproxy,data", 0)
         av_dict_set(options, "rw_timeout", "15000000", 0)
         av_dict_set(options, "reconnect", "1", 0)
         av_dict_set(options, "user_agent", "AirCast", 0)
-        val opened = avformat_open_input(context, item.url, null as AVInputFormat?, options)
+        val opened = avformat_open_input(context, if (file != null) "file:${file.path}" else item.url, null as AVInputFormat?, options)
         av_dict_free(options)
-        if (opened < 0) throw DecodingFailed("The server did not answer")
+        if (opened < 0) throw DecodingFailed(if (file != null) "This file cannot be read" else "The server did not answer")
         var video: VideoDecoder? = null
         var sound: SoundTrack? = null
         val packet = av_packet_alloc()

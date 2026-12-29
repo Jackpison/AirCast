@@ -18,6 +18,9 @@ import android.widget.ImageView
 import com.aircast.app.App
 import com.aircast.app.R
 
+/** False when animations are switched off in the settings of the device. */
+fun animates(c: Context) = Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
+
 /** Threads of light behind words. It takes the size of its frame, and never asks for any itself. */
 @SuppressLint("ViewConstructor")
 class Backdrop(ui: Ui) : FrameLayout(ui.c) {
@@ -51,7 +54,7 @@ class LoopView(c: Context, private val video: Int, private val videoWidth: Int, 
     /** Moves on, for another few minutes. */
     fun play() {
         App.cancel(rest)
-        if (!isAvailable || !isShown || windowVisibility != VISIBLE || !animates()) return
+        if (!isAvailable || !isShown || windowVisibility != VISIBLE || !animates(context)) return
         App.later(REST_MS, rest)
         if (player == null) player = Player(Surface(surfaceTexture)).apply { start() }
     }
@@ -114,9 +117,6 @@ class LoopView(c: Context, private val video: Int, private val videoWidth: Int, 
             }
         }
     }
-
-    /** False when animations are switched off in the settings of the device. */
-    private fun animates() = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
 
     private companion object { const val REST_MS = 180_000L }
 }

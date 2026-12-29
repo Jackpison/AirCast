@@ -62,6 +62,7 @@ abstract class Screens(private val tv: Boolean) {
         // A TV has a remote and no touch screen; views take focus differently then.
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(!tv)
         app.prefs.name = "Living room"
+        app.prefs.intro = false
         // The home screen moves for as long as it is open, and the test's clock would run along forever.
         ReflectionHelpers.callStaticMethod<Any>(android.animation.ValueAnimator::class.java, "setDurationScale", ClassParameter.from(Float::class.java, 0f))
     }

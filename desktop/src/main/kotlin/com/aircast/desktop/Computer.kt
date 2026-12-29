@@ -17,6 +17,11 @@ object Computer {
         Kind.WINDOWS -> listOf("rundll32", "url.dll,FileProtocolHandler", url); Kind.MAC -> listOf("open", url); Kind.LINUX -> listOf("xdg-open", url)
     })
 
+    fun openFolder(f: java.io.File) {
+        f.mkdirs()
+        run(listOf(when (kind) { Kind.WINDOWS -> "explorer"; Kind.MAC -> "open"; Kind.LINUX -> "xdg-open" }, f.path))
+    }
+
     private fun run(command: List<String>): Process? = runCatching {
         ProcessBuilder(command).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start()
     }.getOrNull()

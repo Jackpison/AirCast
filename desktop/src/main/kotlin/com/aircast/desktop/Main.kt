@@ -122,6 +122,7 @@ class Window(private val settings: Settings) : Actions {
             glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL)
         }
         glfwSetMouseButtonCallback(window) { _, button, action, _ -> if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) ui.click() }
+        glfwSetScrollCallback(window) { _, _, dy -> ui.wheel(if (dy > 0) 1 else if (dy < 0) -1 else 0) }
         glfwSetCharCallback(window) { _, c -> ui.type(c) }
         glfwSetFramebufferSizeCallback(window) { _, _, _ -> ui.changed = true }
         glfwSetWindowRefreshCallback(window) { ui.changed = true }

@@ -18,6 +18,7 @@ object SelfTest {
         val checks = linkedMapOf<String, () -> Unit>(
             "decodes H.264" to ::video,
             "decodes sound" to { AacDecoder(lowDelay = true).close(); AacDecoder(lowDelay = false).close() },
+            "records" to { recording(folder) },
             "window library" to { org.lwjgl.glfw.GLFW.glfwGetVersionString() },
             "sound library" to { org.lwjgl.openal.ALC.getCapabilities().let {}; org.lwjgl.openal.ALC.destroy() },
             "certificate" to { Settings(folder).identity().serverContext() },
@@ -35,6 +36,18 @@ object SelfTest {
         folder.deleteRecursively()
         println("AirCast ${Computer.version} on ${System.getProperty("os.name")} ${System.getProperty("os.arch")}: " + if (failures == 0) "all good" else "$failures failed")
         return if (failures == 0) 0 else 1
+    }
+
+    private fun recording(folder: java.io.File) {
+        val file = java.io.File(folder, "test.mp4")
+        var problem: String? = null
+        val r = Recorder(file) { _, p -> problem = p }
+        for (i in 0 until 5) {
+            val f = av_frame_alloc().width(320).height(180).format(AV_PIX_FMT_YUV420P); av_frame_get_buffer(f, 0)
+            Picture(f, i * 40_000L).use(r::picture)
+        }
+        r.stop(); r.await(20_000)
+        check(problem == null && file.length() > 500) { problem ?: "the file is empty" }
     }
 
     private fun pages(folder: java.io.File) {

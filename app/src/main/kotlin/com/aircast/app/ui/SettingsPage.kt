@@ -126,6 +126,7 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
             runCatching { host.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${host.packageName}"))) }
                 .onFailure { host.open(MainActivity.Section.HELP, "firetv") }
         }
+        toggle("Opening animation", "Shows the logo for a second when AirCast starts", prefs.intro) { prefs.intro = it }
         row("Proxy for internet video", "For networks that need one", prefs.proxy.ifEmpty { "None" }) {
             host.sheet.ask("Proxy", prefs.proxy, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI, "Address and port, such as 10.0.0.5:3128. Leave empty for none.") { v -> prefs.proxy = v; app.applyProxy(); host.refresh() }
         }

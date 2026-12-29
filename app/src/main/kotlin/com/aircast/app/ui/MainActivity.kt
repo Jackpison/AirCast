@@ -40,11 +40,14 @@ class MainActivity : PromptActivity(), Hub.Listener {
     private var status: LinearLayout? = null
     private var stale = false
     private var waitingUpdate: Release? = null
+    private var intro: Intro? = null
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         state?.getString("section")?.let { s -> section = sections.firstOrNull { it.name == s } ?: section }
         build()
+        if (!opened && state == null && prefs.intro && animates(this)) intro = Intro(ui) { intro?.let(root::removeView); intro = null }.also { root.addView(it, Ui.fill()); it.play() }
+        opened = true
         if (prefs.receiving) ReceiverService.start(this)
         if (Build.VERSION.SDK_INT >= 33 && !App.isTv && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
@@ -224,6 +227,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
     }
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        intro?.let { if (e.action == KeyEvent.ACTION_UP) it.skip(); return true }
         if (e.keyCode == KeyEvent.KEYCODE_BACK && !isCovered && (section != sections.first() || page.canGoBack)) {
             if (e.action == KeyEvent.ACTION_UP && !page.back()) { show(sections.first()); tabs[section]?.requestFocus() }
             return true
@@ -231,5 +235,9 @@ class MainActivity : PromptActivity(), Hub.Listener {
         return super.dispatchKeyEvent(e)
     }
 
-    private companion object { const val MENU = 208 }
+    private companion object {
+        const val MENU = 208
+        /** Coming back to an app that still runs should be instant. */
+        var opened = false
+    }
 }

@@ -24,6 +24,8 @@ class AudioOutput {
     @Volatile private var gain = 1f
     @Volatile private var muted = false
     @Volatile private var flush = false
+    /** Also gets the sound, as 16-bit samples with their rate, channels and time. For recordings. */
+    @Volatile var tap: ((ByteArray, Int, Int, Long) -> Unit)? = null
 
     private var format: Format? = null
     private var aac: AacDecoder? = null
@@ -53,11 +55,16 @@ class AudioOutput {
         try {
             while (running) {
                 val b = queue.poll(200, TimeUnit.MILLISECONDS) ?: continue
+                b.format?.let(::prepare)
+                if (b.data != null && tap != null) decoded(b)
                 val wait = b.playAtUs / 1000 - System.nanoTime() / 1_000_000
                 if (b.data != null && wait in 1..2_000) Thread.sleep(wait)
             }
-        } catch (_: InterruptedException) {}
+        } catch (_: InterruptedException) {
+        } finally { aac?.close() }
     }
+
+    private fun decoded(b: Block) = runCatching { decode(b.data!!) }.getOrNull()?.also { pcm -> format?.let { tap?.invoke(pcm, it.rate, it.channels, b.playAtUs) } }
 
     private fun run() {
         if (!Device.open()) return silently()
@@ -69,7 +76,7 @@ class AudioOutput {
                 alSourcef(source, AL_GAIN, if (muted) 0f else gain)
                 if (b == null) continue
                 b.format?.let(::configure)
-                if (b.data != null) runCatching { decode(b.data) }.getOrNull()?.let { play(it, b.playAtUs) }
+                if (b.data != null) decoded(b)?.let { play(it, b.playAtUs) }
             }
         } catch (_: InterruptedException) {
         } finally {
@@ -80,10 +87,15 @@ class AudioOutput {
 
     private fun configure(f: Format) {
         if (f == format) return
-        aac?.close(); aac = null; alac = null
-        when (f.coding) { Coding.AAC_ELD -> aac = AacDecoder(true); Coding.AAC_LC -> aac = AacDecoder(false); Coding.ALAC -> alac = AlacDecoder(); Coding.PCM -> Unit }
+        prepare(f)
         alSourceStop(source); recycle()
         sync = AudioSync()
+    }
+
+    private fun prepare(f: Format) {
+        if (f == format) return
+        aac?.close(); aac = null; alac = null
+        when (f.coding) { Coding.AAC_ELD -> aac = AacDecoder(true); Coding.AAC_LC -> aac = AacDecoder(false); Coding.ALAC -> alac = AlacDecoder(); Coding.PCM -> Unit }
         format = f
     }
 

@@ -53,6 +53,7 @@ class Prefs(private val context: Context) {
     var background by Flag("background", true)
     var proxy by Text("proxy") { "" }
     var showSpeed by Flag("showSpeed", true)
+    var intro by Flag("intro", true)
     var shareSound by Flag("shareSound", true)
     var updateCheck by Flag("updateCheck", true)
     var updateCheckedAt by Number("updateCheckedAt", 0) // hours since 1970

@@ -26,6 +26,20 @@ class TvScreensTest : Screens(true) {
         shot("tv-home")
     }
 
+    @Test fun `it opens with the logo, and then shows the home page`() {
+        ReflectionHelpers.setStaticField(MainActivity::class.java, "opened", false)
+        app.prefs.intro = true
+        receiving(); open()
+        assertShows("Pick this name")
+        assertNotNull("the remote works afterwards", activity.window.decorView.findFocus()); press(KeyEvent.KEYCODE_DPAD_DOWN)
+        var done = 0
+        val intro = com.aircast.app.ui.Intro((activity as MainActivity).ui) { done++ }
+        activity.setContentView(intro); settle()
+        for (ms in listOf(150, 420, 900, 1100)) { intro.at(ms.toFloat()); shot("tv-intro-$ms") }
+        intro.play(); intro.skip(); settle()
+        assertEquals(1, done)
+    }
+
     @Test fun `a long name stays on one line`() {
         app.prefs.name = "Fire TV in the bedroom"; receiving(); open()
         fun name(v: View): TextView? = if (v is TextView && v.text.toString() == app.prefs.name) v else (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { name(g.getChildAt(it)) } }

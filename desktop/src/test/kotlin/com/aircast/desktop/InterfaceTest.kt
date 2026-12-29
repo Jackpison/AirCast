@@ -53,7 +53,7 @@ class InterfaceTest {
     @Test fun `keys reach every setting`() {
         ui.page = Interface.Page.SETTINGS
         paint("settings")
-        repeat(3 + 2) { ui.move(1) } // past the menu, to New devices
+        repeat(MENU + 2) { ui.move(1) } // past the menu, to New devices
         assertEquals(AccessMode.ASK, settings.mode)
         ui.press(); paint("settings-focus")
         assertEquals(AccessMode.PIN, settings.mode)
@@ -63,10 +63,48 @@ class InterfaceTest {
         assertEquals("kept for the next start", AccessMode.OPEN, Settings(folder.root).mode)
     }
 
+    private fun home(name: String) = File(folder.root, name).apply { mkdirs() }
+    private fun <T> withHome(block: () -> T): T {
+        val before = System.setProperty("user.home", folder.root.path)
+        try { return block() } finally { System.setProperty("user.home", before) }
+    }
+    private fun until(what: String, test: () -> Boolean) { val end = System.nanoTime() + 5_000_000_000; while (!test()) { assertTrue(what, System.nanoTime() < end); Thread.sleep(10) } }
+
+    @Test fun `long lists scroll with the wheel and the keys`() = withHome {
+        repeat(30) { File(home("Videos"), "Film ${it + 10}.mp4").apply { writeText("x"); setLastModified(1_700_000_000_000 - it * 60_000L) } }
+        home("Videos/.hidden").resolve("secret.mp4").writeText("x")
+        ui.page = Interface.Page.MEDIA
+        until("the folder is read") { paint("media"); Library.VIDEOS.files().size == 30 && ui.reached == 30 }
+        assertEquals("Film 10", Library.VIDEOS.files().first().nameWithoutExtension)
+        ui.wheel(-5); val wheel = paint("media-wheel")
+        assertFalse("the list moved", wheel.getRGB(500, 300) == 0)
+        repeat(MENU + 3 + 60) { ui.move(1); paint("media-keys") }
+        assertEquals("the keys reach the last film", 30, ui.lastShown)
+    }
+
+    @Test fun `devices can be forgotten one by one`() {
+        settings.save(listOf(com.aircast.core.KnownDevice("airplay:1", "Priya's iPhone"), com.aircast.core.KnownDevice("ip:10.0.0.2", "A DLNA app")))
+        ui.page = Interface.Page.DEVICES
+        paint("devices")
+        repeat(MENU + 1) { ui.move(1) }; ui.press(); paint("devices-one")
+        assertEquals(listOf("Priya's iPhone"), Settings(folder.root).load().map { it.name })
+        ui.press(); paint("devices-none")
+        assertTrue(settings.load().isEmpty())
+    }
+
+    @Test fun `features switch in place`() {
+        ui.page = Interface.Page.FEATURES
+        paint("features")
+        repeat(MENU + 5) { ui.move(1) }; ui.press()
+        assertTrue(settings.fill)
+        repeat(2) { ui.move(1) }; ui.press(); assertEquals(40, settings.delayMs); ui.press(); assertEquals(100, settings.delayMs)
+        paint("features-focus")
+    }
+
     @Test fun `the name can be typed`() {
         ui.page = Interface.Page.SETTINGS
         paint("settings")
-        repeat(4) { ui.move(1) }
+        repeat(MENU + 1) { ui.move(1) }
         ui.press()
         assertTrue(ui.isEditing)
         repeat(30) { ui.erase() }
@@ -90,4 +128,6 @@ class InterfaceTest {
         paint("after")
         assertNull(ui.request)
     }
+
+    private companion object { val MENU = Interface.Page.entries.size }
 }
