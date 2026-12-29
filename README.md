@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Jackpison/AirCast/actions/workflows/ci.yml/badge.svg)](https://github.com/Jackpison/AirCast/actions/workflows/ci.yml)
 
-Show your phone on the big screen. AirCast is a free app that turns a Fire TV Stick, Android TV, Google TV, Windows PC, Mac, Linux PC, Steam Deck or Raspberry Pi into a wireless screen.
+Show your phone on the big screen. AirCast is a free app that turns a Fire TV Stick, Android TV, Google TV, Windows PC, Linux PC, Steam Deck or Raspberry Pi into a wireless screen.
 
 No account, no ads, no paid features. Screens go straight from one device to the other over your home network.
 
@@ -16,7 +16,6 @@ Every release has a file for each device. The [website](https://jackpison.github
 |---|---|
 | Fire TV Stick, Android TV, Google TV | `AirCast-X.Y.Z-TV.apk` |
 | Windows 10 or 11 | Installer `AirCast-X.Y.Z-Windows-setup.exe`, or portable `AirCast-X.Y.Z-Windows-portable.zip` |
-| Mac | `AirCast-X.Y.Z-macOS-AppleSilicon.dmg` or `-macOS-Intel.dmg` |
 | Linux, Steam Deck | `AirCast-X.Y.Z-Linux.AppImage`, or `-Linux.deb` |
 | Raspberry Pi 4 and 5, 64-bit | `AirCast-X.Y.Z-RaspberryPi.deb` |
 
@@ -88,7 +87,6 @@ The packages come from this repository's own build, but are not signed with a pa
 - **Windows installer:** choose *Only for me* (no administrator needed) or everyone on the computer. A new version installs over the old one and keeps your settings.
 - **Windows portable:** unzip it anywhere, even on a USB stick, and open `AirCast.exe`. Settings stay in its `Data` folder.
 - **Windows, either one:** at the blue warning, choose **More info › Run anyway**. When Windows asks, allow AirCast on private networks, or no device can find it.
-- **Mac:** open AirCast once, then allow it under **System Settings › Privacy & Security › Open Anyway**. Allow it to find devices on the local network. If your Mac's own AirPlay Receiver is on, both names appear on the iPhone.
 - **Linux and Steam Deck:** make the AppImage executable, then open it. On the Steam Deck, use desktop mode.
 - **Raspberry Pi and Debian:** `sudo apt install ./AirCast-*.deb`
 
@@ -140,16 +138,16 @@ On Android TV, Google TV and phones, use **Settings › Open by itself over othe
 
 | Part | How |
 |---|---|
-| AirPlay mirroring and sound | Against a simulated iPhone: every picture and sound packet arrives intact |
+| AirPlay mirroring and sound | Against a simulated iPhone: every picture and sound packet arrives intact, also when the network loses every tenth piece of sound |
 | AirPlay pairing and access | Attacks that try to skip the PIN or crash the app, and fuzzing with memory checks |
 | Browser sharing | In real Chromium against the real receiver code, with picture, sound and PIN |
 | Connecting and leaving | A simulated iPhone connects 20 times and leaves in five ways, half of the time coming straight back |
 | DLNA, access control, recording layout, sync | Unit tests |
-| Windows, Mac, Linux and Raspberry Pi | Built and started on each system by GitHub. On Linux, a simulated iPhone's picture and sound were played too |
+| Windows, Linux and Raspberry Pi | Built, tested and started on each system by GitHub, including a recording. The Windows installer installs, updates and uninstalls there, and the portable zip keeps its settings in its folder. On Linux, a simulated iPhone's picture and sound were played too |
 | Every screen of the app, on TV and phone | Rendered and driven with a simulated remote |
-| The whole app on an emulated Android 11 TV | A simulated iPhone was approved with the remote and its picture played; an older version found, downloaded and installed an update |
+| The whole app on an emulated Android 11 TV | A simulated iPhone was approved with the remote, and its picture and sound played; an older version found, downloaded and installed an update |
 | Real iPhone 15 Pro Max to a Fire TV Stick and an Android TV | The picture is smooth. The sound fix of 0.2.0 is **not yet** confirmed there |
-| Real Android phone, Windows PC, Mac, Steam Deck and Raspberry Pi | **Not yet** |
+| Real Android phone, Windows PC, Steam Deck and Raspberry Pi | **Not yet** |
 
 ## Build
 
@@ -215,7 +213,7 @@ GitHub then tests everything, builds the apps for every system, attaches them, a
 - `core/`: what every version shares, in plain Kotlin: the cast connection, DLNA, access control, sync, and the browser pages
 - `native/`: the bridge to the AirPlay library, and its tests with a simulated iPhone
 - `app/`: the Android app. `src/tv` and `src/phone` hold what only one of them has
-- `desktop/`: the app for Windows, macOS and Linux
+- `desktop/`: the app for Windows and Linux. It also builds and runs on macOS, but there is no download yet
 - `scripts/`: building, packaging and release notes
 - `assets/`: how the artwork is made
 - `third_party/`: the AirPlay library and its dependencies, listed in `third_party/README.md`

@@ -85,7 +85,7 @@ jobs:
             actual=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$file" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
             [ "$actual" = "$EXPECTED" ] || { echo "::error::$file is signed with $actual instead of the permanent key"; exit 1; }
           done
-          for kind in TV.apk Phone.apk Windows-setup.exe Windows-portable.zip macOS-AppleSilicon.dmg macOS-Intel.dmg Linux.AppImage Linux.deb RaspberryPi.deb; do
+          for kind in TV.apk Phone.apk Windows-setup.exe Windows-portable.zip Linux.AppImage Linux.deb RaspberryPi.deb; do
             [ -s "$name-$kind" ] || { echo "::error::$name-$kind is missing"; exit 1; }
           done
           cd release && sha256sum -- * > "../AirCast-${TAG#v}-checksums.txt" && mv "../AirCast-${TAG#v}-checksums.txt" . && ls -l
