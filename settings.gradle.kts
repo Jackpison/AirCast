@@ -1,6 +1,8 @@
 pluginManagement {
     repositories {
         google()
+        // GitHub's machines share addresses that Maven Central turns away now and then. CI asks a copy of it first.
+        providers.gradleProperty("mavenMirror").orNull?.let { maven(it) }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -9,6 +11,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        providers.gradleProperty("mavenMirror").orNull?.let { maven(it) }
         mavenCentral()
     }
 }

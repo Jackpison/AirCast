@@ -13,6 +13,10 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
 
+env:
+  # Google's copy of Maven Central (settings.gradle.kts)
+  ORG_GRADLE_PROJECT_mavenMirror: https://maven-central.storage-download.googleapis.com/maven2/
+
 jobs:
   app:
     name: TV and phone app
@@ -71,6 +75,9 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: gradle
+          cache-dependency-path: | # a cache of its own: the first job to finish would fill a shared one with too little
+            core/build.gradle.kts
+            gradle/wrapper/gradle-wrapper.properties
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: npm install --no-save --ignore-scripts playwright@1.63.0 && npx playwright install --with-deps chromium
       - run: node core/src/webTest/cast.test.js "java -cp $(./gradlew -q :core:webDemoClasspath | tail -1) com.aircast.core.WebDemoKt"
@@ -103,6 +110,10 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+          cache-dependency-path: |
+            desktop/build.gradle.kts
+            core/build.gradle.kts
+            gradle/wrapper/gradle-wrapper.properties
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fakeroot squashfs-tools ffmpeg python3-cryptography
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

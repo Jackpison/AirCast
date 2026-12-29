@@ -12,6 +12,10 @@ permissions:
 concurrency:
   group: release
 
+env:
+  # Google's copy of Maven Central (settings.gradle.kts)
+  ORG_GRADLE_PROJECT_mavenMirror: https://maven-central.storage-download.googleapis.com/maven2/
+
 jobs:
   ready:
     name: Version and signing key
