@@ -37,8 +37,9 @@ object Updater {
     private const val LATEST = "https://api.github.com/repos/Jackpison/AirCast/releases/latest"
     private const val MAX_APK = 100_000_000L
 
-    /** Installed apps look for exactly these names, so they must stay. */
-    private val kind = if (BuildConfig.FLAVOR == "tv") "TV" else "Android"
+    /** Installed apps look for exactly these names on a release, so they must stay. */
+    private val kinds = if (BuildConfig.FLAVOR == "tv") Build.SUPPORTED_ABIS.mapNotNull { mapOf("armeabi-v7a" to "TV-arm32", "arm64-v8a" to "TV-arm64", "x86" to "TV-x86", "x86_64" to "TV-x86_64")[it] } + "TV"
+        else listOf("Android")
 
     var state: State = Idle; private set
     var onChanged: (() -> Unit)? = null
@@ -59,7 +60,7 @@ object Updater {
         if (!quiet) set(Checking)
         App.background {
             val result = try {
-                val release = connect(LATEST).run { if (responseCode == 404) null else Release.parse(String(read(1_000_000)), kind) }
+                val release = connect(LATEST).run { if (responseCode == 404) null else Release.parse(String(read(1_000_000)), kinds) }
                 if (release != null && Release.isNewer(release.version, BuildConfig.VERSION_NAME)) Available(release) else UpToDate
             } catch (e: IOException) {
                 Failed("Could not reach GitHub. Check the internet connection.")

@@ -42,6 +42,10 @@ $changes
 
 On a TV, open \`jackpison.github.io/AirCast\` in the Downloader app. If you already have AirCast there, it offers this update by itself. The [README]($repo#install) has every step.
 
-Checksums of every file are in $(get checksums.txt "checksums.txt").
+<details><summary>Smaller TV files, for one processor each</summary>
+
+$(get TV-arm32.apk "ARM 32-bit, such as most Fire TV Sticks"), $(get TV-arm64.apk "ARM 64-bit"), $(get TV-x86.apk "Intel 32-bit"), $(get TV-x86_64.apk "Intel 64-bit"). The TV app above contains all four. Checksums are in $(get checksums.txt "checksums.txt").
+
+</details>
 NOTES
 if [ -n "$previous" ]; then printf '\n**Full changelog:** %s/compare/%s...v%s\n' "$repo" "$previous" "$version"; fi

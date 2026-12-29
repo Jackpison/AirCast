@@ -24,7 +24,7 @@ Every release has a file for each device. The [website](https://jackpison.github
 | Android phone | `AirCast-X.Y.Z-Android.apk` |
 | iPhone, iPad, Mac, or any browser | Nothing |
 
-`TV.apk` runs on every Fire TV and Android TV, whatever its processor.
+`-TV-arm32`, `-TV-arm64`, `-TV-x86` and `-TV-x86_64` are smaller TV files for one processor each.
 
 ## What you can send
 

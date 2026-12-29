@@ -12,7 +12,7 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 - The phone app installs its updates itself, instead of opening the download page.
 - Settings has six clear sections: General, Connections, Security, Picture & sound, Recording and Updates. Each shows what is set, and rarely needed options are under Advanced.
 - Updates always shows what is new in your version.
-- The phone app is now the file `Android.apk`. The four extra TV files for single processors are gone, as `TV.apk` runs on all of them.
+- Clearer download names: `Android.apk` for phones, and `TV-arm32.apk` next to `TV-arm64.apk`.
 
 ### Fixed
 

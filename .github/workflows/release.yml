@@ -82,13 +82,14 @@ jobs:
           EXPECTED: "ccbfdd8cb18edc46c836af55816d77e9044135f84e075aaa2cf0faf88b7fe08f"
         run: |
           name="release/AirCast-${TAG#v}"
-          apk() { cp "app/build/outputs/apk/$1/release/app-$1-release.apk" "$name-$2.apk"; }
-          apk tv TV; apk phone Android # Updater.kt looks for these names
+          apk() { cp "app/build/outputs/apk/$1/release/app-$1-$2-release.apk" "$name-$3.apk"; }
+          apk tv universal TV; apk tv armeabi-v7a TV-arm32; apk tv arm64-v8a TV-arm64; apk tv x86 TV-x86; apk tv x86_64 TV-x86_64
+          apk phone universal Android
           for file in "$name"-*.apk; do
             actual=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$file" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
             [ "$actual" = "$EXPECTED" ] || { echo "::error::$file is signed with $actual instead of the permanent key"; exit 1; }
           done
-          for kind in TV.apk Android.apk Windows-setup.exe Windows-portable.zip Linux.AppImage Linux.deb RaspberryPi.deb; do
+          for kind in TV.apk TV-arm32.apk TV-arm64.apk TV-x86.apk TV-x86_64.apk Android.apk Windows-setup.exe Windows-portable.zip Linux.AppImage Linux.deb RaspberryPi.deb; do
             [ -s "$name-$kind" ] || { echo "::error::$name-$kind is missing"; exit 1; }
           done
           cd release && sha256sum -- * > "../AirCast-${TAG#v}-checksums.txt" && mv "../AirCast-${TAG#v}-checksums.txt" . && ls -l
