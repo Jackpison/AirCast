@@ -10,3 +10,5 @@ local.properties
 third_party/openssl/
 .kotlin/
 __pycache__/
+# Notes for starting a new chat, kept off GitHub
+handoff/

@@ -158,7 +158,8 @@ class SettingsPage(host: MainActivity) : Page(host) {
         when (val s = Updater.state) {
             is Updater.Available -> {
                 row("Update to ${s.release.version}", current, "Install") { host.update(s.release) }
-                if (s.release.notes.isNotEmpty()) addView(ui.card(ui.text("What's new", 14f, ui.muted, 500), ui.text(s.release.notes.take(1200), 15f)), Ui.wide())
+                val changes = s.release.changes
+                if (changes.isNotEmpty()) addView(ui.card(ui.text("What's new", 14f, ui.muted, 500), ui.text(changes.take(1200), 15f)), Ui.wide())
             }
             is Updater.Downloading -> row("Downloading ${s.release.version}", "AirCast closes for a moment when it installs", "${s.percent}%") {}
             Updater.Installing -> row("Installing", "Confirm it in the window that Android opens", null) {}

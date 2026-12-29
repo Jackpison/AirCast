@@ -10,6 +10,12 @@ class ReleaseTest {
     @Test fun `reads a release`() =
         assertEquals(Release("0.2.0", "https://github.com/Jackpison/AirCast/releases/download/v0.2.0/AirCast.apk", 123, "abcd", "Faster."), Release.parse(json()))
 
+    @Test fun `shows the changes as plain text`() {
+        val notes = "## What's new in v0.2.0\r\n\r\n### Fixed\n\n- **Sound** stays in `sync`, see [the guide](https://example.com/a).\n\n\n## Install or update\n\n- Download it"
+        assertEquals("Fixed\n\n• Sound stays in sync, see the guide.", Release("0.2.0", "", 0, null, notes).changes)
+        assertEquals("Faster.", Release.parse(json())!!.changes)
+    }
+
     @Test fun `ignores anything unexpected`() {
         assertNull(Release.parse(json(url = "http://github.com/x/AirCast.apk")))
         assertNull(Release.parse(json(url = "https://github.com.evil.example/AirCast.apk")))

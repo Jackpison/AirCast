@@ -140,10 +140,10 @@ The second needs Python with `cryptography`, and ffmpeg; the third needs Playwri
 
 ### Release
 
-1. Set `versionName` in `app/build.gradle.kts` and push.
-2. On GitHub, publish a release with the tag `v` plus that version, such as `v0.1.0`.
+1. Set `versionName` in `app/build.gradle.kts`, give that version a section in [CHANGELOG.md](CHANGELOG.md), and push.
+2. On GitHub, open **Releases › Draft a new release**, type the tag `v` plus that version, such as `v0.1.1`, and publish. Leave the title and notes empty. Pushing the tag with git works too.
 
-GitHub then tests, builds and signs the app and attaches `AirCast.apk`, which takes about ten minutes. It needs two repository secrets: `AIRCAST_KEYSTORE_BASE64` and `AIRCAST_KEYSTORE_PASSWORD`. Keep a copy of the key somewhere safe. Without it, installed apps can never be updated again.
+GitHub then tests, builds and signs the app, attaches `AirCast.apk`, and writes the title and notes from the changelog, which takes about ten minutes. It needs two repository secrets: `AIRCAST_KEYSTORE_BASE64` and `AIRCAST_KEYSTORE_PASSWORD`. Keep a copy of the key somewhere safe. Without it, installed apps can never be updated again.
 
 ### Where things are
 

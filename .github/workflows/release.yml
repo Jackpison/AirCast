@@ -1,12 +1,16 @@
 name: Release
 
-# Publish a release named v1.2.3 on GitHub. This checks everything, builds the signed app and attaches it.
+# A tag v1.2.3 publishes that version: it checks everything, builds the signed app, and writes the title and
+# the notes from CHANGELOG.md. The tag can come from "Draft a new release" on GitHub, with title and notes left empty.
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*"]
 
 permissions:
   contents: read
+
+concurrency:
+  group: release
 
 jobs:
   ready:
@@ -19,10 +23,14 @@ jobs:
           persist-credentials: false
       - name: The tag matches the app's version
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.ref_name }}
         run: |
           version=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
           [ "$TAG" = "v$version" ] || { echo "::error::The tag is $TAG but versionName in app/build.gradle.kts is $version"; exit 1; }
+      - name: The changelog describes this version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: scripts/release-notes.sh "${TAG#v}" || { echo "::error::Add a section for ${TAG#v} to CHANGELOG.md"; exit 1; }
       - name: The signing key is set
         env:
           KEYSTORE: ${{ secrets.AIRCAST_KEYSTORE_BASE64 }}
@@ -40,10 +48,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
-      contents: write # to attach the file to the release
+      contents: write # to publish the release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # all tags, to link to the changes since the last version
           persist-credentials: false
       - uses: ./.github/actions/android
       - name: Build
@@ -65,8 +74,16 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk AirCast.apk
           actual=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs AirCast.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
           [ "$actual" = "$EXPECTED" ] || { echo "::error::Signed with $actual instead of the permanent key"; exit 1; }
-      - name: Attach it to the release
+      - name: Publish with title and notes
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" AirCast.apk --clobber --repo "$GITHUB_REPOSITORY"
+          TAG: ${{ github.ref_name }}
+        run: |
+          scripts/release-notes.sh "${TAG#v}" AirCast.apk > notes.md
+          # A release made on GitHub's "Draft a new release" page exists already: fill it in.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "AirCast $TAG" --notes-file notes.md
+            gh release upload "$TAG" AirCast.apk --clobber
+          else
+            gh release create "$TAG" AirCast.apk --title "AirCast $TAG" --notes-file notes.md --latest --verify-tag
+          fi
