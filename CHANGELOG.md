@@ -31,6 +31,7 @@ If you have 0.1.0, install this version by hand once. From here on, the TV app u
 - **No sound from any device.** Sound from iPhones, Android phones and browsers never started on the TV.
 - **Connecting or disconnecting could take several tries.** An ended screen could stay open or come back, and a quick reconnect could be cut off.
 - AirPlay starts by itself when the network is not ready at first, or when another program uses its port.
+- One piece of sound lost on weak Wi-Fi could silence an iPhone for almost three seconds. Now it is hardly heard.
 - Sound and picture from an iPhone now play at the same moment.
 - Sound works on TVs whose own decoder does not know the format iPhones use.
 - "What's new" on the TV shows plain text, without formatting symbols or install steps.

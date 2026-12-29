@@ -26,6 +26,7 @@ AirCast's changes are marked `AirCast` in the source where they are not obvious.
 - `airplay_video.c`: English is used when no language is set. This was a crash.
 - `raop.c`, `raop_handlers.h`: a device's streams end before the app is told that it has gone. A last picture could open a new screen that nobody owned.
 - `httpd.c`: connections that are removed on request go within a tenth of a second, and the port stays open for a new one.
+- `raop_buffer.c`: sound waits a tenth of a second for a lost packet, not until the buffer is full. One lost packet could silence almost three seconds.
 - `mdnsd/mdnsd.c`: announces on the address the app names, instead of guessing the network.
 
 `native/test/fake_sender.py`, `attack_test.py` and `fuzz.py` check these.

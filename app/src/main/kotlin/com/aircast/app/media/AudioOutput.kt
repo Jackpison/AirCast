@@ -45,7 +45,9 @@ class AudioOutput {
     private val stamp = AudioTimestamp()
 
     // For the summary in the log.
+    @Volatile private var arrived = 0 // counted by the one thread that delivers
     private var received = 0
+    private var busyNs = 0L
     private var dropped = 0
     private var padded = 0
 
@@ -57,7 +59,7 @@ class AudioOutput {
     }
 
     /** When the queue is full, the sound is hopelessly late anyway. */
-    fun submit(data: ByteArray, playAtUs: Long) { queue.offer(Block(data, playAtUs, null)) }
+    fun submit(data: ByteArray, playAtUs: Long) { arrived++; queue.offer(Block(data, playAtUs, null)) }
 
     fun flush() { queue.removeAll { it.format == null }; flush = true }
 
@@ -78,7 +80,7 @@ class AudioOutput {
                     if (block == null) continue
                     if (block.format != null) { wanted = block.format; retryAt = 0 }
                     if (wanted != format && System.nanoTime() >= retryAt) configure(wanted!!)
-                    if (block.data != null) { received++; decode(block.data, block.playAtUs) }
+                    if (block.data != null) { received++; val t = System.nanoTime(); decode(block.data, block.playAtUs); busyNs += System.nanoTime() - t }
                 } catch (e: InterruptedException) {
                     throw e
                 } catch (e: Exception) {
@@ -217,8 +219,8 @@ class AudioOutput {
 
     private fun close() {
         track?.let { t ->
-            Log.i(TAG, "Ended after $received blocks: $dropped dropped as late, $padded pauses, ${runCatching { t.underrunCount }.getOrDefault(-1)} gaps in the output, ${written / t.sampleRate} s written")
-            received = 0; dropped = 0; padded = 0
+            Log.i(TAG, "Ended. $arrived blocks arrived, $received decoded in ${busyNs / 1_000 / maxOf(1, received)} µs each, $dropped dropped as late, $padded pauses, ${runCatching { t.underrunCount }.getOrDefault(-1)} gaps in the output, ${written / t.sampleRate} s written")
+            arrived = 0; received = 0; busyNs = 0; dropped = 0; padded = 0
         }
         track?.let { runCatching { it.release() } }
         track = null

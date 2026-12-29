@@ -25,6 +25,7 @@
 
 #include "raop_buffer.h"
 #include "raop_rtp.h"
+#include "raop_ntp.h"
 
 #include "crypto.h"
 #include "compat.h"
@@ -34,6 +35,10 @@
 #include "byteutils.h"
 
 #define RAOP_BUFFER_LENGTH 256
+
+/* AirCast: how long the sound waits for a lost packet to be sent again. The original waited until the buffer was
+ * full, almost three seconds, and then let go of everything at once, too late to be heard. */
+#define RESEND_WAIT_NS 100000000ULL
 
 typedef struct {
     /* Data available */
@@ -207,6 +212,7 @@ raop_buffer_enqueue(raop_buffer_t *raop_buffer, unsigned char *data, unsigned sh
     entry->seqnum = seqnum;
     entry->rtp_timestamp = byteutils_get_int_be(data, 4);
     entry->filled = 1;
+    entry->packet_arrival_time = raop_ntp_get_local_time();
 
     entry->payload_data = malloc(payload_size);
     if (datalen == 16 && !memcmp(&data[12], empty_packet_marker, 4)) {
@@ -245,15 +251,23 @@ raop_buffer_dequeue(raop_buffer_t *raop_buffer, unsigned int *length, uint32_t *
 
     /* Get the first buffer entry for inspection */
     raop_buffer_entry_t *entry = &raop_buffer->entries[raop_buffer->first_seqnum % RAOP_BUFFER_LENGTH];
-    if (no_resend) {
-        /* If we do no resends, always return the first entry */
-    } else if (!entry->filled) {
-        /* Check how much we have space left in the buffer */
-        if (entry_count < RAOP_BUFFER_LENGTH) {
+    if (!entry->filled) {
+        /* AirCast: the first packet after the gap tells how long the gap has been there */
+        unsigned short next = raop_buffer->first_seqnum;
+        while (next != raop_buffer->last_seqnum && !raop_buffer->entries[next % RAOP_BUFFER_LENGTH].filled) {
+            next++;
+        }
+        raop_buffer_entry_t *after = &raop_buffer->entries[next % RAOP_BUFFER_LENGTH];
+        uint64_t now = raop_ntp_get_local_time();
+        /* (a clock that was set back counts as time that has passed) */
+        if (!no_resend && entry_count < RAOP_BUFFER_LENGTH && now >= after->packet_arrival_time &&
+            now - after->packet_arrival_time < RESEND_WAIT_NS) {
             /* Return nothing and hope resend gets on time */
             return NULL;
         }
-        /* Risk of buffer overrun, return empty buffer */
+        /* It is lost: carry on with what is there */
+        raop_buffer->first_seqnum = next;
+        entry = after;
     }
 
     /* Update buffer and validate entry */

@@ -216,6 +216,37 @@ def main():
             got.append(blob[4:4 + n]); blob = blob[4 + n:]
         check(len(got) >= len(alac) - 2 and got == alac[:len(got)], f"{len(got)} audio packets decrypted intact")
 
+        # A bad network: every tenth sound packet is lost. The receiver asks for them again on the control port.
+        ctrl.settimeout(0.001)
+
+        def lossy(first, answer):
+            """Sends 100 packets at their real pace. Returns how many of them have come out right afterwards."""
+            before, sent = len([l for l in lines if l.startswith("audio in")]), {}
+            for k in range(100):
+                seq = first + k
+                frame = alac[k % len(alac)]
+                n = len(frame) & ~15
+                sent[seq] = struct.pack(">BBHII", 0x80, 0x60, seq, seq * 352, 1) + Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor().update(frame[:n]) + frame[n:]
+                if k % 10 != 5:
+                    a.sendto(sent[seq], ("127.0.0.1", ports["dataPort"]))
+                until = time.monotonic() + 352 / 44100
+                while time.monotonic() < until:
+                    try:
+                        ask = ctrl.recv(64)
+                    except TimeoutError:
+                        continue
+                    if answer and ask[1] == 0xD5:
+                        start, count = struct.unpack(">HH", ask[4:8])
+                        for again in range(start, start + count):
+                            ctrl.sendto(b"\x80\xd6\x00\x01" + sent[again], ("127.0.0.1", ports["controlPort"]))
+            time.sleep(0.05)
+            return len([l for l in lines if l.startswith("audio in")]) - before
+
+        came = lossy(len(alac), True)
+        check(came >= 99, f"lost sound is asked for again: {came} of 100 packets")
+        came = lossy(len(alac) + 100, False)
+        check(75 <= came <= 91, f"and what never comes holds up the rest only briefly: {came} of 90 packets in time")
+
         status, _ = c.request("SET_PARAMETER", url, b"volume: -20.000000\r\n", "text/parameters")
         check(status == 200 and "volume 0.100" in wait_for("volume"), "volume slider maps to gain")
 
