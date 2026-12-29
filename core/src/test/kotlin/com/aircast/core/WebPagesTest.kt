@@ -14,7 +14,7 @@ class WebPagesTest {
 
     @Test fun `an Android phone is offered the app, at the address it came by`() {
         val page = welcome("Mozilla/5.0 (Linux; Android 15)", "192.168.1.20:8080")
-        assertTrue(page, "intent://192.168.1.20:8080/#Intent;scheme=aircast;package=com.aircast.app;" in page)
+        assertTrue(page, "intent://192.168.1.20:8080/#Intent;scheme=aircast;package=io.github.jackpison.aircast;" in page)
         assertEquals("the page still tells a searching phone where to go", 8444, Finder.read(page, "192.168.1.20", "")?.port)
     }
 

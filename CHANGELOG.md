@@ -4,6 +4,12 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
+## [0.3.1] - 2026-12-29
+
+### Changed
+
+- **Remove the old AirCast from the TV and the phone before you install this one.** Android knows the app by a new name, `io.github.jackpison.aircast`, so it cannot update the old app and would install a second one next to it. The old name was in use by somebody else already, and Google registers only names that are new. Settings start afresh, and the TV asks once more about your devices. Computers are not affected.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added

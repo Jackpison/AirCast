@@ -99,7 +99,7 @@ class WebPages(private val name: () -> String, private val files: Files? = null,
 
         /** How the page opens the phone app: see src/phone/AndroidManifest.xml. */
         const val APP_SCHEME = "aircast"
-        private const val APP = "com.aircast.app"
+        private const val APP = "io.github.jackpison.aircast" // applicationId in app/build.gradle.kts
         private const val DOWNLOAD = "https://jackpison.github.io/AirCast/#download"
         private val ADDRESS = Regex("""\d{1,3}(\.\d{1,3}){3}(:\d{1,5})?""")
 
