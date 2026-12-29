@@ -1,8 +1,13 @@
 name: Checks
 
 # What every package needs: the shared code, the TV and phone app, AirPlay and the browser page.
+# A release runs all of it, a pull request only what its changes need (ci.yml).
 on:
   workflow_call:
+    inputs:
+      app: { description: Test and build the TV and phone app, type: boolean, default: true }
+      airplay: { description: Attack and fuzz AirPlay, type: boolean, default: true }
+      browser: { description: Try the browser page, type: boolean, default: true }
 
 permissions:
   contents: read
@@ -14,6 +19,7 @@ env:
 jobs:
   app:
     name: TV and phone app
+    if: inputs.app
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -43,6 +49,7 @@ jobs:
 
   airplay:
     name: AirPlay, attacked and fuzzed
+    if: inputs.airplay
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -56,6 +63,7 @@ jobs:
 
   browser:
     name: Browser page in Chromium
+    if: inputs.browser
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
