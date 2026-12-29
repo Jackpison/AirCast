@@ -1,9 +1,11 @@
 name: CI
 
+# Every pull request is checked, but only as far as its changes reach: scripts/ci-scope.sh decides. The website and the
+# texts need nothing. A release checks everything again, see release.yml.
 on:
-  push:
-    branches: [main, dev] # work is tried on dev, and moves to main once every check has passed
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -13,22 +15,54 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  scope:
+    name: What changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.scope.outputs.app }}
+      airplay: ${{ steps.scope.outputs.airplay }}
+      browser: ${{ steps.scope.outputs.browser }}
+      computers: ${{ steps.scope.outputs.computers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        env:
+          # Only for main. A pull request is checked out as its merge into main, so there HEAD^1 is main.
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
+        run: |
+          base=${BEFORE:-HEAD^1}
+          if ! git cat-file -e "$base^{commit}" 2>/dev/null; then files=unknown # a new or rewritten branch: check everything
+          else files=$(git diff --name-only --no-renames "$base" HEAD); fi
+          if [ -n "$BEFORE" ] && [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse -q --verify 'HEAD^2^{tree}')" ]; then
+            echo "This merge is exactly what its pull request had, so it was checked there"
+            # Except what the build caches hang on: only caches made on main help the next pull requests.
+            files=$(grep -E '(^|/)(build|settings)\.gradle\.kts$|^gradle|^third_party/build-openssl\.sh$' <<< "$files" || true)
+          fi
+          printf 'Changed:\n%s\n\nNeeded:\n' "$files"
+          if [ -n "$files" ]; then scripts/ci-scope.sh <<< "$files"; else scripts/ci-scope.sh < /dev/null; fi | tee -a "$GITHUB_OUTPUT"
+
   checks:
     name: Checks
+    needs: scope
+    if: needs.scope.outputs.app == 'true' || needs.scope.outputs.airplay == 'true' || needs.scope.outputs.browser == 'true'
     uses: ./.github/workflows/checks.yml
+    with:
+      app: ${{ needs.scope.outputs.app == 'true' }}
+      airplay: ${{ needs.scope.outputs.airplay == 'true' }}
+      browser: ${{ needs.scope.outputs.browser == 'true' }}
 
   desktop:
-    name: ${{ matrix.name }}
+    name: ${{ matrix.computer.name }}
+    needs: scope
+    if: needs.scope.outputs.computers != '[]'
     strategy:
       fail-fast: false
-      matrix: # the same machines as in release.yml
-        include:
-          - { name: Windows, os: windows-2022 }
-          - { name: macOS on Apple chips, os: macos-15 }
-          - { name: macOS on Intel, os: macos-15-intel }
-          # The oldest Ubuntu here, so that the result also runs on the Steam Deck and Raspberry Pi OS.
-          - { name: Linux and Steam Deck, os: ubuntu-22.04 }
-          - { name: Raspberry Pi, os: ubuntu-22.04-arm }
+      matrix:
+        computer: ${{ fromJSON(needs.scope.outputs.computers) }}
     uses: ./.github/workflows/desktop.yml
     with:
-      os: ${{ matrix.os }}
+      os: ${{ matrix.computer.os }}
