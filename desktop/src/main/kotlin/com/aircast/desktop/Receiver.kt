@@ -29,7 +29,7 @@ class Receiver(private val settings: Settings, private val changed: () -> Unit) 
 
     @Volatile var address: InetAddress? = null; private set
     /** For typing into a browser, such as 192.168.1.20:8080. */
-    @Volatile var webAddress: String? = null; private set
+    @Volatile var webAddress: String? = null; internal set
     @Volatile var problems: List<String> = emptyList(); private set
 
     /** How many lines of picture to ask Apple devices for. */

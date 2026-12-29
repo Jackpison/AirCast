@@ -15,6 +15,7 @@ AirCast's changes are marked `AirCast` in the source where they are not obvious.
 **Security**
 - `pairing.c`: the last step of PIN pairing needs the proof step first. Without that check the session key was all zeros, so anyone on the network could compute the message and skip the PIN.
 - `crypto.c`, `pairing.c`, `raop_handlers.h`: unusable keys, missing pairing steps and failed signatures refuse the client instead of ending the program or using keys that do not exist.
+- `srp.c`, `raop_handlers.h`, `http_handlers.h`: faulty requests no longer lose memory, and `/fp-setup2` without data no longer reads beyond it. The tests run with leak checking.
 - `raop.c`: a new client replaces the current one only after the viewer or the PIN has let it in. Video links need the same permission, and playlists are served to this device only.
 - `airplay_video.c`, `http_handlers.h`: playlists are rewritten with growing, limited buffers. The original sizes could be too small.
 - `http_request.c`: limits on address, header and body sizes; safe parsing of replies on the event connection.

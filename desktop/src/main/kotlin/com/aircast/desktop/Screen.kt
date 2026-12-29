@@ -148,8 +148,8 @@ class Screen(val name: String, val via: String, latencyMs: Int, private val askK
 
     /** The sender has gone. */
     fun finished() {
-        if (ended) return
-        ended = true
+        // The person here and the network can both get here at the same moment.
+        synchronized(this) { if (ended) return; ended = true }
         stopRecording()
         thread.interrupt()
         if (hasSound) sound.value.release()

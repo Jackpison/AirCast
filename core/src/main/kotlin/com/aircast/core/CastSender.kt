@@ -5,6 +5,7 @@ import java.io.Closeable
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.security.MessageDigest
 import java.util.ArrayDeque
 import javax.net.ssl.SSLSocket
 import org.json.JSONObject
@@ -19,6 +20,8 @@ class CastSender(
     /** Certificate seen the first time this TV was used, or null. */
     private val pinnedCertificate: String?,
     private val listener: Listener,
+    /** How long the TV may stay silent once it shows the screen. */
+    private val silenceMs: Int = 25_000,
 ) : Closeable {
     interface Listener {
         fun onCertificate(fingerprint: String) {}
@@ -46,12 +49,14 @@ class CastSender(
 
     fun start() { Thread(::run, "AirCast-sender").apply { isDaemon = true; start() } }
 
+    @Volatile private var certificate = pinnedCertificate
+
     private fun run() {
         var error: String? = null
         try {
             val ws = connect()
             socket = ws
-            ws.send(JSONObject().put("type", "hello").put("version", Cast.VERSION).put("id", deviceId)
+            ws.send(JSONObject().put("type", "hello").put("version", Cast.VERSION).put("id", idFor(deviceId, certificate.orEmpty()))
                 .put("name", deviceName).put("kind", kind).toString())
             error = listen(ws)
         } catch (e: javax.net.ssl.SSLException) {
@@ -75,7 +80,7 @@ class CastSender(
         plain.soTimeout = 10_000
         // Keep the kernel's queue short, so that congestion shows up in ours and the bitrate adapts.
         plain.sendBufferSize = 256 * 1024
-        val tls = TlsIdentity.pinnedContext(pinnedCertificate) { if (pinnedCertificate == null) listener.onCertificate(it) }
+        val tls = TlsIdentity.pinnedContext(pinnedCertificate) { certificate = it; if (pinnedCertificate == null) listener.onCertificate(it) }
             .socketFactory.createSocket(plain, host, port, true) as SSLSocket
         tls.enabledProtocols = TlsIdentity.modern(tls.supportedProtocols)
         tls.startHandshake()
@@ -85,8 +90,8 @@ class CastSender(
         val input = BufferedInputStream(tls.inputStream)
         val head = HttpServer.readHead(input) ?: throw IOException("No answer")
         if (!head.startsWith("HTTP/1.1 101") || !head.contains(WebSocket.acceptKey(key))) throw IOException("Not an AirCast TV")
-        plain.soTimeout = 0
-        return WebSocket(tls, input, isClient = true)
+        plain.soTimeout = ANSWER_MS
+        return WebSocket(tls, input, isClient = true, wire = plain)
     }
 
     private fun listen(ws: WebSocket): String? {
@@ -101,6 +106,7 @@ class CastSender(
                 }
                 "ok" -> {
                     ready = true
+                    ws.setReadTimeout(silenceMs) // it answers the pings below, so silence means that it is gone
                     Thread({ writeLoop(ws) }, "AirCast-sender-write").apply { isDaemon = true; start() }
                     listener.onReady()
                 }
@@ -149,17 +155,21 @@ class CastSender(
     }
 
     private fun writeLoop(ws: WebSocket) {
+        val every = silenceMs / 5L
+        var pingedAt = 0L
         try {
             while (!closed) {
+                // Each side learns from these that the other is still there, however little or much there is to send.
+                val now = System.nanoTime() / 1_000_000
+                if (pingedAt == 0L || now - pingedAt >= every) { pingedAt = now; ws.ping() }
                 val next = synchronized(queue) {
-                    // Pinging through quiet spells lets the TV tell a still picture from a lost phone.
-                    if (queue.isEmpty()) (queue as Object).wait(5000)
+                    if (queue.isEmpty()) (queue as Object).wait(every)
                     queue.poll()?.also { if (it is ByteArray && it[0].toInt() == Cast.VIDEO) queuedVideoBytes -= it.size - 12 }
                 }
                 when (next) {
                     is String -> ws.send(next)
                     is ByteArray -> { ws.send(next); sentBytes += next.size }
-                    else -> if (!closed) ws.ping()
+                    else -> Unit
                 }
             }
         } catch (e: IOException) {
@@ -172,8 +182,23 @@ class CastSender(
         closed = true
         synchronized(queue) { queue.clear(); (queue as Object).notifyAll() }
         val ws = socket
-        Thread({ runCatching { ws?.send("{\"type\":\"bye\"}") }; ws?.close(); runCatching { raw?.close() } }, "AirCast-sender-close").start()
+        Thread({
+            val bye = Thread { runCatching { ws?.send("{\"type\":\"bye\"}") } }.apply { isDaemon = true; start() }
+            bye.join(1000) // a TV that is gone takes nothing any more, not even this
+            runCatching { raw?.close() }
+            ws?.close()
+        }, "AirCast-sender-close").start()
     }
 
-    private companion object { const val MAX_QUEUE = 3L * 1024 * 1024 }
+    internal companion object {
+        private const val MAX_QUEUE = 3L * 1024 * 1024
+        private const val ANSWER_MS = 130_000 // somebody may have to find the remote first
+
+        /**
+         * What this device calls itself towards one TV. A TV lets known devices in by this name, so every TV hears another one:
+         * otherwise whoever runs a false TV could use the name it was told to get into the real one.
+         */
+        fun idFor(deviceId: String, certificate: String) =
+            MessageDigest.getInstance("SHA-256").digest("AirCast $deviceId $certificate".toByteArray()).toHex().take(32)
+    }
 }

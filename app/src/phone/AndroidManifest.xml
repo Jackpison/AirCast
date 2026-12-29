@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The TV app has an entry of its own for the home screen: see src/tv/AndroidManifest.xml. -->
+<!-- Only on phones: opening from the app list and from a TV's page, and reading a TV's code.
+     The TV app has an entry of its own for the home screen: see src/tv/AndroidManifest.xml. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Asked for only when somebody chooses to scan a code. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
     <application>
         <activity
             android:name=".ui.MainActivity"
@@ -9,6 +15,17 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- "Open the AirCast app" on the page of a TV (WebPages.kt). It asks before it shares anything. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="aircast" />
+            </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ui.ScanActivity"
+            android:exported="false" />
     </application>
 </manifest>

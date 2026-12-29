@@ -38,13 +38,13 @@ class CastTest {
 
     @After fun tearDown() = server.close()
 
-    private inner class Client(pin: String? = null, val certificate: String? = null) : CastSender.Listener {
+    private inner class Client(pin: String? = null, val certificate: String? = null, port: Int = server.port, silenceMs: Int = 25_000) : CastSender.Listener {
         val ready = CompletableFuture<Unit>()
         val closed = CompletableFuture<String>()
         val keyFrames = LinkedBlockingQueue<Unit>()
         var seenCertificate: String? = null
         val pins = LinkedBlockingQueue<String>().apply { pin?.let { add(it) } }
-        val sender = CastSender("127.0.0.1", server.port, "0123456789abcdef", "Phone", "android", certificate, this)
+        val sender = CastSender("127.0.0.1", port, "0123456789abcdef", "Phone", "android", certificate, this, silenceMs)
         override fun onCertificate(fingerprint: String) { seenCertificate = fingerprint }
         override fun onPin(retry: Boolean): String? = pins.poll(5, SECONDS)
         override fun onReady() { ready.complete(Unit) }
@@ -79,6 +79,58 @@ class CastTest {
         session.end("Stopped on the TV")
         assertEquals("Stopped on the TV", c.closed.get(5, SECONDS))
         assertEquals("end", next())
+    }
+
+    /** Passes everything on to the TV until it is cut, and then takes nothing and says nothing, like a TV without power. */
+    private class Wire(to: Int) : java.io.Closeable {
+        private val door = java.net.ServerSocket(0, 5, java.net.InetAddress.getLoopbackAddress())
+        private val open = CopyOnWriteArrayList<Socket>()
+        @Volatile var cut = false
+        val port = door.localPort
+        init {
+            thread {
+                while (true) {
+                    val a = door.accept(); val b = Socket("127.0.0.1", to)
+                    open += listOf(a, b)
+                    thread { pass(a, b) }; thread { pass(b, a) }
+                }
+            }
+        }
+        private fun thread(block: () -> Unit) = Thread { runCatching(block) }.apply { isDaemon = true; start() }
+        private fun pass(from: Socket, to: Socket) {
+            val buffer = ByteArray(8192)
+            while (true) { while (cut) Thread.sleep(20); val n = from.getInputStream().read(buffer); if (n < 0) break; if (!cut) to.getOutputStream().write(buffer, 0, n) }
+            to.close()
+        }
+        override fun close() { door.close(); open.forEach { it.close() } }
+    }
+
+    @Test fun `a TV that lost its power is noticed, however much is being sent`() = Wire(server.port).use { wire ->
+        val c = Client(port = wire.port, silenceMs = 1000)
+        c.sender.start()
+        c.ready.get(5, SECONDS)
+        c.sender.sendVideo(1, true, ByteArray(1000))
+        Thread.sleep(2500) // longer than the TV may stay silent, but it answers
+        assertFalse("a still picture is no reason to stop", c.closed.isDone)
+        wire.cut = true
+        val busy = Thread { runCatching { while (true) { c.sender.sendVideo(2, true, ByteArray(400_000)); Thread.sleep(5) } } }.apply { isDaemon = true; start() }
+        assertEquals("The connection to the TV was lost", c.closed.get(5, SECONDS))
+        busy.interrupt()
+    }
+
+    @Test fun `every TV knows a phone by another name`() {
+        store.mode = AccessMode.PIN
+        val shown = LinkedBlockingQueue<String>()
+        access.onPin = { it?.let(shown::add) }
+        val c = Client()
+        c.sender.start()
+        c.pins += shown.poll(5, SECONDS)!!
+        c.ready.get(5, SECONDS)
+        c.sender.close()
+        val known = store.devices.single().id
+        assertEquals(CastSender.idFor("0123456789abcdef", identity.fingerprint), known)
+        assertNotEquals(known, CastSender.idFor("0123456789abcdef", TlsIdentity.create("False TV").fingerprint))
+        assertNotEquals("0123456789abcdef", known)
     }
 
     @Test fun `sender can stop by itself`() {

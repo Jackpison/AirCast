@@ -11,6 +11,9 @@ object Prompts {
         private set
     private val hidePin = Runnable { pin(null) }
 
+    /** As long as a device that asks for the PIN waits for it. */
+    private const val PIN_MS = 120_000L
+
     interface Host { fun showPrompt(request: AccessControl.Request?, pin: String?) }
 
     fun ask(r: AccessControl.Request?) { request = r; update(r != null) }
@@ -18,7 +21,7 @@ object Prompts {
     fun pin(p: String?) {
         App.cancel(hidePin)
         pin = p
-        if (p != null) App.later(60_000, hidePin)
+        if (p != null) App.later(PIN_MS, hidePin)
         update(p != null)
     }
 

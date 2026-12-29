@@ -23,8 +23,9 @@ class InterfaceTest {
     private val settings by lazy { Settings(folder.root).apply { name = "Living room PC" } }
     private val receiver by lazy { Receiver(settings) {} }
     private var restarts = 0
+    private var copied = ""
     private val ui by lazy {
-        Interface(settings, receiver, object : Actions { override fun toggleFullScreen() {}; override fun openLink(url: String) {}; override fun restartReceivers() { restarts++ } })
+        Interface(settings, receiver, object : Actions { override fun toggleFullScreen() {}; override fun openLink(url: String) {}; override fun copy(text: String) { copied = text }; override fun restartReceivers() { restarts++ } })
     }
 
     private fun paint(name: String, width: Int = 1590, height: Int = 915): BufferedImage {
@@ -48,6 +49,26 @@ class InterfaceTest {
         ui.page = Interface.Page.HOME
         val i = paint("home")
         assertEquals("the light shows through the banner", 0, i.getRGB((ui.banner!!.maxX * ui.points).toInt() - 60, (ui.banner!!.centerY * ui.points).toInt()) ushr 24)
+    }
+
+    @Test fun `copies a problem report without names`() {
+        ProblemReport.keep("AirCast: Living room PC refused Anna's phone at 192.168.1.45")
+        ui.page = Interface.Page.HELP
+        paint("help")
+        repeat(MENU + 1) { ui.move(1) }
+        ui.press()
+        assertTrue(copied, "== Receiving" in copied && "(name) refused" in copied && "x.x.x.45" in copied)
+        assertFalse(copied, "Living room" in copied || "192.168." in copied)
+    }
+
+    @Test fun `a phone can read the code on the Help page`() {
+        receiver.webAddress = "192.168.1.20:8080"
+        ui.page = Interface.Page.HELP
+        for ((w, h) in listOf(1060 to 610, 1590 to 915, 2560 to 1440)) {
+            val i = paint("help-code-$w", w, h)
+            val light = ByteArray(w * h) { n -> i.getRGB(n % w, n / w).let { c -> ((c shr 16 and 255) + (c shr 8 and 255) + (c and 255)) / 3 }.toByte() }
+            assertEquals("$w", "http://192.168.1.20:8080/", com.aircast.core.Qr.read(light, w, h))
+        }
     }
 
     @Test fun `keys reach every setting`() {

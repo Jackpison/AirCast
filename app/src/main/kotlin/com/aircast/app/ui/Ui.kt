@@ -21,8 +21,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.aircast.app.App
 import com.aircast.app.R
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.qrcode.QRCodeWriter
+import com.aircast.core.Qr
 
 /** The handful of building blocks that every screen shares. */
 class Ui(val c: Context) {
@@ -354,9 +353,9 @@ class Ui(val c: Context) {
     }
 
     fun qr(content: String, size: Number): ImageView {
-        val m = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 0, 0)
-        val pixels = IntArray(m.width * m.height) { if (m.get(it % m.width, it / m.width)) 0xFF0A0A0A.toInt() else 0xFFFFFFFF.toInt() }
-        val b = Bitmap.createBitmap(pixels, m.width, m.height, Bitmap.Config.ARGB_8888)
+        val m = Qr.squares(content)
+        val pixels = IntArray(m.size * m.size) { if (m[it / m.size][it % m.size]) 0xFF0A0A0A.toInt() else 0xFFFFFFFF.toInt() }
+        val b = Bitmap.createBitmap(pixels, m.size, m.size, Bitmap.Config.ARGB_8888)
         return ImageView(c).apply {
             // Nearest-neighbour scaling keeps the squares sharp.
             setImageDrawable(android.graphics.drawable.BitmapDrawable(resources, b).apply { isFilterBitmap = false; setAntiAlias(false) })

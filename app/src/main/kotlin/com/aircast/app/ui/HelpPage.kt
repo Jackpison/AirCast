@@ -1,9 +1,13 @@
 package com.aircast.app.ui
 
+import android.content.Intent
 import android.widget.LinearLayout
+import com.aircast.app.App
 import com.aircast.app.Networks
+import com.aircast.app.ProblemReport
 import com.aircast.app.R
 import com.aircast.app.ReceiverService
+import com.aircast.app.ShareCode
 
 /** A short guide for each kind of device. */
 class HelpPage(host: MainActivity, private var topic: String?) : ColumnPage(host) {
@@ -11,7 +15,7 @@ class HelpPage(host: MainActivity, private var topic: String?) : ColumnPage(host
 
     override val canGoBack get() = topic != null
     override fun back() = (topic != null).also { if (it) go(null) }
-    private fun go(t: String?) { topic = t; renew(); host.focusPage() }
+    private fun go(t: String?) { ShareCode.close(); topic = t; renew(); host.focusPage() }
 
     override fun build(): LinearLayout {
         val guides = guides()
@@ -33,14 +37,41 @@ class HelpPage(host: MainActivity, private var topic: String?) : ColumnPage(host
         }
         val page = ui.column(heading(g.name), gap = 14)
         val address = ReceiverService.webAddress
-        if (topic == "windows" && address != null) page.addView(LinearLayout(host).apply {
+        val code = topic == "windows" || (topic == "android" && ReceiverService.secureAddress != null)
+        if (code && address != null) page.addView(LinearLayout(host).apply {
             orientation = if (ui.compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             addView(steps, if (ui.compact) Ui.wide() else Ui.share())
             addView(ui.qr("http://$address", 200).apply { (layoutParams as LinearLayout.LayoutParams).apply { if (ui.compact) topMargin = ui.dp(16) else marginStart = ui.dp(32) } })
         }, Ui.wide()) else page.addView(steps, Ui.wide())
         if (g.note.isNotEmpty()) page.addView(ui.text(g.note, 15f, ui.muted), Ui.wide())
+        if (topic == "trouble") report(page)
         page.addView(ui.button("Other devices") { go(null) }, Ui.hug())
         return page
+    }
+
+    /** For somebody who helps from afar. A phone can send it on; a TV shows it to a browser. */
+    private fun report(page: LinearLayout) {
+        page.addView(ui.section("Problem report"))
+        val card = ui.card(ui.text("If it still does not work, send this to whoever helps you. It holds versions, settings and recent messages. Names, addresses, links and codes are taken out.", 16f, ui.soft), gap = 14)
+        val address = ReceiverService.webAddress?.takeIf { ReceiverService.secureAddress != null }
+        if (!App.isTv) card.addView(ui.row(ui.button("Copy", primary = true) { withReport(::copy) }, ui.button("Send") { withReport(::send) }, gap = 12))
+        else if (address != null) card.addView(ui.text("On a phone or computer, open $address, choose Files, enter ${ShareCode.code ?: ShareCode.open()}, then open the report.", 18f, weight = 500))
+        else card.addView(ui.text("To read it on a phone or computer, turn on receiving and “Android and browsers” in Settings.", 16f, ui.muted))
+        page.addView(card, Ui.wide())
+    }
+
+    override fun close() = ShareCode.close()
+
+    private fun withReport(use: (String) -> Unit) = App.background { val r = ProblemReport.write(); App.ui { if (!host.isDestroyed) use(r) } }
+
+    private fun copy(r: String) {
+        (app.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("AirCast problem report", r))
+        app.say("Copied. Paste it into your message.")
+    }
+
+    private fun send(r: String) {
+        val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "AirCast problem report").putExtra(Intent.EXTRA_TEXT, r)
+        runCatching { host.startActivity(Intent.createChooser(i, "Send the report")) }.onFailure { copy(r) }
     }
 
     private fun guides(): Map<String, Guide> {
@@ -50,7 +81,7 @@ class HelpPage(host: MainActivity, private var topic: String?) : ColumnPage(host
             "iphone" to Guide("iPhone or iPad", R.drawable.ic_phone, listOf("Connect it to the same Wi-Fi as this device.", "Open Control Centre: swipe down from the top right corner.", "Tap Screen Mirroring, the two overlapping rectangles.", "Choose “$name”."),
                 "To send only a video or a song, tap the AirPlay button inside the app instead. Films from services such as Netflix show a black picture when mirrored, because those apps block it.", "iPhone or iPad"),
             "mac" to Guide("Mac", R.drawable.ic_laptop, listOf("Connect it to the same Wi-Fi.", "Open Control Centre in the menu bar.", "Choose Screen Mirroring, then “$name”."), short = "Mac"),
-            "android" to Guide("Android phone", R.drawable.ic_android, listOf("Install the same AirCast app on the phone.", "Open it and stay on Share.", "Choose “$name”, then allow screen capture.", "The first time, say yes on the TV."),
+            "android" to Guide("Android phone", R.drawable.ic_android, listOf("Install the AirCast app on the phone, from jackpison.github.io/AirCast", "Open it on the same Wi-Fi and choose “$name”, or scan the code on this screen.", "Allow screen capture on the phone.", "The first time, say yes here."),
                 "The phone needs the AirCast app: the Cast button in Android and in Google's apps lists only devices certified by Google, so AirCast cannot appear there. For videos, photos and music, any DLNA app such as BubbleUPnP or VLC can also send to “$name”.", "Android phone"),
             "windows" to Guide("Windows, Chromebook or Linux", R.drawable.ic_laptop, listOf("Open Chrome or Edge.", "Go to $address", "Follow the link. The browser warns about the certificate: choose Advanced, then Proceed. It is this device's own, so no public authority can vouch for it.", "Choose Share screen and pick what to show.", "For sound, switch on “Also share audio” in the window where you pick the screen."), short = "Other computer"),
             "firetv" to Guide("Opening by itself on Fire TV", R.drawable.ic_settings, listOf("On the Fire TV: Settings › My Fire TV › About, press OK on the name seven times, then turn on ADB debugging under Developer options.", "On a computer with adb: adb connect ${Networks.find(host)?.address?.hostAddress ?: "TV-ADDRESS"}", "Then: adb shell appops set com.aircast.app SYSTEM_ALERT_WINDOW allow", "Turn ADB debugging off again."),

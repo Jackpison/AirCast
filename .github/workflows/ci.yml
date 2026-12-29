@@ -58,9 +58,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libssl-dev ffmpeg python3-cryptography
       - run: cmake -S native/test -B build/native-test -DCMAKE_BUILD_TYPE=Debug "-DCMAKE_C_FLAGS=-fsanitize=address,undefined" "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined"
       - run: cmake --build build/native-test -j "$(nproc)"
-      - run: ctest --test-dir build/native-test --output-on-failure -j 3
-        env:
-          ASAN_OPTIONS: detect_leaks=0
+      - run: ctest --test-dir build/native-test --output-on-failure -j 3 # memory that is lost counts as a failure too
 
   browser:
     name: Browser page in Chromium
@@ -89,8 +87,8 @@ jobs:
       matrix:
         include:
           - { name: Windows, os: windows-2022 }
-          # The Mac app also builds (macos-15, macos-15-intel), but is not offered yet: add it here, in release.yml,
-          # in release-notes.sh and on the website to bring it back.
+          - { name: macOS on Apple chips, os: macos-15 }
+          - { name: macOS on Intel, os: macos-15-intel }
           # The oldest Ubuntu here, so that the result also runs on the Steam Deck and Raspberry Pi OS.
           - { name: Linux and Steam Deck, os: ubuntu-22.04 }
           - { name: Raspberry Pi, os: ubuntu-22.04-arm }

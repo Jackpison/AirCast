@@ -42,6 +42,7 @@ class MirrorSession(
     private var surfaceWidth = 0
     private var surfaceHeight = 0
     private var stage: GlStage? = null
+    private var opening: ArrayList<(GlStage) -> Unit>? = null // what waits for the stage
     private var display: GlStage.Output? = null
     private var recordEncoder: SurfaceEncoder? = null
     private var recordOutput: GlStage.Output? = null
@@ -125,18 +126,22 @@ class MirrorSession(
     /** Moves decoding onto the GL stage, for whatever needs more than a plain picture. */
     private fun withStage(block: (GlStage) -> Unit) {
         stage?.let { return block(it) }
+        opening?.let { it += block; return } // a second press while it opens must not open a second one
         val screen = surface ?: return
+        val waiting = arrayListOf(block)
+        opening = waiting
         val g = GlStage()
         g.open(pictureWidth.coerceAtLeast(16), pictureHeight.coerceAtLeast(16)) { input ->
             App.ui {
-                if (ended || input == null) { g.close(); if (input == null) view?.onMessage("This device cannot do that"); return@ui }
+                if (ended || input == null) { opening = null; g.close(); if (input == null) view?.onMessage("This device cannot do that"); return@ui }
                 decoder.setSurface(input, pace = true) {
                     App.ui {
+                        opening = null
                         if (ended) { g.close(); return@ui }
                         stage = g
                         // Another surface may have replaced this one while we waited.
                         (surface ?: screen).takeIf { it.isValid }?.let { display = g.add(it, surfaceWidth, surfaceHeight, timed = false) }
-                        block(g)
+                        waiting.forEach { it(g) }
                     }
                 }
             }
@@ -211,8 +216,8 @@ class MirrorSession(
 
     /** The sender has gone; release everything. */
     fun finished() {
-        if (ended) return
-        ended = true
+        // The remote control and the network can both get here at the same moment.
+        synchronized(this) { if (ended) return; ended = true }
         App.ui {
             stopRecording(); stopRelay()
             surface = null

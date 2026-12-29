@@ -66,23 +66,24 @@ class MediaPage(host: MainActivity, topic: String? = null) : ColumnPage(host) {
         ShareCode.close()
         problem = null; entries = emptyList(); stored = emptyList(); shown = PAGE; loadedOnce = false; loading = false
         when (val p = path.last()) {
-            is Stored -> if (allowed(p.kind)) { loadedOnce = true; load { stored = query(p.kind) } } else ask(needed(p.kind))
-            is Remote -> load { entries = p.server.browse(p.folder) }
+            is Stored -> if (allowed(p.kind)) { loadedOnce = true; load({ query(p.kind) }) { stored = it } } else ask(needed(p.kind))
+            is Remote -> load({ p.server.browse(p.folder) }) { entries = it }
             else -> {}
         }
         renew()
         host.focusPage()
     }
 
-    private fun load(block: () -> Unit) {
+    /** A slow folder may answer when another one is open already. Its list must not appear there. */
+    private fun <T> load(fetch: () -> T, done: (T) -> Unit) {
         val at = path.last()
         loading = true
         App.background {
-            val e = runCatching(block).exceptionOrNull()
+            val result = runCatching(fetch)
             App.ui {
                 if (path.last() !== at) return@ui
                 loading = false
-                if (e != null) problem = "This folder could not be opened. ${e.message.orEmpty()}"
+                result.onSuccess(done).onFailure { problem = "This folder could not be opened. ${it.message.orEmpty()}" }
                 host.refresh()
                 host.focusPage()
             }
@@ -138,7 +139,7 @@ class MediaPage(host: MainActivity, topic: String? = null) : ColumnPage(host) {
             is Stored -> when {
                 !allowed(p.kind) -> empty(R.drawable.ic_lock, "May AirCast see your ${p.title.lowercase()}?", "Android asks for this once. Nothing leaves this device unless you play it on another one.",
                     ui.button("Allow", primary = true) { ask(needed(p.kind)) })
-                stored.isEmpty() -> { if (!loadedOnce) { loadedOnce = true; load { stored = query(p.kind) }; say("Loading…") } else empty(icon(p.kind), "No ${p.title.lowercase()} here", "Files in this device's storage are listed on this page.") }
+                stored.isEmpty() -> { if (!loadedOnce) { loadedOnce = true; load({ query(p.kind) }) { stored = it }; say("Loading…") } else empty(icon(p.kind), "No ${p.title.lowercase()} here", "Files in this device's storage are listed on this page.") }
                 else -> { stored.take(shown).forEach { m -> add(icon(m.kind), m.title, detail(m)) { play(m) } }; more(stored.size) }
             }
             is Remote -> {

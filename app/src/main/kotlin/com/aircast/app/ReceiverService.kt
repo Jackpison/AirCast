@@ -48,6 +48,7 @@ class ReceiverService : Service() {
     private var multicast: WifiManager.MulticastLock? = null
     private var wifi: WifiManager.WifiLock? = null
     private var address: InetAddress? = null
+    private var network: Network? = null
     private var stopping = false
 
     private val hubListener = object : Hub.Listener {
@@ -63,7 +64,8 @@ class ReceiverService : Service() {
         override fun onLost(n: Network) = check(1500)
         private fun check(delay: Long) { work.removeCallbacks(recheck); work.postDelayed(recheck, delay) }
     }
-    private val recheck = Runnable { if (!stopping && Networks.find(this)?.address != address) restart() }
+    /** The same address over a new connection counts too: whatever listened on the old one may be cut off. */
+    private val recheck = Runnable { if (!stopping && Networks.find(this).let { it?.address != address || it?.network != network }) restart() }
 
     override fun onCreate() {
         super.onCreate()
@@ -110,8 +112,10 @@ class ReceiverService : Service() {
     private fun startAll() {
         if (stopping) return
         val prefs = app.prefs
-        val local = Networks.find(this)?.address
+        val home = Networks.find(this)
+        val local = home?.address
         address = local
+        network = home?.network
         problems = emptyList()
         if (local == null) { publish(); return }
         val failed = ArrayList<String>()

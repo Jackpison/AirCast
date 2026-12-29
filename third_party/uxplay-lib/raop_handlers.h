@@ -442,6 +442,7 @@ raop_handler_pairsetup_pin(raop_conn_t *conn,
         http_response_add_header(response, "Content-Type", "application/x-apple-binary-plist");
         return;
     }
+    plist_free(req_root_node);    /* AirCast: none of the three steps */
  authentication_failed:;
     http_response_init(response, "RTSP/1.0", 470, "Client Authentication Failure");
 }
@@ -1238,8 +1239,8 @@ raop_handler_set_parameter(raop_conn_t *conn,
             } else {
                 logger_log(raop->logger, LOGGER_WARNING, "RAOP not initialized at SET_PARAMETER");
             }
-            free(datastr);
         }
+        free(datastr);
     } else if (!strcmp(content_type, "image/jpeg") || !strcmp(content_type, "image/png")) {
         logger_log(raop->logger, LOGGER_DEBUG, "Got image data of %d bytes", datalen);
         if (conn->raop_rtp) {

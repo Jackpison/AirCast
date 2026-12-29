@@ -81,34 +81,57 @@ class SsdpResponder(
 ) : Closeable {
     class Target(val location: String, val headers: Map<String, String> = emptyMap())
 
-    private val socket = MulticastSocket(null as java.net.SocketAddress?).apply {
-        reuseAddress = true
-        bind(InetSocketAddress(Ssdp.PORT))
-        networkInterface = NetworkInterface.getByInetAddress(local)
-        timeToLive = 4
-        joinGroup(InetSocketAddress(Ssdp.GROUP, Ssdp.PORT), NetworkInterface.getByInetAddress(local))
-    }
+    private val group = InetSocketAddress(Ssdp.GROUP, Ssdp.PORT)
+    private val network = NetworkInterface.getByInetAddress(local)
+    @Volatile private var socket: MulticastSocket? = null
+    @Volatile private var closed = false
     private val sender = DatagramSocket(InetSocketAddress(local, 0))
     private val subnets = NetworkInterface.getByInetAddress(local)?.interfaceAddresses.orEmpty().mapNotNull { a -> a.address?.let { it to a.networkPrefixLength.toInt() } }
 
     init {
-        Thread(::listen, "AirCast-ssdp").apply { isDaemon = true; start() }
-        Thread({
-            try {
-                repeat(2) { notifyAll("ssdp:alive"); Thread.sleep(400) }
-                while (!socket.isClosed) { Thread.sleep(600_000); notifyAll("ssdp:alive") }
-            } catch (_: InterruptedException) {} catch (_: IOException) {}
-        }, "AirCast-ssdp-alive").apply { isDaemon = true; start() }
+        thread("AirCast-ssdp") { listen() }
+        thread("AirCast-ssdp-alive") {
+            repeat(2) { announce(); Thread.sleep(400) }
+            var minutes = 0
+            while (!closed) {
+                Thread.sleep(RENEW)
+                renew()
+                if (++minutes % 10 == 0) announce()
+            }
+        }
+    }
+
+    private fun thread(name: String, block: () -> Unit) = Thread({ try { block() } catch (_: InterruptedException) {} }, name).apply { isDaemon = true; start() }
+
+    private fun announce() { runCatching { notifyAll("ssdp:alive") } }
+
+    private fun open() = MulticastSocket(null as java.net.SocketAddress?).apply {
+        try {
+            reuseAddress = true
+            bind(InetSocketAddress(Ssdp.PORT))
+            networkInterface = network
+            timeToLive = 4
+            joinGroup(group, network)
+        } catch (e: IOException) { close(); throw e }
+    }
+
+    /** Many routers forget who wants these questions after some minutes, and then keep them back. Joining again reminds them. */
+    private fun renew() {
+        val s = socket ?: return
+        runCatching { s.leaveGroup(group, network) }
+        runCatching { s.joinGroup(group, network) }.onFailure { s.close() } // and listen() opens a new one
     }
 
     private fun usn(target: String) = if (target == "uuid:$uuid") target else "uuid:$uuid::$target"
 
     private fun listen() {
         val buffer = ByteArray(4096)
-        while (!socket.isClosed) {
+        while (!closed) {
             val packet = DatagramPacket(buffer, buffer.size)
             try {
-                socket.receive(packet)
+                // Just after the device starts, the network may not take this yet. It is tried until it does.
+                val s = socket ?: open().also { socket = it; if (closed) it.close() }
+                try { s.receive(packet) } catch (e: IOException) { s.close(); throw e }
                 // Replies are larger than questions; a forged sender must not turn us against someone on the internet.
                 val from = packet.address
                 if (!isNearby(from)) continue
@@ -120,11 +143,11 @@ class SsdpResponder(
                     if (matches) send(reply(type, target), packet.socketAddress)
                 }
             } catch (e: IOException) {
-                if (socket.isClosed) return
+                // A reply that could not be sent is no reason to stop listening.
+                if (socket?.isClosed != false) { socket = null; if (!closed) Thread.sleep(PAUSE) }
             }
         }
     }
-
 
     private fun isNearby(a: InetAddress) = a.isSiteLocalAddress || a.isLinkLocalAddress || a.isLoopbackAddress ||
         subnets.any { (own, bits) -> Ssdp.sameSubnet(own.address, a.address, bits) }
@@ -151,11 +174,14 @@ class SsdpResponder(
     }
 
     override fun close() {
+        closed = true
         // Sending is network work, and Android forbids that on the main thread.
         Thread({
             runCatching { notifyAll("ssdp:byebye") }
             sender.close()
-            socket.close()
+            socket?.close()
         }, "AirCast-ssdp-bye").start()
     }
+
+    private companion object { const val PAUSE = 1000L; const val RENEW = 60_000L }
 }

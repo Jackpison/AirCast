@@ -31,9 +31,13 @@ import kotlin.concurrent.thread
  */
 object Finder {
     const val WEB_PORT = 8080
+    private val WAYS = listOf("ask", "airplay", "airplay-direct", "known", "look")
 
     /** [id] is empty when the device did not say; it then counts as the device at [host]. */
     data class Receiver(val id: String, val name: String, val host: String, val port: Int)
+
+    /** What each way of the last search heard, for a problem report. */
+    @Volatile var lastSearch: List<String> = listOf("no search yet"); private set
 
     /** Why there is no AirCast at an address. */
     enum class Missing { UNREACHABLE, NOT_OPEN }
@@ -45,22 +49,28 @@ object Finder {
     fun search(local: InetAddress?, known: String? = null, seconds: Int = 5, found: (Receiver) -> Unit): Int {
         val seen = ConcurrentHashMap.newKeySet<String>()
         val alive = ConcurrentHashMap.newKeySet<String>()
+        val heard = ConcurrentHashMap<String, Int>()
+        fun count(way: String) { heard.merge(way, 1, Int::plus) }
+        val began = System.nanoTime()
         fun report(r: Receiver) { alive += r.host; if (seen.add(r.host)) found(r) }
         val own = local?.hostAddress
         val visited = ConcurrentHashMap.newKeySet<String>()
         fun visitOnce(host: String) { if (host != own && host !in seen && visited.add(host)) at(host)?.let(::report) }
+        val failed = ConcurrentHashMap<String, String>()
         val ways = listOf<Pair<String, () -> Unit>>(
-            "ask" to { Ssdp.search(Ssdp.AIRCAST_TYPE, local, seconds) { f -> answered(f)?.let(::report) } },
-            "airplay" to { airPlay(local, seconds, 5353) { alive += it.hostAddress!!; thread(isDaemon = true) { runCatching { visitOnce(it.hostAddress!!) } } } },
+            "ask" to { Ssdp.search(Ssdp.AIRCAST_TYPE, local, seconds) { f -> count("ask"); answered(f)?.let(::report) } },
+            "airplay" to { airPlay(local, seconds, 5353) { count("airplay"); alive += it.hostAddress!!; thread(isDaemon = true) { runCatching { visitOnce(it.hostAddress!!) } } } },
             // Where the port above is not to be had, or the router drops answers to everyone, this asks for an answer to itself.
-            "airplay-direct" to { airPlay(local, seconds, 0) { alive += it.hostAddress!!; thread(isDaemon = true) { runCatching { visitOnce(it.hostAddress!!) } } } },
-            "known" to { if (!known.isNullOrEmpty()) visitOnce(known) },
+            "airplay-direct" to { airPlay(local, seconds, 0) { count("airplay-direct"); alive += it.hostAddress!!; thread(isDaemon = true) { runCatching { visitOnce(it.hostAddress!!) } } } },
+            "known" to { if (!known.isNullOrEmpty()) { visitOnce(known); if (known in seen) count("known") } },
             "look" to {
                 Thread.sleep(700) // the quick ways are usually enough
-                if (seen.isEmpty() && local is Inet4Address && local.isSiteLocalAddress) look(neighbours(local), WEB_PORT, { alive += it.hostAddress!! }, ::report)
+                if (seen.isEmpty() && local is Inet4Address && local.isSiteLocalAddress) look(neighbours(local), WEB_PORT, { count("look"); alive += it.hostAddress!! }, ::report)
             },
-        ).map { (name, way) -> thread(name = "AirCast-$name", isDaemon = true) { runCatching(way) } }
+        ).map { (name, way) -> thread(name = "AirCast-$name", isDaemon = true) { runCatching(way).onFailure { failed[name] = it.javaClass.simpleName + ": " + it.message } } }
         ways.forEach { it.join() }
+        lastSearch = listOf("${seen.size} found, ${alive.size} devices answered, in ${(System.nanoTime() - began) / 1_000_000} ms, from ${own ?: "no address"}") +
+            WAYS.map { "$it: ${failed[it] ?: "${heard[it] ?: 0} answers"}" }
         return alive.size
     }
 

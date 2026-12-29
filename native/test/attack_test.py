@@ -106,12 +106,17 @@ def second_step_after_a_broken_first(client):
     client.post("/pair-verify", b"\0\0\0\0" + bytes(64))
 
 
+def nonsense_instead_of_pairing(client):
+    for body in ({"unknown": 1}, {"pk": bytes(256)}, {"epk": bytes(32)}, {"method": "other", "user": "x"}):
+        assert client.post("/pair-setup-pin", body)[0] != 401, "it answers"
+
+
 def no_pairing_at_all(client):
     assert verify(client, Ed25519PrivateKey.generate()) in (0, 401)
 
 
 failed = 0
-for attack in (skip_the_pin, finish_without_starting, zero_public_value, zero_exchange_key, second_step_first, second_step_after_a_broken_first, no_pairing_at_all):
+for attack in (skip_the_pin, finish_without_starting, zero_public_value, zero_exchange_key, second_step_first, second_step_after_a_broken_first, nonsense_instead_of_pairing, no_pairing_at_all):
     with tempfile.TemporaryDirectory(prefix="aircast-attack-") as out:
         p = subprocess.Popen([sys.argv[1], out, "pin"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
         port = int(p.stdout.readline().split()[1])

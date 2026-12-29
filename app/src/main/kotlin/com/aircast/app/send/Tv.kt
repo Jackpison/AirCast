@@ -2,6 +2,7 @@ package com.aircast.app.send
 
 import com.aircast.app.App
 import com.aircast.core.Finder
+import com.aircast.core.WebPages
 import java.net.InetAddress
 
 /** An AirCast TV found on the network, or typed in by address. */
@@ -18,11 +19,27 @@ data class Tv(val id: String, val name: String, val host: String, val port: Int)
         }
 
         fun typed(text: String): Address? {
-            val plain = text.trim().removePrefix("https://").removePrefix("http://").substringBefore('/')
+            val plain = text.trim().substringAfter("://").substringBefore('/')
             val host = plain.substringBefore(':')
             val port = if (':' in plain) plain.substringAfter(':').toIntOrNull()?.takeIf { it in 1..65535 } ?: return null else null
             val valid = host.split('.').let { p -> p.size == 4 && p.all { (it.toIntOrNull() ?: -1) in 0..255 } }
             return if (valid) Address(host, port) else null
+        }
+
+        /** What a TV's code or a link says. Only addresses at home count, so that no website can point a phone elsewhere. */
+        fun scanned(text: String): Address? {
+            if (text.substringBefore("://", "") !in setOf("http", WebPages.APP_SCHEME)) return null
+            return typed(text)?.takeIf { InetAddress.getByName(it.host).isSiteLocalAddress }
+        }
+
+        /** The TV that this phone shared to last, also when the router has given it another address since. Blocks for some seconds. */
+        fun last(local: InetAddress?): Tv? {
+            val p = App.instance.prefs
+            val there = p.lastTv.ifEmpty { return null }.let { at(Address(it, null)) }
+            if (there != null && (p.lastTvId.isEmpty() || there.id == p.lastTvId)) return there
+            var moved: Tv? = null
+            search(local) { if (it.id == p.lastTvId) moved = it }
+            return moved
         }
 
         /** The TV at an address, or null. Blocks for some seconds at most. */

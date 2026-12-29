@@ -102,7 +102,10 @@ class Prefs(private val context: Context) {
 
     fun pinnedCertificate(tv: String): String? = store.getString("tv.$tv", null)
     fun pinCertificate(tv: String, fingerprint: String?) = store.edit().putString("tv.$tv", fingerprint).apply()
+    /** The address, name and id of the TV that this phone shared to last. */
     var lastTv by Text("lastTv") { "" }
+    var lastTvName by Text("lastTvName") { "" }
+    var lastTvId by Text("lastTvId") { "" }
 
     var accessMode: AccessMode
         get() = runCatching { AccessMode.valueOf(store.getString("access", null)!!) }.getOrDefault(AccessMode.ASK)

@@ -134,6 +134,29 @@ class DlnaTest {
         }
     }
 
+    /** What Android does to an app's sockets when it sees fit. */
+    private fun cut(owner: Any, field: String) = owner.javaClass.getDeclaredField(field).apply { isAccessible = true }.let { (it.get(owner) as java.io.Closeable).close() }
+
+    @Test fun `is found again after its sockets were cut`() {
+        val local = java.net.NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && it.supportsMulticast() && !it.isLoopback }
+            .flatMap { it.inetAddresses.toList() }.firstOrNull { it is java.net.Inet4Address }
+        org.junit.Assume.assumeNotNull(local)
+        HttpServer(0, name = "test") { HttpResponse.text(200, "here") }.use { web ->
+            SsdpResponder(local as InetAddress, "abcd", mapOf(Ssdp.AIRCAST_TYPE to SsdpResponder.Target("http://${local.hostAddress}:1/x"))).use { ssdp ->
+                Thread.sleep(300)
+                cut(web, "server"); cut(ssdp, "socket")
+                Thread.sleep(1600)
+                Socket("127.0.0.1", web.port).use { s ->
+                    s.getOutputStream().write("GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n".toByteArray())
+                    assertTrue(s.getInputStream().reader().readText().endsWith("here"))
+                }
+                val found = CopyOnWriteArrayList<Ssdp.Found>()
+                Ssdp.search(Ssdp.AIRCAST_TYPE, local, 2) { found += it }
+                assertEquals(1, found.size)
+            }
+        }
+    }
+
     @Test fun `a device that was not approved changes nothing`() {
         allowed = false
         for ((service, action) in listOf("AVTransport" to "Play", "AVTransport" to "Pause", "AVTransport" to "Stop", "AVTransport" to "Next",

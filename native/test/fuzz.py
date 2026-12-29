@@ -76,6 +76,8 @@ def requests():
         ("GET", "/playback-info", HTTP, None, b"", session),
         ("PUT", "/setProperty?selectedMediaArray", HTTP, PLIST, {"value": []}, session),
         ("GET", "/master.m3u8", HTTP, None, b"", ""),
+        ("POST", "/fp-setup2", HTTP, OCTET, b"FPLY\3\1\1", session),
+        ("POST", "/fp-setup2", HTTP, None, b"", session),
         ("POST", "/stop", HTTP, None, b"", session),
     ]
 

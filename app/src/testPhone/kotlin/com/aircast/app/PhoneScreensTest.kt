@@ -1,11 +1,17 @@
 package com.aircast.app
 
+import android.content.pm.PackageManager
 import android.view.KeyEvent
+import com.aircast.app.send.ShareTile
 import com.aircast.app.send.Tv
+import com.aircast.app.ui.MainActivity
+import com.aircast.app.ui.ScanActivity
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -37,6 +43,46 @@ class PhoneScreensTest : Screens(false) {
         assertEquals("192.168.1.45" to 8080, Tv.typed(" 192.168.1.45:8080")!!.let { it.host to it.port })
         assertEquals("192.168.1.45" to 8081, Tv.typed("http://192.168.1.45:8081/")!!.let { it.host to it.port })
         for (wrong in listOf("", "192.168.1.", "192.168.1.458080", "192.168.1.45:", "tv")) assertNull(wrong, Tv.typed(wrong))
+    }
+
+    @Test fun `offers the camera and the last TV`() {
+        shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
+        app.prefs.lastTv = "192.168.1.45"; app.prefs.lastTvName = "Bedroom"; app.prefs.lastTvId = "abc"
+        open()
+        assertShows("Scan the code on the TV"); assertShows("Bedroom"); assertShows("Connect again"); assertShows("Quick settings button"); shot("phone-share-last")
+        tap("Scan the code on the TV")
+        assertEquals(ScanActivity::class.java.name, shadowOf(activity).nextStartedActivityForResult.intent.component!!.className)
+    }
+
+    @Test fun `takes codes and links of devices at home only`() {
+        for (good in listOf("http://192.168.1.45:8080/", "aircast://192.168.1.45:8080/", "http://10.0.0.7")) assertEquals(good, Tv.typed(good)!!.host, Tv.scanned(good)?.host)
+        for (bad in listOf("http://8.8.8.8:8080/", "aircast://93.184.216.34/", "https://example.com/", "192.168.1.45", "ftp://192.168.1.45/", "aircast://", "WIFI:S:home;;")) assertNull(bad, Tv.scanned(bad))
+    }
+
+    @Test fun `the scanner hands back an address and nothing else`() {
+        val scan = Robolectric.buildActivity(ScanActivity::class.java).setup().get()
+        scan.onCode("https://example.com/menu"); settle()
+        assertFalse(scan.isFinishing)
+        scan.onCode("http://192.168.1.45:8080/"); settle()
+        assertTrue(scan.isFinishing)
+        assertEquals("http://192.168.1.45:8080/", shadowOf(scan).resultIntent.getStringExtra(ScanActivity.ADDRESS))
+    }
+
+    @Test fun `the quick settings button opens sharing`() {
+        val tile = Robolectric.buildService(ShareTile::class.java).create().get()
+        tile.onStartListening() // the click needs a real panel around it
+        assertEquals(MainActivity.CONNECT, ShareTile.intent(app).action)
+        activity = Robolectric.buildActivity(MainActivity::class.java, ShareTile.intent(app)).setup().get(); settle()
+        assertShows("Share this phone")
+    }
+
+    @Test fun `makes a problem report without names`() {
+        app.prefs.lastTv = "192.168.1.45"; app.prefs.lastTvName = "Grandma's TV"
+        open(); tap("Settings"); tap("Help"); tap("Something is not working")
+        assertShows("Problem report"); assertShows("Copy"); shot("phone-report")
+        val r = ProblemReport.write()
+        for (wanted in listOf("AirCast", "Wi-Fi, 5 GHz", "last search", "Messages")) assertTrue("$wanted in $r", wanted in r)
+        for (private in listOf("Grandma", "Living room", "192.168.")) assertFalse("$private in $r", private in r)
     }
 
     @Test fun `asks for nothing that only a TV needs`() {

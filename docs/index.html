@@ -7,7 +7,7 @@
 <meta name="description" content="A free app that shows your iPhone, Android phone or computer on a TV or another computer.">
 <meta name="theme-color" content="#0a0a0a">
 <meta property="og:title" content="AirCast: your phone on the TV">
-<meta property="og:description" content="Free screen mirroring for Fire TV Stick, Android TV, Google TV, Windows, Linux and Raspberry Pi.">
+<meta property="og:description" content="Free screen mirroring for Fire TV Stick, Android TV, Google TV, Windows, Mac, Linux and Raspberry Pi.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -26,7 +26,7 @@
     </div>
     <div class="lead">
       <p>AirCast turns a TV or a computer into a wireless screen for the phones at home. Free, with no account and no ads.</p>
-      <p class="actions"><a class="button" data-file="TV.apk" href="https://github.com/Jackpison/AirCast/releases/latest">Download for TV</a> <a class="plain" href="#download">Windows, Linux and phones</a></p>
+      <p class="actions"><a class="button" data-file="TV.apk" href="https://github.com/Jackpison/AirCast/releases/latest">Download for TV</a> <a class="plain" href="#download">Windows, Mac, Linux and phones</a></p>
     </div>
     <figure class="tv"><img src="tv-home.png" width="1920" height="1080" alt="AirCast's home screen on a TV, showing the TV's name in large letters and how to connect from each device"></figure>
   </section>
@@ -50,7 +50,8 @@
         <ol>
           <li>Install <a href="#download">AirCast for phones</a>.</li>
           <li>Open it and stay on Share.</li>
-          <li>Choose your TV, then allow screen capture.</li>
+          <li>Choose your TV, or scan the code it shows under Help › Android phone.</li>
+          <li>Allow screen capture.</li>
         </ol>
         <p>Google's own Cast button accepts only devices certified by Google, so AirCast cannot appear there. DLNA apps such as BubbleUPnP and VLC can send videos, music and photos too.</p>
       </div>
@@ -81,6 +82,8 @@
       <a data-file="Android.apk" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.500" y="1.500" width="11" height="21" rx="2.500"/><path d="M10.500 4.500h3"/></svg><b>Android phone</b><small>To share from it</small></a>
       <a data-file="Windows-setup.exe" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4V11.5H3zM12.5 4.1 21 3V11.5H12.5zM3 13h7.500v7.100L3 19zM12.500 13H21v8.500l-8.500-1.200z"/></svg><b>Windows installer</b><small>Windows 10 and 11, 64-bit</small></a>
       <a data-file="Windows-portable.zip" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="8" width="10" height="14" rx="2"/><path d="M9 8V2h6v6M11 4.500v1M13 4.500v1"/></svg><b>Windows portable</b><small>Unzip and open, also from a USB stick</small></a>
+      <a data-file="macOS-AppleSilicon.dmg" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.500"/><path d="M1.500 19.500h21"/></svg><b>Mac with Apple chip</b><small>M1 and newer</small></a>
+      <a data-file="macOS-Intel.dmg" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.500"/><path d="M1.500 19.500h21"/></svg><b>Mac with Intel chip</b><small>macOS 11 and newer</small></a>
       <a data-file="Linux.AppImage" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="4" width="19" height="16" rx="2"/><path d="m6.500 9 3 3-3 3M12.500 15h5"/></svg><b>Linux</b><small>AppImage for 64-bit PCs</small></a>
       <a data-file="Linux.AppImage" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.500" y="6.500" width="21" height="11" rx="4"/><rect x="7" y="8.500" width="10" height="7" rx=".800"/><path d="M4.300 11v2M3.300 12h2M19.700 11.200v0M19.700 13v0"/></svg><b>Steam Deck</b><small>The same AppImage, in desktop mode</small></a>
       <a data-file="RaspberryPi.deb" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9.500" y="9.500" width="5" height="5"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg><b>Raspberry Pi 5</b><small>64-bit Raspberry Pi OS</small></a>
@@ -125,7 +128,7 @@
     <h3>On an Android phone</h3>
     <p class="note">Open the downloaded file and allow your browser to install apps. AirCast does not come from the Play Store, so Google Play Protect may warn about it or stop it. If you trust the file, choose <b>More details</b>, then <b>Install anyway</b>.</p>
     <h3>On a computer</h3>
-    <p class="note">The packages are not signed with a paid certificate. Windows may show a blue warning: choose <b>More info</b>, then <b>Run anyway</b>, and allow AirCast through the firewall on private networks. On Linux, make the AppImage executable first.</p>
+    <p class="note">The packages are not signed with a paid certificate. Windows may show a blue warning: choose <b>More info</b>, then <b>Run anyway</b>, and allow AirCast through the firewall on private networks. On a Mac, try to open AirCast once, then allow it under <b>System Settings › Privacy &amp; Security › Open Anyway</b>. On Linux, make the AppImage executable first.</p>
   </section>
 
   <section class="limits">

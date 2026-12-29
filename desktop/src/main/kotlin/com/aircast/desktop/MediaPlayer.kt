@@ -173,7 +173,7 @@ class MediaPlayer(private val onChange: () -> Unit) : MediaControl {
                     if (video != null && v != null && packet.stream_index() == v.index()) {
                         packet.pts(us(packet.pts(), stream, base)); packet.dts(us(packet.dts(), stream, base))
                         video.decode(packet) { p ->
-                            if (p.showAtUs < startMs * 1000 - 40_000) { p.close(); return@decode } // up to the wanted position
+                            if (!current() || p.showAtUs < startMs * 1000 - 40_000) { p.close(); return@decode } // up to the wanted position
                             begin(p.showAtUs); late(p.showAtUs)
                             pictures.addLast(p)
                         }

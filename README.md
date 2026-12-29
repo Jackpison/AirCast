@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Jackpison/AirCast/actions/workflows/ci.yml/badge.svg)](https://github.com/Jackpison/AirCast/actions/workflows/ci.yml)
 
-Show your phone on the big screen. AirCast is a free app that turns a Fire TV Stick, Android TV, Google TV, Windows PC, Linux PC, Steam Deck or Raspberry Pi into a wireless screen.
+Show your phone on the big screen. AirCast is a free app that turns a Fire TV Stick, Android TV, Google TV, Windows PC, Mac, Linux PC, Steam Deck or Raspberry Pi into a wireless screen.
 
 No account, no ads, no paid features. Screens go straight from one device to the other over your home network.
 
@@ -17,6 +17,7 @@ Every release has a file for each device. The [website](https://jackpison.github
 | Fire TV with Fire OS 6 or newer | `AirCast-X.Y.Z-TV.apk` |
 | Android TV and Google TV with Android 7.1 or newer | `AirCast-X.Y.Z-TV.apk` |
 | Windows 10 or 11 | Installer `AirCast-X.Y.Z-Windows-setup.exe`, or portable `AirCast-X.Y.Z-Windows-portable.zip` |
+| Mac | `AirCast-X.Y.Z-macOS-AppleSilicon.dmg`, or `-macOS-Intel.dmg` |
 | Linux, Steam Deck | `AirCast-X.Y.Z-Linux.AppImage`, or `-Linux.deb` |
 | Raspberry Pi 4 and 5, 64-bit | `AirCast-X.Y.Z-RaspberryPi.deb` |
 
@@ -34,7 +35,7 @@ It does not run on Fire TV Sticks with Vega OS, on Samsung, LG or Roku TVs, or o
 | From | How | Install anything? |
 |---|---|---|
 | iPhone, iPad, Mac | Control Centre › Screen Mirroring, or the AirPlay button in an app | No |
-| Android phone | AirCast on the phone › Share | The phone app |
+| Android phone | AirCast on the phone › Share. Choose the TV, or scan the code on it. The quick settings button connects to the last TV | The phone app |
 | Windows, Chromebook, Linux | Open the address shown on the big screen in Chrome or Edge. For sound, switch on **Also share audio** in the browser's window | No |
 | Media apps on any device | Any DLNA app, such as BubbleUPnP or VLC | A DLNA app |
 | Plex, Jellyfin, a NAS | AirCast on the TV › Media | No |
@@ -53,6 +54,7 @@ On a TV:
 - Hardware decoding, and an adjustable delay for games or weak Wi-Fi.
 - **Updates in the app:** AirCast tells you about a new version and installs it. No need to visit a website on the TV again.
 - Waits in the background and starts with the TV.
+- **Problem report** under Help › Something is not working: versions, settings and recent messages for whoever helps you, without names, addresses, links or codes.
 
 On a computer, AirCast receives the same senders, up to four at once, in a window or full screen, with approval or a PIN. It records them, and plays the videos, music and photos in your own folders. The second TV, media servers and subtitles are only in the TV app. It tells you about new versions, and you download them yourself.
 
@@ -81,7 +83,7 @@ adb install AirCast-*-TV.apk
 
 ### On an Android phone
 
-Install `AirCast-X.Y.Z-Android.apk`. It does not come from the Play Store, so **Google Play Protect** may warn about it or stop it, because it does not know the app and the app can capture the screen. The phone app asks for no permission it does not need: it cannot install apps, start by itself or draw over other apps. If you trust the file, choose **More details › Install anyway**.
+Install `AirCast-X.Y.Z-Android.apk`. It does not come from the Play Store, so **Google Play Protect** may warn about it or stop it, because it does not know the app and the app can capture the screen. The phone app asks for no permission it does not need: it cannot start by itself or draw over other apps, it uses the camera only while you scan a code, and Android asks you before each update is installed. If you trust the file, choose **More details › Install anyway**.
 
 ### On a computer
 
@@ -90,6 +92,7 @@ The packages come from this repository's own build, but are not signed with a pa
 - **Windows installer:** choose *Only for me* (no administrator needed) or everyone on the computer. A new version installs over the old one and keeps your settings.
 - **Windows portable:** unzip it anywhere, even on a USB stick, and open `AirCast.exe`. Settings stay in its `Data` folder.
 - **Windows, either one:** at the blue warning, choose **More info › Run anyway**. When Windows asks, allow AirCast on private networks, or no device can find it.
+- **Mac:** open the file and drag AirCast to Applications. Open it once, then allow it under **System Settings › Privacy & Security › Open Anyway**. Allow it to find devices on the local network. If your Mac's own AirPlay Receiver is on, both names appear on the iPhone.
 - **Linux and Steam Deck:** make the AppImage executable, then open it. On the Steam Deck, use desktop mode.
 - **Raspberry Pi and Debian:** `sudo apt install ./AirCast-*.deb`
 
@@ -146,12 +149,14 @@ On Android TV, Google TV and phones, use **Settings › General › Open by itse
 | Browser sharing | In real Chromium against the real receiver code, with picture, sound and PIN |
 | Connecting and leaving | A simulated iPhone connects 20 times and leaves in five ways, half of the time coming straight back |
 | DLNA, access control, recording layout, sync | Unit tests |
-| Windows, Linux and Raspberry Pi | Built, tested and started on each system by GitHub, including a recording. The Windows installer installs, updates and uninstalls there, and the portable zip keeps its settings in its folder. On Linux, a simulated iPhone's picture and sound were played too |
+| Windows, Mac, Linux and Raspberry Pi | Built, tested and started on each system by GitHub, including a recording. The Windows installer installs, updates and uninstalls there, and the portable zip keeps its settings in its folder. On Linux, a simulated iPhone's picture and sound were played too |
+| Scanning a code | The codes that TV and computer draw are read back, also noisy, dim, turned and light on dark. With a real camera: **not yet** |
+| Problem report | What is private is taken out: names, addresses, links, codes and ids |
 | Every screen of the app, on TV and phone | Rendered and driven with a simulated remote |
 | The whole app on an emulated Android 11 TV | A simulated iPhone was approved with the remote, and its picture and sound played; an older version found, downloaded and installed an update |
 | Real iPhone 15 Pro Max to a Fire TV Stick and an Android TV | Picture and sound work well with 0.2.0 on the Fire TV Stick. The quicker video start of 0.2.1 is **not yet** confirmed there |
-| Real Android phone to a Fire TV Stick | The phone app did not find the TV up to 0.2.1. The new search of 0.2.2 is **not yet** confirmed there |
-| Real Windows PC, Steam Deck and Raspberry Pi | **Not yet** |
+| Real Android phone to a Fire TV Stick | The phone found the TV once the TV had 0.2.2. Sharing the screen from it is **not yet** confirmed |
+| Real Windows PC, Mac, Steam Deck and Raspberry Pi | **Not yet** |
 
 ## Build
 
@@ -206,7 +211,7 @@ The second needs Python with `cryptography`, and ffmpeg; the third needs Playwri
 ### Release
 
 1. Set `versionName` in `app/build.gradle.kts`, give that version a section in [CHANGELOG.md](CHANGELOG.md), and push.
-2. On GitHub, open **Releases › Draft a new release**, type the tag `v` plus that version, such as `v0.2.2`, and publish. Leave the title and notes empty. Pushing the tag with git works too.
+2. On GitHub, open **Releases › Draft a new release**, type the tag `v` plus that version, such as `v0.3.0`, and publish. Leave the title and notes empty. Pushing the tag with git works too.
 
 Work goes to the `dev` branch first, and to `main` once every check has passed there.
 
@@ -217,7 +222,7 @@ GitHub then tests everything, builds the apps for every system, attaches them, a
 - `core/`: what every version shares, in plain Kotlin: the cast connection, DLNA, access control, sync, and the browser pages
 - `native/`: the bridge to the AirPlay library, and its tests with a simulated iPhone
 - `app/`: the Android app. `src/tv` and `src/phone` hold what only one of them has
-- `desktop/`: the app for Windows and Linux. It also builds and runs on macOS, but there is no download yet
+- `desktop/`: the app for Windows, macOS and Linux
 - `scripts/`: building, packaging and release notes
 - `assets/`: how the artwork is made
 - `third_party/`: the AirPlay library and its dependencies, listed in `third_party/README.md`
