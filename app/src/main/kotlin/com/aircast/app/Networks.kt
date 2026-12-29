@@ -35,6 +35,9 @@ object Networks {
         }.getOrNull()
     }
 
+    @Suppress("DEPRECATION")
+    fun vpn(c: Context) = connectivity(c).let { m -> m.allNetworks.any { m.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true } }
+
     /**
      * Makes this phone reach the TV over the home network, also while a VPN is on or while Android prefers mobile data
      * because the Wi-Fi has no internet. Null, or a VPN that forbids it, leaves everything as it was.

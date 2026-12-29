@@ -159,7 +159,7 @@ class ScreenShareService : Service(), CastSender.Listener {
     }
     override fun onReady() = App.ui {
         if (ended) return@ui
-        app.prefs.lastTv = tv!!.host
+        tv!!.let { app.prefs.lastTv = it.host; app.prefs.lastTvName = it.name; app.prefs.lastTvId = it.id }
         startPicture(); startSound()
         (getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).registerDisplayListener(turning, null)
         App.later(500, tick)

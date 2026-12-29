@@ -9,6 +9,7 @@ java {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
+    implementation("com.google.zxing:core:3.5.3")
     compileOnly("org.json:json:20240303") // Android ships org.json
     testImplementation("org.json:json:20240303")
     testImplementation("junit:junit:4.13.2")

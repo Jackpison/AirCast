@@ -54,10 +54,23 @@ class MainActivity : PromptActivity(), Hub.Listener {
         build()
         if (!opened && state == null && prefs.intro && animates(this)) intro = Intro(ui) { intro?.let(root::removeView); intro = null }.also { root.addView(it, Ui.fill()); it.play() }
         opened = true
+        if (state == null) handle(intent)
         if (prefs.receiving) ReceiverService.start(this)
         if (Build.VERSION.SDK_INT >= 33 && !App.isTv && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
         }
+    }
+
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); intent = i; handle(i) }
+
+    /** The quick settings button, or a link on a TV's page. */
+    private fun handle(i: Intent) {
+        if (Section.SHARE !in sections) return
+        val link = i.dataString
+        if (i.action != CONNECT && link == null) return
+        open(Section.SHARE)
+        (page as? SharePage)?.run { if (link != null) openLink(link) else connectLast() }
+        intent = Intent(this, MainActivity::class.java) // once is enough, also when the phone turns
     }
 
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putString("section", section.name) }
@@ -230,7 +243,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
     }
 
     @Deprecated("Deprecated in Java")
-    override fun onActivityResult(request: Int, result: Int, data: Intent?) { (page as? SharePage)?.onCapture(result, data) }
+    override fun onActivityResult(request: Int, result: Int, data: Intent?) { (page as? SharePage)?.onResult(request, result, data) }
 
     override fun onRequestPermissionsResult(request: Int, permissions: Array<out String>, results: IntArray) {
         when (request) { SharePage.SOUND -> (page as? SharePage)?.askCapture(); MediaPage.FILES -> refresh() }
@@ -245,9 +258,10 @@ class MainActivity : PromptActivity(), Hub.Listener {
         return super.dispatchKeyEvent(e)
     }
 
-    private companion object {
-        const val MENU = 208
+    companion object {
+        const val CONNECT = "com.aircast.app.CONNECT"
+        private const val MENU = 208
         /** Coming back to an app that still runs should be instant. */
-        var opened = false
+        private var opened = false
     }
 }

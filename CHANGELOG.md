@@ -4,6 +4,15 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
+## [0.3.0] - 2026-12-29
+
+### Added
+
+- **Scan to connect.** Choose Android phone on the TV, then "Scan the code on the TV" in the phone app. No searching and no address to type. The phone's own camera works too: the page it opens has a button for the app.
+- **One tap to share.** A button for Android's quick settings connects to the last TV, also when its address has changed. The Share page has the last TV at the top.
+- **Problem report.** Help › Something is not working makes a text with versions, settings and recent messages. Names, addresses, links and codes are taken out before anyone sees it.
+- **AirCast for Mac,** with an Apple chip or an Intel chip.
+
 ## [0.2.2] - 2026-12-29
 
 ### Changed

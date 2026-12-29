@@ -3,6 +3,7 @@ package com.aircast.desktop
 import com.aircast.core.AccessControl
 import com.aircast.core.AccessMode
 import com.aircast.core.MediaKind
+import com.aircast.core.Qr
 import java.awt.AlphaComposite
 import java.awt.BasicStroke
 import java.awt.Color
@@ -25,6 +26,7 @@ interface Actions {
     fun toggleFullScreen()
     fun openLink(url: String)
     fun restartReceivers()
+    fun copy(text: String)
 }
 
 /**
@@ -385,19 +387,33 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
         private fun help() {
             title("How to share")
             val name = "“${settings.name}”"
+            val web = receiver.webAddress
             val cards = listOf(
                 Triple("phone", "iPhone, iPad, Mac", "1. Connect it to the same network as this computer.\n2. Open Control Centre and choose Screen Mirroring.\n3. Pick $name.\n\nTo send one video or song, tap the AirPlay button inside the app instead."),
-                Triple("android", "Android phone", "1. Install the AirCast app on the phone.\n2. Open it and stay on Share.\n3. Choose $name.\n\nThe Cast button in Google's apps lists only devices certified by Google, so AirCast cannot appear there. DLNA apps such as VLC work."),
-                Triple("laptop", "Another computer", "1. Open Chrome or Edge.\n2. Go to ${receiver.webAddress ?: "…"}\n3. Accept the certificate: Advanced, then Proceed.\n4. Choose Share screen. For sound, switch on “Also share audio”."))
+                Triple("android", "Android phone", "1. Install the AirCast app on the phone.\n2. On Share, choose $name, or scan this code.\n3. Allow screen capture."),
+                Triple("laptop", "Another computer", "1. Open Chrome or Edge.\n2. Go to ${web ?: "…"}\n3. Accept the certificate: Advanced, then Proceed.\n4. Choose Share screen. For sound, switch on “Also share audio”."))
             val tile = (w - 288 - 24) / 3
+            val height = min(h - 190, 350f)
             cards.forEachIndexed { i, (icon, who, how) ->
                 val x = 248 + i * (tile + 12)
-                surface(x, 96f, tile, min(h - 190, 350f))
+                surface(x, 96f, tile, height)
                 badge(icon, x + 20, 116f, 42f, golden = true)
                 text(who, x + 20, 184f, 17f, bold = true, width = tile - 36)
-                lines(how, x + 20, 210f, tile - 40, 14f)
+                val end = lines(how, x + 20, 210f, tile - 40, 14f)
+                val room = min(96 + height - end - 6, tile - 40).coerceAtMost(120f)
+                if (icon == "android" && web != null && room > 80) code("http://$web/", x + 20, end - 6, room)
             }
-            text("Films from services such as Netflix show a black picture when mirrored, because those apps block it.", 250f, min(h - 58, 482f), 13f, MUTED, width = w - 290)
+            val y = min(h - 72, 466f)
+            text("Films from Netflix and similar apps stay black, because those apps block mirroring.", 250f, y + 26, 13f, MUTED, width = w - 510)
+            button("Copy problem report", w - 40 - 207, y, false) { actions.copy(ProblemReport.write(settings, receiver)); say("Copied. Paste it into a message to whoever helps you. It holds no names or addresses.") }
+        }
+
+        /** A code for the phone app, black on white as readers expect. */
+        private fun code(content: String, x: Float, y: Float, size: Float) {
+            val c = Qr.squares(content)
+            val one = kotlin.math.floor(size * points / c.size) / points // whole pixels, or thin lines show between the squares
+            fill(box(x, y, one * c.size, one * c.size, 4f), Color.WHITE)
+            for (row in c.indices) for (col in c.indices) if (c[row][col]) fill(Rectangle2D.Float(x + col * one, y + row * one, one, one), Color.BLACK)
         }
 
         private fun settings() {

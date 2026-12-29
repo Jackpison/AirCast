@@ -13,12 +13,14 @@ import android.view.Gravity
 import android.widget.EditText
 import android.widget.LinearLayout
 import com.aircast.app.App
+import com.aircast.app.BuildConfig
 import com.aircast.app.Networks
 import com.aircast.app.R
 import com.aircast.app.media.PictureLimits
 import com.aircast.app.media.SurfaceEncoder
 import com.aircast.app.send.ScreenShareService
 import com.aircast.app.send.ScreenShareService.Phase
+import com.aircast.app.send.ShareTile
 import com.aircast.app.send.Tv
 import com.aircast.core.Finder
 
@@ -50,8 +52,16 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
         val page = ui.column(brand(), ui.banner(ui.column(ui.display("Share this phone", 34f), ui.text("Your screen on the TV, live.", 17f, ui.soft), gap = 6).inBanner()), gap = 12)
         share.message?.let { page.addView(ui.text(it, 16f, ui.danger)) }
         checking?.let { page.addView(ui.text("Looking for AirCast at $it…", 16f, ui.soft)) }
-        val buttons = ui.row(gap = 12).apply {
-            for (b in listOf(ui.button(if (searching) "Searching…" else "Search again") { search() }, ui.button("Enter address") { typeAddress() })) addView(b, Ui.share())
+        val last = prefs.lastTvName.takeIf { prefs.lastTv.isNotEmpty() && it.isNotEmpty() && tvs.none { tv -> tv.id == prefs.lastTvId } }
+        val buttons = ui.column(gap = 10).apply {
+            if (canScan) addView(ui.button("Scan the code on the TV", primary = tvs.isEmpty() && last == null) { host.startActivityForResult(Intent(host, ScanActivity::class.java), SCAN) }, Ui.wide())
+            addView(ui.row(gap = 12).apply {
+                for (b in listOf(ui.button(if (searching) "Searching…" else "Search again") { search() }, ui.button("Enter address") { typeAddress() })) addView(b, Ui.share())
+            }, Ui.wide())
+        }
+        if (last != null) {
+            page.addView(ui.section("Last used"))
+            page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_history, last, "Connect again") { connectLast() }, Ui.wide()) }, Ui.wide())
         }
         if (tvs.isEmpty()) page.addView(ui.card(ui.empty(R.drawable.ic_tv, if (searching) "Looking for your TV" else "No TV found yet",
             if (searching) "This takes a few seconds." else reason(), alive = searching), gap = 0).apply { addView(buttons, Ui.wide()) }, Ui.wide())
@@ -68,6 +78,9 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
         options.addView(ui.line(R.drawable.ic_image, "Picture quality", null, PictureLimits.label(prefs.shareQuality)) {
             host.sheet.choose("Picture quality", listOf(720, 1080, 1440, 2160).filter { it <= maxOf(1080, SurfaceEncoder.limit) }, prefs.shareQuality,
                 { Sheet.Option(PictureLimits.label(it), if (it > 1080) "Needs fast Wi-Fi" else null) }) { prefs.shareQuality = it; refresh() }
+        }, Ui.wide())
+        if (!App.isTv) options.addView(ui.line(R.drawable.ic_bolt, "Quick settings button", "Share to the last TV with one tap") {
+            ShareTile.offer(app) { host.sheet.tell("Add the button", "Swipe down from the top of the screen twice, choose the pencil or Edit, and drag AirCast up to the other buttons.") }
         }, Ui.wide())
         page.addView(options, Ui.wide())
         return page
@@ -118,8 +131,38 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
         if (address == null) app.say("That is not an address like ${network}20") else look(address)
     }
 
+    /** Phones only: the TV app has neither the permission nor a camera. */
+    private val canScan get() = BuildConfig.FLAVOR == "phone" && !App.isTv && app.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+
+    /** From the quick settings button, or the line of the last TV. */
+    fun connectLast() {
+        if (share.phase != Phase.IDLE) return
+        if (prefs.lastTv.isEmpty()) { app.say("Choose a TV once. After that, one tap is enough."); return }
+        checking = prefs.lastTvName.ifEmpty { prefs.lastTv }
+        host.refresh()
+        App.background {
+            val home = Networks.find(app)
+            if (!App.isTv) Networks.prefer(app, home)
+            val tv = runCatching { Tv.last(home?.address) }.getOrNull()
+            App.ui {
+                val name = checking
+                checking = null
+                host.refresh()
+                if (host.isDestroyed || share.phase != Phase.IDLE) return@ui
+                if (tv != null) connect(tv) else host.sheet.tell("$name does not answer", "Switch the TV on and open AirCast there. Then try again.")
+            }
+        }
+    }
+
+    /** From a link on the TV's page. Anyone can make a link, so the phone's owner decides. */
+    fun openLink(link: String) {
+        val a = Tv.scanned(link)
+        if (a == null || share.phase != Phase.IDLE) return
+        look(a) { tv -> host.sheet.confirm("Share to ${tv.name}?", "This phone's screen will show on that device, at ${tv.host}. Android asks once more.", "Share") { connect(tv) } }
+    }
+
     /** Before Android asks about the screen, so that nobody allows it for a TV that is not there. */
-    private fun look(a: Tv.Address) {
+    private fun look(a: Tv.Address, found: (Tv) -> Unit = ::connect) {
         checking = a.host
         host.refresh()
         App.background {
@@ -131,7 +174,7 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
                 host.refresh()
                 when {
                     host.isDestroyed -> Unit
-                    tv != null -> connect(tv)
+                    tv != null -> found(tv)
                     missing == Finder.Missing.NOT_OPEN -> host.sheet.tell("AirCast is not open there", "${a.host} answers, but AirCast does not. Open AirCast on the TV, compare the address, and check that “Android and browsers” is on in Settings › Connections.")
                     else -> host.sheet.tell("No answer from ${a.host}", "This phone cannot reach that address. Compare it with the one on the TV. If it is right, the router keeps the two apart: use the same Wi-Fi name for both, not a guest network, and switch off “AP isolation” in the router if it has it.")
                 }
@@ -149,13 +192,14 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
     /** Also after a no to sound: the picture is then shared silently. */
     fun askCapture() {
         val m = host.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        @Suppress("DEPRECATION") host.startActivityForResult(m.createScreenCaptureIntent(), 1)
+        @Suppress("DEPRECATION") host.startActivityForResult(m.createScreenCaptureIntent(), CAPTURE)
     }
 
-    fun onCapture(result: Int, data: Intent?) {
+    fun onResult(request: Int, result: Int, data: Intent?) {
+        if (request == SCAN) { data?.getStringExtra(ScanActivity.ADDRESS)?.let(Tv::scanned)?.let(::look); return }
         val tv = chosen ?: return
         if (result == Activity.RESULT_OK && data != null) share.start(host, data, tv)
     }
 
-    companion object { const val SOUND = 2 }
+    companion object { const val SOUND = 2; private const val CAPTURE = 1; private const val SCAN = 3 }
 }

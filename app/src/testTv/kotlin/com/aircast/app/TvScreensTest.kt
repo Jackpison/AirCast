@@ -18,6 +18,18 @@ import org.robolectric.util.ReflectionHelpers
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [30], qualifiers = "w960dp-h540dp-land-television-xhdpi")
 class TvScreensTest : Screens(true) {
+    @Test fun `shows a code to scan, and where to read a problem report`() {
+        receiving(); open()
+        tap("Help"); tap("Android phone")
+        assertTrue(described().toString(), "QR code for http://192.168.1.20:8080" in described()); shot("tv-help-android")
+        press(KeyEvent.KEYCODE_BACK)
+        tap("Something is not working"); assertShows("Problem report"); assertShows(ShareCode.code!!); shot("tv-help-trouble")
+        press(KeyEvent.KEYCODE_BACK); assertNull("the code ends with the page", ShareCode.code)
+    }
+
+    private fun described(v: android.view.View = activity.window.decorView): List<String> =
+        listOfNotNull(v.contentDescription?.toString()) + ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { described(g.getChildAt(it)) } } ?: emptyList())
+
     @Test fun home() {
         app.history.add("Pixel 9", "Holiday.mp4"); app.history.add("Laptop", "Screen mirroring, Browser"); app.history.add("Priya's iPhone", "Screen mirroring, AirPlay")
         receiving(); open()

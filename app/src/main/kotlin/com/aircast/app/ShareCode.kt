@@ -25,4 +25,5 @@ object SharedFiles : WebPages.Files {
     override fun check(code: String?) = ShareCode.check(code)
     override fun recordings() = Recordings.list()
     override fun saveSubtitle(name: String, data: ByteArray) = Subtitles.save(name, data)
+    override fun report() = ProblemReport.write()
 }

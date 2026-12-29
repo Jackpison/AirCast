@@ -12,6 +12,8 @@ class WebPages(private val name: () -> String, private val files: Files? = null,
         fun recordings(): List<File>
         /** Returns what is wrong, or null when it was saved. */
         fun saveSubtitle(name: String, data: ByteArray): String?
+        /** What to send to somebody who helps. */
+        fun report(): String
     }
 
     /** http://: only explains where to go, because browsers allow screen capture on secure pages only. */
@@ -19,7 +21,15 @@ class WebPages(private val name: () -> String, private val files: Files? = null,
         r.path == "/style.css" || r.path == "/mark.svg" || r.path == "/icon.svg" -> asset(r.path)
         r.path != "/" -> HttpResponse.text(404, "Not found")
         securePort == null -> HttpResponse.text(200, "Browser sharing is switched off in AirCast's settings.")
-        else -> page("welcome.html", "TV" to name(), "SECURE" to "https://${r.local.hostAddress}:$securePort/", headers = id?.let { mapOf(ID_HEADER to it) }.orEmpty())
+        else -> page("welcome.html", "TV" to name(), "SECURE" to "https://${r.local.hostAddress}:$securePort/", raw = mapOf("APP" to appLink(r)), headers = id?.let { mapOf(ID_HEADER to it) }.orEmpty())
+    }
+
+    /** On an Android phone: opens the AirCast app at this device, or the download when there is no app. */
+    private fun appLink(r: HttpRequest): String {
+        if ("Android" !in r.header("user-agent").orEmpty()) return ""
+        val here = r.header("host")?.takeIf { ADDRESS.matches(it) } ?: return "" // it comes from outside, and ends up in the page
+        return "<section><a class=\"button\" href=\"intent://$here/#Intent;scheme=$APP_SCHEME;package=$APP;" +
+            "S.browser_fallback_url=${encode(DOWNLOAD)};end\">Open the AirCast app</a><p>The app shares more smoothly than the browser. Without it, this opens the download.</p></section>"
     }
 
     fun secure(r: HttpRequest): HttpResponse = when (r.path) {
@@ -32,6 +42,7 @@ class WebPages(private val name: () -> String, private val files: Files? = null,
         "/files" -> list(r, files)
         "/subtitles" -> if (r.method == "POST") upload(r, files) else HttpResponse.redirect("/files")
         "/recording" -> recording(r, files)
+        "/report" -> if (files.check(r.query["code"])) HttpResponse(type = "text/plain; charset=utf-8", body = files.report().toByteArray(), headers = mapOf("Cache-Control" to "no-store")) else HttpResponse.redirect("/files")
         else -> null
     }
 
@@ -85,6 +96,12 @@ class WebPages(private val name: () -> String, private val files: Files? = null,
     companion object {
         /** Tells a searching phone which device this is. */
         const val ID_HEADER = "X-AirCast-Id"
+
+        /** How the page opens the phone app: see src/phone/AndroidManifest.xml. */
+        const val APP_SCHEME = "aircast"
+        private const val APP = "com.aircast.app"
+        private const val DOWNLOAD = "https://jackpison.github.io/AirCast/#download"
+        private val ADDRESS = Regex("""\d{1,3}(\.\d{1,3}){3}(:\d{1,5})?""")
 
         /** Links that only make sense where there are files to share. */
         private val FILE_LINKS = Regex("<!--files-->.*?<!--/files-->", RegexOption.DOT_MATCHES_ALL)

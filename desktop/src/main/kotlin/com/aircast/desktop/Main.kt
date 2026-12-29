@@ -22,6 +22,7 @@ fun main(args: Array<String>) {
     if ("--self-test" in args) exitProcess(SelfTest.run())
     // For the check of the Windows packages, whose programs have no console to print to.
     args.firstOrNull { it.startsWith("--where-settings=") }?.let { java.io.File(it.substringAfter('=')).writeText(Settings.defaultFolder().path); return }
+    ProblemReport.listen()
     val settings = Settings()
     // A second copy would fight over the same ports.
     val lock = FileChannel.open(Settings.defaultFolder().toPath().resolve("lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE).tryLock()
@@ -173,6 +174,7 @@ class Window(private val settings: Settings) : Actions {
 
     override fun openLink(url: String) { Computer.openLink(url) }
     override fun restartReceivers() = receiver.restart()
+    override fun copy(text: String) = glfwSetClipboardString(window, text)
 
     private fun setIcon() {
         val image = ImageIO.read(javaClass.getResource("/icon.png") ?: return)

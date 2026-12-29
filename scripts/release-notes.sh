@@ -30,6 +30,8 @@ $changes
 | **Fire TV** Stick, Cube or TV with Fire OS 6 or newer | $(get TV.apk "**TV.apk**") |
 | **Android TV or Google TV**, Android 7.1 or newer: TVs such as Sony, TCL, Xiaomi or OnePlus, and boxes such as Chromecast with Google TV or Nvidia Shield | $(get TV.apk "**TV.apk**") |
 | **Windows** 10 or 11, 64-bit | $(get Windows-setup.exe "**Windows-setup.exe**"), or $(get Windows-portable.zip "Windows-portable.zip") to run without installing |
+| **Mac** with an Apple chip (M1 or newer) | $(get macOS-AppleSilicon.dmg "**macOS-AppleSilicon.dmg**") |
+| **Mac** with an Intel chip, macOS 11 or newer | $(get macOS-Intel.dmg "**macOS-Intel.dmg**") |
 | **Steam Deck**, and most Linux computers | $(get Linux.AppImage "**Linux.AppImage**") |
 | **Ubuntu, Debian, Linux Mint** | $(get Linux.deb "**Linux.deb**") |
 | **Raspberry Pi** 4 or 5, 64-bit system | $(get RaspberryPi.deb "**RaspberryPi.deb**") |

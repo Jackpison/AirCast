@@ -89,8 +89,8 @@ jobs:
       matrix:
         include:
           - { name: Windows, os: windows-2022 }
-          # The Mac app also builds (macos-15, macos-15-intel), but is not offered yet: add it here, in release.yml,
-          # in release-notes.sh and on the website to bring it back.
+          - { name: macOS on Apple chips, os: macos-15 }
+          - { name: macOS on Intel, os: macos-15-intel }
           # The oldest Ubuntu here, so that the result also runs on the Steam Deck and Raspberry Pi OS.
           - { name: Linux and Steam Deck, os: ubuntu-22.04 }
           - { name: Raspberry Pi, os: ubuntu-22.04-arm }
