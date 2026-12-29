@@ -1,7 +1,8 @@
 name: Release
 
-# A tag v1.2.3 publishes that version: it checks everything, builds the signed apps and the packages for
-# computers, and writes the title and the notes from CHANGELOG.md. The tag can come from "Draft a new release" on GitHub, with title and notes left empty.
+# A tag v1.2.3 publishes that version, with the title and the notes from CHANGELOG.md. The TV and phone apps come
+# first, once the shared checks pass. Each package for computers is tested on its own and added when it is ready, so
+# none of them waits for another, and one that fails holds back only itself. The tag can come from "Draft a new release" on GitHub, with title and notes left empty.
 on:
   push:
     tags: ["v*"]
@@ -10,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
 
 env:
   # Google's copy of Maven Central (settings.gradle.kts)
@@ -43,11 +44,12 @@ jobs:
           [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ] || { echo "::error::Add the secrets AIRCAST_KEYSTORE_BASE64 and AIRCAST_KEYSTORE_PASSWORD under Settings > Secrets and variables > Actions, then run this again"; exit 1; }
 
   checks:
+    name: Checks
     needs: ready
-    uses: ./.github/workflows/ci.yml
+    uses: ./.github/workflows/checks.yml
 
   publish:
-    name: Build, sign and publish
+    name: Publish the TV and phone apps
     needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -70,17 +72,13 @@ jobs:
           trap 'rm -f "$ORG_GRADLE_PROJECT_AIRCAST_KEYSTORE"' EXIT
           printf %s "$KEYSTORE" | base64 -d > "$ORG_GRADLE_PROJECT_AIRCAST_KEYSTORE"
           ./gradlew --no-daemon --no-configuration-cache :app:assembleTvRelease :app:assemblePhoneRelease
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: desktop-*
-          path: release
-          merge-multiple: true
       - name: Name the files and check the signatures
         env:
           TAG: ${{ github.ref_name }}
           # The certificate of the permanent key. Updates install only over apps signed with it. It is public.
           EXPECTED: "ccbfdd8cb18edc46c836af55816d77e9044135f84e075aaa2cf0faf88b7fe08f"
         run: |
+          mkdir release
           name="release/AirCast-${TAG#v}"
           apk() { cp "app/build/outputs/apk/$1/release/app-$1-$2-release.apk" "$name-$3.apk"; }
           apk tv universal TV; apk tv armeabi-v7a TV-arm32; apk tv arm64-v8a TV-arm64; apk tv x86 TV-x86; apk tv x86_64 TV-x86_64
@@ -89,10 +87,6 @@ jobs:
             actual=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$file" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
             [ "$actual" = "$EXPECTED" ] || { echo "::error::$file is signed with $actual instead of the permanent key"; exit 1; }
           done
-          for kind in TV.apk TV-arm32.apk TV-arm64.apk TV-x86.apk TV-x86_64.apk Android.apk Windows-setup.exe Windows-portable.zip macOS-AppleSilicon.dmg macOS-Intel.dmg Linux.AppImage Linux.deb RaspberryPi.deb; do
-            [ -s "$name-$kind" ] || { echo "::error::$name-$kind is missing"; exit 1; }
-          done
-          cd release && sha256sum -- * > "../AirCast-${TAG#v}-checksums.txt" && mv "../AirCast-${TAG#v}-checksums.txt" . && ls -l
       - name: Publish with title and notes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -102,7 +96,69 @@ jobs:
           # A release made on GitHub's "Draft a new release" page exists already: fill it in.
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release edit "$TAG" --title "AirCast $TAG" --notes-file notes.md
-            gh release upload "$TAG" release/* --clobber
           else
-            gh release create "$TAG" release/* --title "AirCast $TAG" --notes-file notes.md --latest --verify-tag
+            gh release create "$TAG" --title "AirCast $TAG" --notes-file notes.md --latest --verify-tag
           fi
+          scripts/add-to-release.sh "$TAG" release/*
+
+  # One pair per computer: build it at once, and add it as soon as there is a release to add it to.
+
+  windows:
+    name: Windows
+    needs: ready
+    uses: ./.github/workflows/desktop.yml
+    with: { os: windows-2022 }
+  add-windows:
+    name: Add Windows
+    needs: [publish, windows]
+    uses: ./.github/workflows/add-package.yml
+    permissions: { contents: write }
+    with: { os: windows-2022, files: Windows-setup.exe Windows-portable.zip }
+
+  linux:
+    name: Linux and Steam Deck
+    needs: ready
+    uses: ./.github/workflows/desktop.yml
+    with: { os: ubuntu-22.04 }
+  add-linux:
+    name: Add Linux and Steam Deck
+    needs: [publish, linux]
+    uses: ./.github/workflows/add-package.yml
+    permissions: { contents: write }
+    with: { os: ubuntu-22.04, files: Linux.AppImage Linux.deb }
+
+  raspberry-pi:
+    name: Raspberry Pi
+    needs: ready
+    uses: ./.github/workflows/desktop.yml
+    with: { os: ubuntu-22.04-arm }
+  add-raspberry-pi:
+    name: Add Raspberry Pi
+    needs: [publish, raspberry-pi]
+    uses: ./.github/workflows/add-package.yml
+    permissions: { contents: write }
+    with: { os: ubuntu-22.04-arm, files: RaspberryPi.deb }
+
+  mac-apple:
+    name: macOS on Apple chips
+    needs: ready
+    uses: ./.github/workflows/desktop.yml
+    with: { os: macos-15 }
+  add-mac-apple:
+    name: Add macOS on Apple chips
+    needs: [publish, mac-apple]
+    uses: ./.github/workflows/add-package.yml
+    permissions: { contents: write }
+    with: { os: macos-15, files: macOS-AppleSilicon.dmg }
+
+  mac-intel:
+    name: macOS on Intel
+    needs: ready
+    uses: ./.github/workflows/desktop.yml
+    with: { os: macos-15-intel }
+  add-mac-intel:
+    name: Add macOS on Intel
+    needs: [publish, mac-intel]
+    uses: ./.github/workflows/add-package.yml
+    permissions: { contents: write }
+    with: { os: macos-15-intel, files: macOS-Intel.dmg }

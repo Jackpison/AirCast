@@ -23,6 +23,8 @@ $changes
 
 ## Which file do I need?
 
+The TV and Android apps come first. Files for computers follow, each as soon as it has passed its own tests. If a link does not work yet, try again later.
+
 ### On the big screen, to receive
 
 | Your device | Download |

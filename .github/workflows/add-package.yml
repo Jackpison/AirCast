@@ -1,0 +1,45 @@
+name: Add a computer package to the release
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: The machine that built it (desktop.yml)
+        type: string
+        required: true
+      files:
+        description: The files it must hold, without "AirCast-1.2.3-"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  add:
+    name: Upload
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # to add files to the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-${{ inputs.os }}
+          path: release
+      - name: Check and add the files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          FILES: ${{ inputs.files }}
+        run: |
+          files=()
+          for kind in $FILES; do
+            file="release/AirCast-${TAG#v}-$kind"
+            [ -s "$file" ] || { echo "::error::$file is missing"; exit 1; }
+            files+=("$file")
+          done
+          scripts/add-to-release.sh "$TAG" "${files[@]}"
