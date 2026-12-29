@@ -161,7 +161,7 @@ class AirPlayReceiver(private val app: App, private val address: java.net.InetAd
             access.mode == AccessMode.OPEN || access.isKnown(key) -> true
             session != null || music != null || playingUrl || (approval.isWaiting && !approval.isAbout(key)) -> {
                 // Waiting here would freeze the device that is already sharing. A yes counts for the next try.
-                App.background { access.ask(key, who, "AirPlay", 30_000) }
+                App.background { access.askForNextTry(key, who, "AirPlay") }
                 false
             }
             name.isEmpty() -> access.ask(key, who, "AirPlay", 20_000) // only a link: nothing shows yet

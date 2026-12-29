@@ -47,6 +47,30 @@ class ApprovalTest {
         assertTrue(approval.begin("a", "Phone"))
     }
 
+    @Test fun `the TV says once why a device was turned away`() {
+        val notices = ArrayList<String>()
+        access.onNotice = { notices += it }
+        assertTrue(approval.begin("a", "Phone"))
+        questions.poll(5, SECONDS)!!.answer(false)
+        assertEquals(false, answers.poll(5, SECONDS))
+        assertTrue("the owner knows what they chose", notices.isEmpty())
+        repeat(5) { assertFalse(approval.begin("a", "Phone")) }
+        assertEquals(1, notices.size)
+        assertTrue(notices[0], notices[0].startsWith("Phone was turned away") && notices[0].contains("8 seconds") || notices[0].contains("9 seconds"))
+    }
+
+    @Test fun `a yes while another device shares invites it to try again`() {
+        val notices = LinkedBlockingQueue<String>()
+        access.onNotice = { notices += it }
+        access.onAsk = { it?.answer(true) }
+        access.askForNextTry("b", "Tablet", "AirPlay")
+        assertTrue(notices.poll(5, SECONDS)!!.startsWith("Tablet may connect now"))
+        assertTrue(access.isKnown("b"))
+        access.onAsk = { it?.answer(false) }
+        access.askForNextTry("c", "Other", "AirPlay")
+        assertTrue(notices.isEmpty())
+    }
+
     @Test fun `the same device may reconnect while the question is open, another may not`() {
         assertTrue(approval.begin("a", "Phone"))
         val question = questions.poll(5, SECONDS)!!

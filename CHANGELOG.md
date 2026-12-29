@@ -4,6 +4,16 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
+## [0.3.2] - 2026-12-29
+
+### Fixed
+
+- **An iPhone no longer asks for an "AirPlay Password" after the TV turned it away.** AirCast has no password, so there was nothing to enter. This happened after choosing Deny, or while another device was sharing.
+
+### Changed
+
+- The TV now says why a device could not connect, and when it can try again.
+
 ## [0.3.1] - 2026-12-29
 
 ### Changed

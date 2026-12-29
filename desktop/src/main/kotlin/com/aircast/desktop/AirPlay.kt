@@ -104,7 +104,7 @@ class AirPlay(private val receiver: Receiver, private val settings: Settings) : 
             access.mode == AccessMode.PIN -> true // the library has checked it
             access.mode == AccessMode.OPEN || access.isKnown(key) -> true
             // Waiting here would freeze the device that is already sharing. A yes counts for the next try.
-            screen != null || output != null || playingUrl || (approval.isWaiting && !approval.isAbout(key)) -> { Thread { access.ask(key, who, "AirPlay", 30_000) }.apply { isDaemon = true }.start(); false }
+            screen != null || output != null || playingUrl || (approval.isWaiting && !approval.isAbout(key)) -> { Thread { access.askForNextTry(key, who, "AirPlay") }.apply { isDaemon = true }.start(); false }
             name.isEmpty() -> access.ask(key, who, "AirPlay", 20_000) // only a link: nothing shows yet
             else -> approval.begin(key, who)
         }

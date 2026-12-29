@@ -165,6 +165,17 @@ Netflix and similar apps block screen capture, so every mirroring app shows a bl
 </details>
 
 <details>
+<summary><b>My iPhone asks for an AirPlay password</b></summary>
+
+AirCast has no password. Up to version 0.3.1, iPhones asked for one when the TV had turned them away. Update to 0.3.2, connect again, and choose **Allow** on the TV.
+
+If it still asks, you may have picked the AirPlay that is built into some TVs. Give AirCast its own name under **Settings › General › TV name**, and choose that one.
+
+If you set **New devices** to **PIN**, enter the PIN that the TV shows.
+
+</details>
+
+<details>
 <summary><b>My phone does not find the TV</b></summary>
 
 Check that both are on the same Wi-Fi, and that AirCast is open on the TV. Then scan the code under **Help › Android phone**, or type the address from the TV's home page. Guest networks often keep devices apart.

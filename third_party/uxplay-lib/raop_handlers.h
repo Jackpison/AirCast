@@ -839,7 +839,8 @@ raop_handler_setup(raop_conn_t *conn,
             /* client is not authorized to connect */
             plist_free(res_root_node);
             plist_free(req_root_node);
-            http_response_init(response, "RTSP/1.0", 401, "Unauthorized");
+            /* AirCast: 401 makes an iPhone ask for a password, and there is none */
+            http_response_init(response, "RTSP/1.0", 403, "Forbidden");
             return;
         }
         conn_admit(conn);    /* AirCast */

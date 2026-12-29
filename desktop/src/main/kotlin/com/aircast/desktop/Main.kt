@@ -58,6 +58,7 @@ class Window(private val settings: Settings) : Actions {
         glfwGetVideoMode(glfwGetPrimaryMonitor())?.let { receiver.displayHeight = it.height() * if (Computer.kind == Computer.Kind.MAC) 2 else 1 }
         receiver.access.onAsk = { ui.request = it; glfwPostEmptyEvent() }
         receiver.access.onPin = { ui.pin = it; glfwPostEmptyEvent() }
+        receiver.access.onNotice = { ui.say(it); glfwPostEmptyEvent() }
         receiver.start()
         lookForUpdates()
         glfwShowWindow(window)

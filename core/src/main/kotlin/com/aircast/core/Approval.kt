@@ -19,7 +19,7 @@ class Approval(private val access: AccessControl, private val onAnswer: (allowed
     /** Whether the device [id] may go on connecting for now. */
     fun begin(id: String, name: String): Boolean = synchronized(lock) {
         if (asking == id) { drop(); return true } // the same device, trying again
-        if (asking != null || access.isRefused(id)) return false
+        if (asking != null || access.turnedAway(id, name)) return false
         asking = id
         drop()
         val mine = ++ticket
