@@ -116,4 +116,11 @@ class SecurityTest {
             assertArrayEquals(arrayOf("TLSv1.2", "TLSv1.3"), TlsIdentity.modern(arrayOf("SSLv3", "TLSv1", "TLSv1.1", "TLSv1.2", "TLSv1.3")))
         }
     }
+
+    @Test fun `a taken port moves the server to the next one, the same at every start`() {
+        java.net.ServerSocket(0).use { other ->
+            val taken = other.localPort
+            repeat(2) { HttpServer(taken) { HttpResponse.text(200, "ok") }.use { s -> assertTrue("$taken, ${s.port}", s.port in taken + 1..taken + 4) } }
+        }
+    }
 }

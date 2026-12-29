@@ -90,7 +90,7 @@ The packages come from this repository's own build, but are not signed with a pa
 - **Linux and Steam Deck:** make the AppImage executable, then open it. On the Steam Deck, use desktop mode.
 - **Raspberry Pi and Debian:** `sudo apt install ./AirCast-*.deb`
 
-If a firewall is on, open TCP ports 7000, 8080 and 8443 and the UDP ports for discovery (1900 and 5353) for your home network. AirPlay also uses other UDP and TCP ports, chosen each time.
+If a firewall is on, open TCP ports 7000, 8080 and 8444 and the UDP ports for discovery (1900 and 5353) for your home network. AirPlay also uses other UDP and TCP ports, chosen each time.
 
 ### Updates
 

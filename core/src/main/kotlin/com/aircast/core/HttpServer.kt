@@ -87,7 +87,10 @@ class HttpServer(
 
     private fun bind(preferred: Int): ServerSocket {
         fun open(port: Int) = ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(port), 16) }
-        return try { open(preferred) } catch (e: IOException) { open(0) }
+        // When another program has the port, the next one in line keeps the address the same at every start, and with it
+        // the certificate a browser has accepted. Any free port is the last resort.
+        if (preferred != 0) for (port in preferred until preferred + 5) try { return open(port) } catch (_: IOException) {}
+        return open(0)
     }
 
     private fun thread(name: String, block: () -> Unit) = Thread(block, name).apply { isDaemon = true; start() }

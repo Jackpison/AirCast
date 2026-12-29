@@ -71,7 +71,7 @@ abstract class Screens(private val tv: Boolean) {
     protected fun receiving() {
         ReflectionHelpers.setStaticField(ReceiverService::class.java, "running", Robolectric.buildService(ReceiverService::class.java).get())
         ReflectionHelpers.setStaticField(ReceiverService::class.java, "webAddress", "192.168.1.20:8080")
-        ReflectionHelpers.setStaticField(ReceiverService::class.java, "secureAddress", "https://192.168.1.20:8443")
+        ReflectionHelpers.setStaticField(ReceiverService::class.java, "secureAddress", "https://192.168.1.20:8444")
     }
 
     protected fun open() {

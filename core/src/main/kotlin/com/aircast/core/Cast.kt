@@ -13,6 +13,8 @@ import org.json.JSONObject
  */
 object Cast {
     const val PATH = "/cast"
+    /** Not 8443: Google's Cast service holds that one on Android TV. */
+    const val PORT = 8444
     const val VERSION = 1
     const val VIDEO = 1
     const val AUDIO = 2

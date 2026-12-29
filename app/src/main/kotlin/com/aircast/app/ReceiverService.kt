@@ -121,7 +121,7 @@ class ReceiverService : Service() {
         val web = WebPages({ prefs.name }, SharedFiles)
         val identity = prefs.identity()
         if (prefs.webCast) part("Browser sharing") {
-            https = HttpServer(8443, identity.serverContext(), "AirCast-https",
+            https = HttpServer(Cast.PORT, identity.serverContext(), "AirCast-https",
                 onWebSocket = { r, ws -> if (r.path == Cast.PATH) receiver.serve(ws) }) { web.secure(it) }
         }
         if (prefs.dlna) dlna = DlnaRenderer(prefs.announcedName("DLNA"), prefs.uuid, DlnaMedia { dlna?.playNext() == true }) { from, ask ->

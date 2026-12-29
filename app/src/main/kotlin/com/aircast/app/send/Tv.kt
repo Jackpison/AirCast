@@ -2,6 +2,7 @@ package com.aircast.app.send
 
 import android.net.Uri
 import com.aircast.app.App
+import com.aircast.core.Cast
 import com.aircast.core.Ssdp
 import java.net.InetAddress
 import java.net.URI
@@ -20,7 +21,7 @@ data class Tv(val id: String, val name: String, val host: String, val port: Int)
         fun typed(address: String): Tv? {
             val host = address.trim().removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore(':')
             val valid = host.split('.').let { p -> p.size == 4 && p.all { (it.toIntOrNull() ?: -1) in 0..255 } }
-            return if (valid) Tv(host, host, host, 8443) else null
+            return if (valid) Tv(host, host, host, Cast.PORT) else null
         }
     }
 }

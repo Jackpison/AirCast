@@ -34,6 +34,7 @@ If you have 0.1.0, install this version by hand once. From here on, the TV app u
 - One piece of sound lost on weak Wi-Fi could silence an iPhone for almost three seconds. Now it is hardly heard.
 - Sound and picture from an iPhone now play at the same moment.
 - Sound works on TVs whose own decoder does not know the format iPhones use.
+- On Android TV, sharing from a browser no longer collides with Google's own Cast service. The browser asks about the certificate only once.
 - "What's new" on the TV shows plain text, without formatting symbols or install steps.
 
 ## [0.1.0] - 2026-12-29

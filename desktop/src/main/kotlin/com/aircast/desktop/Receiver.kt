@@ -63,7 +63,7 @@ class Receiver(private val settings: Settings, private val changed: () -> Unit) 
         val receiver = CastReceiver(access, ::openCast)
         val web = WebPages({ settings.name })
         part("Browser sharing") {
-            https = HttpServer(8443, settings.identity().serverContext(), "AirCast-https", onWebSocket = { r, ws -> if (r.path == Cast.PATH) receiver.serve(ws) }) { web.secure(it) }
+            https = HttpServer(Cast.PORT, settings.identity().serverContext(), "AirCast-https", onWebSocket = { r, ws -> if (r.path == Cast.PATH) receiver.serve(ws) }) { web.secure(it) }
         }
         media.onEnded = null
         dlna = DlnaRenderer(settings.name, settings.uuid, media) { from, ask ->
