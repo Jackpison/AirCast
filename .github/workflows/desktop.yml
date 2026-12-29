@@ -1,0 +1,91 @@
+name: Computer package
+
+# Tests and packages the app for one kind of computer. The result is the artifact desktop-<os>.
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: The GitHub machine to build on
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  # Google's copy of Maven Central (settings.gradle.kts)
+  ORG_GRADLE_PROJECT_mavenMirror: https://maven-central.storage-download.googleapis.com/maven2/
+
+jobs:
+  package:
+    name: Test and package
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 40
+    env:
+      ORG_GRADLE_PROJECT_desktopOnly: "true"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            desktop/build.gradle.kts
+            core/build.gradle.kts
+            gradle/wrapper/gradle-wrapper.properties
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fakeroot squashfs-tools ffmpeg python3-cryptography
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: third_party/openssl/host
+          key: openssl-host-${{ inputs.os }}-${{ hashFiles('third_party/build-openssl.sh') }}
+      - name: OpenSSL
+        if: runner.os != 'Windows'
+        run: third_party/build-openssl.sh host
+      # OpenSSL's build needs a Unix-like Perl, which comes with MSYS2.
+      - name: OpenSSL
+        if: runner.os == 'Windows'
+        shell: C:\msys64\usr\bin\bash.exe --login -eo pipefail '{0}'
+        env:
+          MSYSTEM: MINGW64
+          CHERE_INVOKING: "1"
+          MSYS2_PATH_TYPE: inherit
+        run: |
+          pacman -S --needed --noconfirm perl make mingw-w64-x86_64-gcc > /dev/null
+          third_party/build-openssl.sh host
+      - name: AirPlay library
+        run: |
+          [ "$RUNNER_OS" != Windows ] || export PATH="/c/msys64/mingw64/bin:$PATH"
+          scripts/build-native.sh
+      - name: A simulated iPhone shares its screen
+        if: runner.os == 'Linux'
+        run: |
+          cmake -S native/test -B build/native-test -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+          cmake --build build/native-test --parallel
+          ctest --test-dir build/native-test --output-on-failure -j 3
+      - name: Tests
+        run: ./gradlew :desktop:test --stacktrace
+      - name: Package, and start the result
+        run: scripts/package-desktop.sh
+      - name: Photograph the installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: desktop/windows/show-setup.ps1 -Setup (Get-Item build/packages/*-setup.exe).FullName -Out build/setup-pages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Windows'
+        with:
+          name: installer-pages
+          path: build/setup-pages
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ inputs.os }}
+          path: build/packages/*
+          retention-days: 7
+          if-no-files-found: error

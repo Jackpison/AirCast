@@ -1,0 +1,33 @@
+name: Try again without a machine
+
+# GitHub sometimes has no Mac to give and drops the check after 15 minutes. That says nothing about AirCast, so the
+# check starts again by itself. A check that ran and failed is left alone.
+on:
+  workflow_run:
+    workflows: [CI, Release]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    name: Start again what never started
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 12
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # to start the checks again
+      checks: read # to see why they stopped
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+    steps:
+      - run: |
+          for job in $(gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "cancelled" or .conclusion == "failure") | .id'); do
+            if gh api "repos/$REPO/check-runs/$job/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
+              echo "Job $job got no machine"
+              exec gh api -X POST "repos/$REPO/actions/runs/$RUN/rerun-failed-jobs"
+            fi
+          done
+          echo "Every check had a machine, so there is nothing to start again"
