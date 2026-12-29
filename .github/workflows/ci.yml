@@ -31,7 +31,8 @@ jobs:
           persist-credentials: false
       - id: scope
         env:
-          BEFORE: ${{ github.event.before }} # empty for a pull request, whose checkout is a merge into the branch below it
+          # Only for main. A pull request is checked out as its merge into main, so there HEAD^1 is main.
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
         run: |
           base=${BEFORE:-HEAD^1}
           if ! git cat-file -e "$base^{commit}" 2>/dev/null; then files=unknown # a new or rewritten branch: check everything
