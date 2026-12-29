@@ -4,10 +4,32 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-29
+
+If you have 0.1.0, install this version by hand once. From here on, the TV app updates itself.
+
+### Added
+
+- **AirCast for computers:** Windows, Mac, Linux, Steam Deck, and Raspberry Pi 4 and 5 can now receive too.
+- A separate phone app, which asks for far fewer permissions than the TV app.
+- A labelled side menu on the TV, with new Features and Recordings pages, so nothing is hidden.
+- Smaller TV downloads for ARM, ARM64, x86 and x86_64.
+
+### Changed
+
+- A new look in black and gold, with a new logo and a moving banner of light.
+- The app fills its whole tile on the Fire TV home screen.
+- A new iPhone connects right away while the TV asks for permission. Before, it could give up waiting.
+- Refusing a device by accident blocks it for seconds instead of a minute.
+- The browser page offers sound for shared windows too, in browsers that can do it.
 
 ### Fixed
 
+- **No sound from any device.** Sound from iPhones, Android phones and browsers never started on the TV.
+- **Connecting or disconnecting could take several tries.** An ended screen could stay open or come back, and a quick reconnect could be cut off.
+- AirPlay starts by itself when the network is not ready at first, or when another program uses its port.
+- Sound and picture from an iPhone now play at the same moment.
+- Sound works on TVs whose own decoder does not know the format iPhones use.
 - "What's new" on the TV shows plain text, without formatting symbols or install steps.
 
 ## [0.1.0] - 2026-12-29

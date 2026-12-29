@@ -16,6 +16,8 @@ runs:
         path: |
           third_party/openssl/armeabi-v7a
           third_party/openssl/arm64-v8a
-        key: openssl-${{ runner.os }}-${{ hashFiles('third_party/build-openssl.sh') }}
+          third_party/openssl/x86
+          third_party/openssl/x86_64
+        key: openssl-android-${{ runner.os }}-${{ hashFiles('third_party/build-openssl.sh') }}
     - shell: bash
-      run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" third_party/build-openssl.sh
+      run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" third_party/build-openssl.sh armeabi-v7a arm64-v8a x86 x86_64

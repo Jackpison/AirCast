@@ -1,7 +1,7 @@
 name: Release
 
-# A tag v1.2.3 publishes that version: it checks everything, builds the signed app, and writes the title and
-# the notes from CHANGELOG.md. The tag can come from "Draft a new release" on GitHub, with title and notes left empty.
+# A tag v1.2.3 publishes that version: it checks everything, builds the signed apps and the packages for
+# computers, and writes the title and the notes from CHANGELOG.md. The tag can come from "Draft a new release" on GitHub, with title and notes left empty.
 on:
   push:
     tags: ["v*"]
@@ -43,7 +43,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   publish:
-    name: Build, sign and attach AirCast.apk
+    name: Build, sign and publish
     needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -65,25 +65,40 @@ jobs:
           umask 077
           trap 'rm -f "$ORG_GRADLE_PROJECT_AIRCAST_KEYSTORE"' EXIT
           printf %s "$KEYSTORE" | base64 -d > "$ORG_GRADLE_PROJECT_AIRCAST_KEYSTORE"
-          ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease
-      - name: Check the signature
+          ./gradlew --no-daemon --no-configuration-cache :app:assembleTvRelease :app:assemblePhoneRelease
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          path: release
+          merge-multiple: true
+      - name: Name the files and check the signatures
         env:
+          TAG: ${{ github.ref_name }}
           # The certificate of the permanent key. Updates install only over apps signed with it. It is public.
           EXPECTED: "ccbfdd8cb18edc46c836af55816d77e9044135f84e075aaa2cf0faf88b7fe08f"
         run: |
-          cp app/build/outputs/apk/release/app-release.apk AirCast.apk
-          actual=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs AirCast.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          [ "$actual" = "$EXPECTED" ] || { echo "::error::Signed with $actual instead of the permanent key"; exit 1; }
+          name="release/AirCast-${TAG#v}"
+          apk() { cp "app/build/outputs/apk/$1/release/app-$1-$2-release.apk" "$name-$3.apk"; }
+          apk tv universal TV; apk tv armeabi-v7a TV-arm; apk tv arm64-v8a TV-arm64; apk tv x86 TV-x86; apk tv x86_64 TV-x86_64
+          apk phone universal Phone
+          for file in "$name"-*.apk; do
+            actual=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$file" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+            [ "$actual" = "$EXPECTED" ] || { echo "::error::$file is signed with $actual instead of the permanent key"; exit 1; }
+          done
+          for kind in TV.apk Phone.apk Windows.msi Windows-portable.zip macOS-AppleSilicon.dmg macOS-Intel.dmg Linux.AppImage Linux.deb RaspberryPi.deb; do
+            [ -s "$name-$kind" ] || { echo "::error::$name-$kind is missing"; exit 1; }
+          done
+          cd release && sha256sum -- * > "../AirCast-${TAG#v}-checksums.txt" && mv "../AirCast-${TAG#v}-checksums.txt" . && ls -l
       - name: Publish with title and notes
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          scripts/release-notes.sh "${TAG#v}" AirCast.apk > notes.md
+          scripts/release-notes.sh "${TAG#v}" > notes.md
           # A release made on GitHub's "Draft a new release" page exists already: fill it in.
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release edit "$TAG" --title "AirCast $TAG" --notes-file notes.md
-            gh release upload "$TAG" AirCast.apk --clobber
+            gh release upload "$TAG" release/* --clobber
           else
-            gh release create "$TAG" AirCast.apk --title "AirCast $TAG" --notes-file notes.md --latest --verify-tag
+            gh release create "$TAG" release/* --title "AirCast $TAG" --notes-file notes.md --latest --verify-tag
           fi
