@@ -4,6 +4,15 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
+## [0.2.1] - 2026-12-29
+
+### Fixed
+
+- The phone app now finds the TV on routers that block the usual way of searching, and while a VPN is on. When nothing answers, it looks through the home network itself.
+- Less lag when a video starts: the TV no longer holds back pictures from an iPhone in case they come out of order.
+- The first moment of sound is no longer cut off after a silence.
+- Videos sent as a link, such as YouTube, start after half a second of loading instead of a full second.
+
 ## [0.2.0] - 2026-12-29
 
 If you have 0.1.0, install this version by hand once. From here on, the TV app updates itself.

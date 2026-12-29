@@ -11,6 +11,7 @@ import android.os.Process
 import android.util.Log
 import android.view.Surface
 import com.aircast.core.Cast
+import com.aircast.core.H264Order
 import com.aircast.core.NalUnits
 import java.util.ArrayDeque
 
@@ -84,8 +85,9 @@ class VideoDecoder(private val software: Boolean, private val listener: Listener
         if (needKey && !key) return@post
         needKey = false
         if (key && pending.size > 20) clearPending() // far behind: jump to the fresh picture
-        pending.add(Picture(data, key, showAtUs))
-        pendingBytes += data.size
+        val whole = if (key && format?.codec == "h264") H264Order.promise(data) else data
+        pending.add(Picture(whole, key, showAtUs))
+        pendingBytes += whole.size
         if (pendingBytes > MAX_PENDING) {
             clearPending(); needKey = true
             listener.onKeyFrameNeeded()

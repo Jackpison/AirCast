@@ -79,6 +79,7 @@ class AirPlayReceiver(private val app: App, private val address: java.net.InetAd
             if (it == null) { refusedMirror = true; drop(); return }
             stopMusic()
             it.videoFormat(size ?: Cast.VideoFormat(if (h265) "h265" else "h264", 1920, 1080))
+            it.audioFormat(coding, 44_100, 2) // so that the first sound finds everything running
             it.setGain(gain)
         }!!
         s.video(ptsUs, NalUnits.isKeyFrame(data, h265), data)

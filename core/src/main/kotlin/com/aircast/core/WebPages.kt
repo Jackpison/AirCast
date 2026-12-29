@@ -5,7 +5,7 @@ import java.io.FileNotFoundException
 import java.net.URLEncoder
 
 /** The pages a browser sees: screen sharing, recordings and subtitles. */
-class WebPages(private val name: () -> String, private val files: Files? = null) {
+class WebPages(private val name: () -> String, private val files: Files? = null, private val id: String? = null) {
     /** What the file page may touch, while its code is valid. */
     interface Files {
         fun check(code: String?): Boolean
@@ -19,7 +19,7 @@ class WebPages(private val name: () -> String, private val files: Files? = null)
         r.path == "/style.css" || r.path == "/mark.svg" -> asset(r.path)
         r.path != "/" -> HttpResponse.text(404, "Not found")
         securePort == null -> HttpResponse.text(200, "Browser sharing is switched off in AirCast's settings.")
-        else -> page("welcome.html", "TV" to name(), "SECURE" to "https://${r.local.hostAddress}:$securePort/")
+        else -> page("welcome.html", "TV" to name(), "SECURE" to "https://${r.local.hostAddress}:$securePort/", headers = id?.let { mapOf(ID_HEADER to it) }.orEmpty())
     }
 
     fun secure(r: HttpRequest): HttpResponse = when (r.path) {
@@ -41,14 +41,14 @@ class WebPages(private val name: () -> String, private val files: Files? = null)
         "css" -> "text/css; charset=utf-8"; "js" -> "text/javascript; charset=utf-8"; else -> "image/svg+xml"
     }, body = load(path.drop(1)), headers = mapOf("Cache-Control" to "no-cache"))
 
-    private fun page(name: String, vararg values: Pair<String, String>, raw: Map<String, String> = emptyMap()): HttpResponse {
+    private fun page(name: String, vararg values: Pair<String, String>, raw: Map<String, String> = emptyMap(), headers: Map<String, String> = emptyMap()): HttpResponse {
         var html = String(load(name))
         values.forEach { (k, v) -> html = html.replace("{{$k}}", escape(v)) }
         raw.forEach { (k, v) -> html = html.replace("{{$k}}", v) }
         if (files == null) html = html.replace(FILE_LINKS, "")
         return HttpResponse(type = "text/html; charset=utf-8", body = html.toByteArray(), headers = mapOf(
             "Cache-Control" to "no-store", "Referrer-Policy" to "no-referrer", "X-Frame-Options" to "DENY",
-            "Content-Security-Policy" to "default-src 'self'; connect-src 'self' wss:; style-src 'self'; frame-ancestors 'none'"))
+            "Content-Security-Policy" to "default-src 'self'; connect-src 'self' wss:; style-src 'self'; frame-ancestors 'none'") + headers)
     }
 
     private fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
@@ -82,8 +82,11 @@ class WebPages(private val name: () -> String, private val files: Files? = null)
         return if (problem == null) HttpResponse.text(200, "Saved") else HttpResponse.text(400, problem)
     }
 
-    private companion object {
+    companion object {
+        /** Tells a searching phone which device this is. */
+        const val ID_HEADER = "X-AirCast-Id"
+
         /** Links that only make sense where there are files to share. */
-        val FILE_LINKS = Regex("<!--files-->.*?<!--/files-->", RegexOption.DOT_MATCHES_ALL)
+        private val FILE_LINKS = Regex("<!--files-->.*?<!--/files-->", RegexOption.DOT_MATCHES_ALL)
     }
 }

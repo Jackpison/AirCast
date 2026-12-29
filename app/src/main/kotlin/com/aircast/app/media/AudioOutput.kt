@@ -42,6 +42,7 @@ class AudioOutput {
     private var written = 0L // frames
     private var lastPlayed = 0L
     private var movedAt = 0L
+    private var quietSince = 0L // 0 while sound arrives
     private val stamp = AudioTimestamp()
 
     // For the summary in the log.
@@ -73,11 +74,12 @@ class AudioOutput {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         try {
             while (running) {
-                val block = queue.poll(500, TimeUnit.MILLISECONDS)
+                val block = queue.poll(if (track == null) 500 else IDLE_POLL_MS, TimeUnit.MILLISECONDS)
                 try {
                     // The decoder is left alone: flushed before its first output, it would forget its setup and stay silent.
                     if (flush) { flush = false; track?.let { it.pause(); it.flush(); start(it) } }
-                    if (block == null) continue
+                    if (block == null) { track?.let(::idle); continue }
+                    quietSince = 0
                     if (block.format != null) { wanted = block.format; retryAt = 0 }
                     if (wanted != format && System.nanoTime() >= retryAt) configure(wanted!!)
                     if (block.data != null) { received++; val t = System.nanoTime(); decode(block.data, block.playAtUs); busyNs += System.nanoTime() - t }
@@ -148,6 +150,18 @@ class AudioOutput {
      */
     private fun fill(t: AudioTrack) {
         val silence = ByteArray(t.bufferSizeInFrames * t.channelCount * 2)
+        val n = t.write(silence, 0, silence.size, AudioTrack.WRITE_NON_BLOCKING)
+        if (n > 0) written += n / (t.channelCount * 2)
+    }
+
+    /** Keeps a little silence flowing between sounds. A track that ran dry would start the next sound late, and lose its beginning. */
+    private fun idle(t: AudioTrack) {
+        val now = System.nanoTime() / 1000
+        if (quietSince == 0L) quietSince = now
+        if (now - quietSince > IDLE_US) return
+        val queued = (written - t.playbackHeadPosition.toLong()).toInt()
+        if (queued >= t.sampleRate * IDLE_QUEUE_MS / 1000) return
+        val silence = ByteArray(t.sampleRate * IDLE_POLL_MS.toInt() / 1000 * t.channelCount * 2)
         val n = t.write(silence, 0, silence.size, AudioTrack.WRITE_NON_BLOCKING)
         if (n > 0) written += n / (t.channelCount * 2)
     }
@@ -235,5 +249,8 @@ class AudioOutput {
         const val ASSUMED_OUTPUT_US = 40_000L
         const val STALLED_US = 150_000L
         const val RETRY_NS = 1_000_000_000L
+        const val IDLE_POLL_MS = 30L
+        const val IDLE_QUEUE_MS = 60
+        const val IDLE_US = 120_000_000L // then the TV may rest
     }
 }

@@ -46,7 +46,7 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
         val page = ui.column(ui.banner(ui.column(ui.display("Share this phone", 34f), ui.text(when {
             tvs.isNotEmpty() -> "Choose where to show it."
             searching -> "Looking for AirCast on your network…"
-            else -> "Nothing found. Open AirCast on the TV or computer, and connect both to the same Wi-Fi."
+            else -> "Nothing found. Open AirCast on the TV or computer, on the same Wi-Fi. Or press Enter address and type the numbers its home page shows."
         }, 17f, SOFT), gap = 6).inBanner()), gap = 12)
         share.message?.let { page.addView(ui.text(it, 16f, ui.danger)) }
         tvs.forEach { tv -> page.addView(ui.item(R.drawable.ic_tv, tv.name, tv.host) { connect(tv) }, Ui.wide()) }
@@ -78,7 +78,9 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
         host.refresh()
         App.background {
             val lock = (app.getSystemService(Context.WIFI_SERVICE) as WifiManager).createMulticastLock("aircast-search").apply { acquire() }
-            try { Tv.search(Networks.find(app)?.address) { tv -> App.ui { tvs += tv; host.refresh() } } }
+            val home = Networks.find(app)
+            if (!App.isTv) Networks.prefer(app, home)
+            try { Tv.search(home?.address) { tv -> App.ui { tvs += tv; host.refresh() } } }
             finally { lock.release(); App.ui { searching = false; host.refresh() } }
         }
     }
