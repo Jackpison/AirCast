@@ -1,4 +1,4 @@
-<a href="https://jackpison.github.io/AirCast/"><img src="docs/img/banner.jpg" alt="AirCast: your phone, on the TV. A dark living room, with the same picture on the TV and on a phone."></a>
+<p align="center"><a href="https://jackpison.github.io/AirCast/"><img src="docs/icon.svg" width="112" alt="AirCast logo"></a></p>
 
 <h1 align="center">AirCast</h1>
 
@@ -25,6 +25,8 @@
   <a href="../../releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Jackpison/AirCast/total?label=downloads&color=F5B70A&labelColor=1C1C1C"></a>
   <a href="../../actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Jackpison/AirCast/ci.yml?branch=main&label=tests&labelColor=1C1C1C"></a>
 </p>
+
+<a href="https://jackpison.github.io/AirCast/"><img src="docs/img/banner.jpg" alt="AirCast: your phone, on the TV. A dark living room, with the same picture on the TV and on a phone."></a>
 
 ## Share a screen
 
