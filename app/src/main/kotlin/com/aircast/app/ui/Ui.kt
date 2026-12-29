@@ -200,7 +200,10 @@ class Ui(val c: Context) {
     /** A card that the remote points at: a gold frame, with its words left as they are. */
     fun lit(radius: Number = 14): Drawable = framed(0xFF202020.toInt(), gold, radius, 2.5f)
 
-    /** A button or menu line that the remote points at. */
+    /** A menu line that the remote points at: the soft gold of the open page, with a thin frame. */
+    fun aimed(radius: Number = 14): Drawable = framed(chosen, gold, radius, 1.5f)
+
+    /** A button that the remote points at. */
     fun solid(radius: Number = 10): Drawable = box(gold, radius)
 
     /** The banner on the home screen: words over threads of light that flow by. */

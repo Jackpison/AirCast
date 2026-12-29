@@ -33,8 +33,13 @@ add_library(plist STATIC ${PLIST_SRC})
 target_include_directories(plist PUBLIC "${TP}/libplist/include"
     PRIVATE "${TP}/libplist/libcnary/include" "${TP}/libplist/src")
 target_compile_definitions(plist PUBLIC LIBPLIST_STATIC PRIVATE PACKAGE_VERSION="2.6.0" _GNU_SOURCE HAVE_ATTRIBUTE_CONSTRUCTOR)
+include(CheckSymbolExists)
+check_symbol_exists(strndup "string.h" HAS_STRNDUP) # newer versions of MinGW have it
+if(HAS_STRNDUP)
+  target_compile_definitions(plist PRIVATE HAVE_STRNDUP)
+endif()
 if(NOT WIN32) # libplist brings its own versions for Windows
-  target_compile_definitions(plist PRIVATE HAVE_STRNDUP HAVE_GMTIME_R HAVE_LOCALTIME_R HAVE_TIMEGM HAVE_STRPTIME HAVE_MEMMEM
+  target_compile_definitions(plist PRIVATE HAVE_GMTIME_R HAVE_LOCALTIME_R HAVE_TIMEGM HAVE_STRPTIME HAVE_MEMMEM
       HAVE_TM_TM_GMTOFF HAVE_TM_TM_ZONE)
 endif()
 target_compile_options(plist PRIVATE -w)

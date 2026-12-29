@@ -232,9 +232,11 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             Page.entries.forEachIndexed { i, p ->
                 val y = 92f + i * 50
                 val here = page == p
-                val on = choice(16f, y, 176f, 44f, 10f, { if (here) fill(box(16f, y, 176f, 44f, 10f), CHOSEN) }) { page = p }
-                icon(p.name, 30f, y + 11, 22f, if (on) INK else if (here) GOLD else CREAM)
-                text(p.title, 68f, y + 28, 16f, if (on) INK else if (here) GOLD else CREAM, bold = true)
+                val on = focus == spots.size
+                spots += Spot(Rectangle2D.Float(16f, y, 176f, 44f)) { page = p }
+                if (on) framed(16f, y, 176f, 44f, 14f, if (here) CHOSEN else HIGH, DEEP, 1.5f) else if (here) fill(box(16f, y, 176f, 44f, 14f), CHOSEN)
+                icon(p.name, 30f, y + 11, 22f, if (here) GOLD else CREAM)
+                text(p.title, 68f, y + 28, 16f, if (here) GOLD else CREAM, bold = true)
             }
             val ready = receiver.webAddress != null
             text(if (ready) "Ready" else "No network", 30f, h - 46, 13f, if (ready) GOOD else MUTED, bold = true)

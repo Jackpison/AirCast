@@ -42,4 +42,9 @@
 #include "sockets.h"
 #include "threads.h"
 
+/* Windows has no SIGPIPE, so there is nothing to switch off. */
+#if defined(_WIN32) && !defined(MSG_NOSIGNAL)
+#define MSG_NOSIGNAL 0
+#endif
+
 #endif

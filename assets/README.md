@@ -4,7 +4,7 @@
 - `icons.py` makes the desktop app's icons from `docs/mark.svg`. It needs Playwright for Python or Node, and Pillow.
 
 ```bash
-cc -O3 -march=native -ffast-math -fopenmp-simd assets/threads.c -lm -o threads
+cc -O3 -march=native -ffast-math -fopenmp assets/threads.c -lm -o threads
 ```
 
 ```bash

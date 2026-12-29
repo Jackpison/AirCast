@@ -136,7 +136,7 @@ class Renderer {
         const val FLAT = "varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at); }"
         const val THREADS = """
             varying vec2 at; uniform vec4 area; uniform float time;
-            vec3 gold(float x) { return mix(mix(vec3(.10, .055, .006), vec3(.84, .47, .03), smoothstep(0., .55, x)), vec3(1., .84, .36), smoothstep(.55, 1., x)); }
+            vec3 gold(float x) { return mix(mix(vec3(.10, .055, .006), vec3(.90, .40, .02), smoothstep(0., .55, x)), vec3(1., .72, .30), smoothstep(.55, 1., x)); }
             void main() {
                 float w = 0.5236 * time;
                 vec2 p = (gl_FragCoord.xy - area.xy - .5 * area.zw) / area.w * 1.8;
@@ -147,7 +147,7 @@ class Renderer {
                     float y = .34 * sin(p.x * 1.35 + w + k * 1.9) * (.35 + .65 * k) + .13 * sin(p.x * 2.9 - w + k * 4.2) + (k - .5) * .22 * sin(p.x * .8 + 1.2);
                     float d = abs(p.y - y);
                     float thin = max(.0016 + .0010 * sin(k * 40.), px * .6);
-                    float a = exp(-d * d / (thin * thin)) * .55 * min(1., .0022 / thin) + .0011 / (d + .004);
+                    float a = exp(-d * d / (thin * thin)) * .55 * min(1., .0022 / thin) + .0011 / (d + .004) * exp(-9. * d);
                     float g = .35 + .65 * pow(.5 + .5 * sin(p.x * 1.1 + k * 3. - w), 2.);
                     c += gold(.35 + .6 * g * k + .1) * a * g * .42 * 64. / float(COUNT);
                 }

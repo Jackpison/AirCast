@@ -163,8 +163,8 @@ class MainActivity : PromptActivity(), Hub.Listener {
 
     private fun paintTabs() = tabs.forEach { (s, v) ->
         val on = s == section
-        v.background = ui.states(ui.box(if (on && !ui.compact) ui.chosen else android.graphics.Color.TRANSPARENT, 10), ui.solid())
-        val colors = ui.swap(if (on) ui.accent else if (ui.compact) ui.muted else ui.cream, ui.onAccent)
+        v.background = ui.states(ui.box(if (on && !ui.compact) ui.chosen else android.graphics.Color.TRANSPARENT, 14), if (ui.compact) ui.box(ui.chosen, 14) else ui.aimed())
+        val colors = ui.swap(if (on) ui.accent else if (ui.compact) ui.muted else ui.cream, ui.accent)
         v as LinearLayout
         (v.getChildAt(0) as ImageView).imageTintList = colors
         (v.getChildAt(1) as TextView).setTextColor(colors)
