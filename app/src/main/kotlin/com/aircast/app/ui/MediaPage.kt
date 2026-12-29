@@ -21,7 +21,7 @@ import com.aircast.core.MediaKind
 import java.io.File
 
 /** Recordings, files on this device, and media servers on the network. */
-class MediaPage(host: MainActivity) : ColumnPage(host) {
+class MediaPage(host: MainActivity, topic: String? = null) : ColumnPage(host) {
     private sealed interface Place { val title: String }
     private data object Top : Place { override val title = "Media" }
     private data object RecordingList : Place { override val title = "Recordings" }
@@ -29,7 +29,16 @@ class MediaPage(host: MainActivity) : ColumnPage(host) {
     private class Stored(override val title: String, val kind: MediaKind) : Place
     private class Remote(override val title: String, val server: DlnaServer, val folder: String) : Place
 
-    private val path = ArrayList<Place>().apply { add(Top) }
+    private val path = ArrayList<Place>().apply {
+        add(when (topic) {
+            RECORDINGS -> RecordingList
+            "subtitles" -> SubtitleList
+            "videos" -> Stored("Videos", MediaKind.VIDEO)
+            "music" -> Stored("Music", MediaKind.AUDIO)
+            "photos" -> Stored("Photos", MediaKind.IMAGE)
+            else -> Top
+        })
+    }
     private val servers = LinkedHashMap<String, DlnaServer>()
     private var searched = false
     private var searching = false
@@ -39,10 +48,10 @@ class MediaPage(host: MainActivity) : ColumnPage(host) {
     private var stored: List<MediaItemInfo> = emptyList()
     private var shown = PAGE
 
-    private val atTop get() = path.size == 1
-    override val canGoBack get() = !atTop
+    private val atTop get() = path.last() === Top
+    override val canGoBack get() = path.size > 1
     override fun back(): Boolean {
-        if (atTop) return false
+        if (!canGoBack) return false
         path.removeAt(path.size - 1)
         enter()
         return true
@@ -211,6 +220,7 @@ class MediaPage(host: MainActivity) : ColumnPage(host) {
 
     companion object {
         const val FILES = 3
+        const val RECORDINGS = "recordings"
         private const val PAGE = 60
     }
 }

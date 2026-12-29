@@ -34,8 +34,15 @@ object Updater {
     data object Installing : State
     data class Failed(val message: String) : State
 
+    const val PAGE = "https://github.com/Jackpison/AirCast/releases/latest"
     private const val LATEST = "https://api.github.com/repos/Jackpison/AirCast/releases/latest"
     private const val MAX_APK = 100_000_000L
+
+    /** The phone app has no permission to install anything, so it opens the download page instead. */
+    val installs = BuildConfig.FLAVOR == "tv"
+
+    private val kinds = if (installs) Build.SUPPORTED_ABIS.mapNotNull { mapOf("armeabi-v7a" to "TV-arm", "arm64-v8a" to "TV-arm64", "x86" to "TV-x86", "x86_64" to "TV-x86_64")[it] } + "TV"
+        else listOf("Phone")
 
     var state: State = Idle; private set
     var onChanged: (() -> Unit)? = null
@@ -56,7 +63,7 @@ object Updater {
         if (!quiet) set(Checking)
         App.background {
             val result = try {
-                val release = connect(LATEST).run { if (responseCode == 404) null else Release.parse(String(read(1_000_000))) }
+                val release = connect(LATEST).run { if (responseCode == 404) null else Release.parse(String(read(1_000_000)), kinds) }
                 if (release != null && Release.isNewer(release.version, BuildConfig.VERSION_NAME)) Available(release) else UpToDate
             } catch (e: IOException) {
                 Failed("Could not reach GitHub. Check the internet connection.")

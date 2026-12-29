@@ -1,11 +1,11 @@
 <resources>
-    <color name="ground">#111315</color>
-    <color name="raised">#1C1F22</color>
-    <color name="raised_high">#2A2E32</color>
-    <color name="cream">#F6F0E4</color>
-    <color name="muted">#A9A59B</color>
-    <color name="accent">#FF8A3D</color>
-    <color name="on_accent">#1B0E04</color>
-    <color name="danger">#FF6B5E</color>
+    <color name="ground">#171717</color>
+    <color name="raised">#212121</color>
+    <color name="raised_high">#313131</color>
+    <color name="cream">#F7F2E6</color>
+    <color name="muted">#AAA499</color>
+    <color name="accent">#E2B64C</color>
+    <color name="on_accent">#171208</color>
+    <color name="danger">#FF7B6B</color>
     <color name="good">#8FD694</color>
 </resources>

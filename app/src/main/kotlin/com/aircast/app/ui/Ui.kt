@@ -5,10 +5,9 @@ import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -40,8 +39,8 @@ class Ui(val c: Context) {
     val danger = c.getColor(R.color.danger)
     val good = c.getColor(R.color.good)
 
-    /** What the remote points at turns cream with dark text, so it stands out from everything orange. */
-    private val focusFill = cream
+    /** What the remote points at turns to gold with dark text. */
+    private val focusFill = c.getColor(R.color.accent)
     private val focusText = onAccent
 
     fun dp(v: Number) = (v.toFloat() * c.resources.displayMetrics.density + 0.5f).toInt()
@@ -78,6 +77,19 @@ class Ui(val c: Context) {
 
     fun box(color: Int, radius: Number = 14) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
 
+    private val ease = android.view.animation.DecelerateInterpolator(1.8f)
+
+    /** The main choice: outlined in gold, so that it differs from what has the focus. */
+    private fun chosen(radius: Number) = GradientDrawable().apply { setColor(0x33E2B64C); setStroke(dp(1.5f), accent); cornerRadius = dp(radius).toFloat() }
+
+    /** Lets the parts of a page rise into place one after the other. */
+    fun arrive(page: ViewGroup) {
+        for (i in 0 until minOf(page.childCount, 7)) page.getChildAt(i).apply {
+            alpha = 0f; translationY = dp(14).toFloat()
+            animate().alpha(1f).translationY(0f).setStartDelay(i * 35L).setDuration(260).setInterpolator(ease).start()
+        }
+    }
+
     fun states(normal: Drawable, focused: Drawable) = StateListDrawable().apply {
         addState(intArrayOf(android.R.attr.state_focused), focused)
         addState(intArrayOf(android.R.attr.state_pressed), focused)
@@ -109,8 +121,8 @@ class Ui(val c: Context) {
         intArrayOf(android.R.attr.state_pressed), intArrayOf()), intArrayOf(focused, focused, normal))
 
     fun button(label: String, primary: Boolean = false, onClick: () -> Unit) = text(label, 17f, weight = 500).apply {
-        setTextColor(swap(if (primary) onAccent else cream, focusText))
-        background = states(box(if (primary) accent else raisedHigh, 24), box(focusFill, 24))
+        setTextColor(swap(if (primary) accent else cream, focusText))
+        background = states(if (primary) chosen(24) else box(raisedHigh, 24), lit(24))
         setPadding(dp(24), dp(12), dp(24), dp(12))
         gravity = Gravity.CENTER
         clickable(this, onClick = onClick)
@@ -122,8 +134,9 @@ class Ui(val c: Context) {
         v.setOnClickListener { onClick() }
         v.setOnFocusChangeListener { view, has ->
             if (has) onFocus()
-            val to = if (has) 1.02f else 1f
-            view.animate().scaleX(to).scaleY(to).setDuration(110).start()
+            // Lifts towards the viewer. Wide lines grow less, or they would touch their neighbours.
+            val to = if (!has) 1f else if (view.width > dp(320)) 1.015f else 1.04f
+            view.animate().scaleX(to).scaleY(to).translationZ(if (has) dp(10).toFloat() else 0f).setDuration(160).setInterpolator(ease).start()
         }
     }
 
@@ -131,7 +144,7 @@ class Ui(val c: Context) {
     fun item(icon: Int?, title: String, detail: String? = null, value: String? = null, on: Boolean? = null, quiet: Boolean = false,
         onFocus: () -> Unit = {}, onClick: () -> Unit) = LinearLayout(c).apply {
         gravity = Gravity.CENTER_VERTICAL
-        background = states(box(if (quiet) Color.TRANSPARENT else raised), box(focusFill))
+        background = states(if (quiet) box(Color.TRANSPARENT) else surface(14), lit())
         setPadding(dp(18), dp(14), dp(18), dp(14))
         if (icon != null) addView(ImageView(c).apply {
             setImageResource(icon)
@@ -165,7 +178,7 @@ class Ui(val c: Context) {
         override fun onDraw(canvas: Canvas) {
             val lit = isPressed || drawableState.contains(android.R.attr.state_focused)
             val h = height.toFloat()
-            paint.color = when { on -> if (lit) focusText else accent; lit -> 0x401B0E04; else -> raisedHigh }
+            paint.color = when { on -> if (lit) focusText else accent; lit -> 0x40171208; else -> raisedHigh }
             canvas.drawRoundRect(0f, 0f, width.toFloat(), h, h / 2, h / 2, paint)
             paint.color = when { on -> if (lit) focusFill else onAccent; lit -> focusText; else -> muted }
             canvas.drawCircle(if (on) width - h / 2 else h / 2, h / 2, h * 0.34f, paint)
@@ -180,39 +193,129 @@ class Ui(val c: Context) {
 
         override fun onDraw(canvas: Canvas) {
             val h = height.toFloat()
-            paint.color = 0x33F6F0E4
+            paint.color = 0x33F7F2E6
             canvas.drawRoundRect(0f, 0f, width.toFloat(), h, h / 2, h / 2, paint)
             paint.color = accent
             if (value > 0) canvas.drawRoundRect(0f, 0f, maxOf(h, width * value), h, h / 2, h / 2, paint)
         }
     }
 
-    /** The beam of light from AirCast's mark, large and faint, behind the home screen. */
-    fun beam(): Drawable = object : Drawable() {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val path = Path()
-
-        override fun onBoundsChange(b: Rect) {
-            val w = b.width().toFloat(); val h = b.height().toFloat()
-            path.reset()
-            path.moveTo(w * 0.34f, h); path.lineTo(w * 0.93f, 0f); path.lineTo(w, 0f); path.lineTo(w, h * 0.12f); path.lineTo(w * 0.8f, h); path.close()
-            paint.shader = LinearGradient(w * 0.95f, 0f, w * 0.55f, h, 0x2BFF8A3D, 0x00FF8A3D, Shader.TileMode.CLAMP)
-        }
-
-        override fun draw(canvas: Canvas) = canvas.drawPath(path, paint)
-        override fun setAlpha(alpha: Int) = Unit
-        override fun setColorFilter(filter: android.graphics.ColorFilter?) = Unit
-        @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
+    /** A raised surface: light falls on it from the top left, and a hairline catches the edge. */
+    fun surface(radius: Number = 18): Drawable = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF272727.toInt(), 0xFF1D1D1D.toInt())).apply {
+        cornerRadius = dp(radius).toFloat()
+        setStroke(maxOf(1, dp(0.75f)), 0x29E9C872)
     }
 
+    /** What the remote points at: polished gold. */
+    fun lit(radius: Number = 14): Drawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFFFFF1C9.toInt(), 0xFFE0B248.toInt()))
+        .apply { cornerRadius = dp(radius).toFloat() }
+
+    /** The dark room behind everything, lit by a lamp in the corner. */
+    fun room(): Drawable = object : Drawable() {
+        private val lamp = Paint()
+        private val dusk = Paint()
+        override fun onBoundsChange(b: Rect) {
+            val w = b.width().toFloat(); val h = b.height().toFloat(); val r = maxOf(w, h)
+            lamp.shader = RadialGradient(w, 0f, r * 0.75f, intArrayOf(0x2ED9A93A, 0x0FB8862B, 0), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            dusk.shader = RadialGradient(0f, h, r * 0.7f, 0x59000000, 0, Shader.TileMode.CLAMP)
+        }
+        override fun draw(canvas: Canvas) { canvas.drawColor(0xFF171717.toInt()); canvas.drawRect(bounds, dusk); canvas.drawRect(bounds, lamp) }
+        override fun setAlpha(alpha: Int) = Unit
+        override fun setColorFilter(filter: android.graphics.ColorFilter?) = Unit
+        @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.OPAQUE
+    }
+
+    /** The banner on the home screen: words over threads of light that flow by. */
+    fun banner(words: LinearLayout): FrameLayout = FrameLayout(c).apply {
+        background = box(ground, 26)
+        clipToOutline = true
+        // The still picture shows at once, and stays on devices that have no decoder to spare.
+        addView(ImageView(c).apply { setImageResource(R.drawable.threads); scaleType = ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, cover())
+        addView(LoopView(c, R.raw.threads, 1344, 448), cover())
+        addView(View(c).apply {
+            background = GradientDrawable(if (compact) GradientDrawable.Orientation.BOTTOM_TOP else GradientDrawable.Orientation.LEFT_RIGHT,
+                if (compact) intArrayOf(0xE6171717.toInt(), 0x99171717.toInt(), 0x33171717) else intArrayOf(0xF2171717.toInt(), 0xB8171717.toInt(), 0x00171717)).apply {
+                cornerRadius = dp(26).toFloat(); setStroke(maxOf(1, dp(0.75f)), 0x47E9C872)
+            }
+        }, cover())
+        addView(words, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, if (compact) Gravity.BOTTOM else Gravity.CENTER_VERTICAL))
+        minimumHeight = dp(if (compact) 260 else 208)
+    }
+
+    /** As large as the frame turns out, without making it any larger. */
+    private fun cover() = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+
+    /** A small rounded label, such as a status. */
+    fun chip(s: String, dot: Int) = row(View(c).apply { background = box(dot, 5); layoutParams = LinearLayout.LayoutParams(dp(9), dp(9)) }, text(s, 14f, weight = 500), gap = 9).apply {
+        background = box(0x1FFFFFFF, 16)
+        setPadding(dp(12), dp(6), dp(14), dp(6))
+        layoutParams = hug()
+    }
+
+    /** A tile about one kind of device. */
+    fun device(icon: Int, name: String, detail: String, onClick: () -> Unit) = FrameLayout(c).apply {
+        background = states(surface(), lit(18))
+        addView(ImageView(c).apply {
+            setImageResource(icon); imageTintList = swap(accent, focusText); isDuplicateParentStateEnabled = true
+            background = states(ring(0x14E2B64C, 0x4DE2B64C), ring(0x14171208, 0x66171208)); setPadding(dp(11), dp(11), dp(11), dp(11))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, FrameLayout.LayoutParams(dp(46), dp(46), Gravity.START or Gravity.TOP).apply { setMargins(dp(16), dp(16), 0, 0) })
+        addView(column().apply {
+            isDuplicateParentStateEnabled = true
+            addView(text(name, 18f, weight = 500, lines = 1).child(cream), wide())
+            addView(text(detail, 13f, lines = 4).child(muted).apply { setPadding(0, dp(3), 0, 0) }, wide())
+        }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(74), dp(15), dp(12), dp(15)) })
+        minimumHeight = dp(78)
+        contentDescription = "$name. $detail"
+        clickable(this, onClick = onClick)
+    }
+
+    private fun ring(fill: Int, line: Int) = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(fill); setStroke(maxOf(1, dp(1f)), line) }
+
+    /** A card with an icon, a name, a line about it, and its value or a switch in the corner. */
+    fun tile(icon: Int, name: String, detail: String? = null, value: String? = null, on: Boolean? = null, onClick: () -> Unit) = column().apply {
+        background = states(surface(), lit(18))
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        val top = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL; isDuplicateParentStateEnabled = true }
+        top.addView(ImageView(c).apply {
+            setImageResource(icon)
+            imageTintList = swap(if (on == false) muted else accent, focusText)
+            background = states(box(if (on == false) raisedHigh else 0x24E2B64C, 11), box(0x1F171208, 11))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            isDuplicateParentStateEnabled = true
+        }, LinearLayout.LayoutParams(dp(38), dp(38)))
+        top.addView(text(value.orEmpty(), 15f, weight = 500, lines = 1).child(accent).apply { gravity = Gravity.END; setPadding(dp(8), 0, 0, 0) }, share())
+        if (on != null) top.addView(Switch(on), LinearLayout.LayoutParams(dp(40), dp(24)))
+        addView(top, wide())
+        addView(text(name, 17f, weight = 500, lines = 1).child(cream).apply { setPadding(0, dp(10), 0, 0) }, wide())
+        if (!detail.isNullOrEmpty()) addView(text(detail, 13f, lines = 2).child(muted).apply { setPadding(0, dp(1), 0, 0) }, wide())
+        contentDescription = listOfNotNull(name, value, detail, on?.let { if (it) "On" else "Off" }).joinToString(". ")
+        clickable(this, onClick = onClick)
+    }
+
+    /** Tiles of equal size in rows, two across on phones. */
+    fun grid(tiles: List<View>, across: Int): LinearLayout {
+        val columns = if (compact) 2 else across
+        return column(gap = 12).apply {
+            tiles.chunked(columns).forEach { line ->
+                addView(row(gap = 12).apply {
+                    line.forEach { addView(it, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)) }
+                    repeat(columns - line.size) { addView(View(c), LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)) }
+                }, wide())
+            }
+        }
+    }
+
+    fun features(list: List<Feature>, across: Int) = grid(list.map { f -> tile(f.icon, f.name, f.detail, f.value, f.on, f.act) }, across)
+
     fun card(vararg children: View, gap: Number = 6) = column(*children, gap = gap).apply {
-        background = box(raised, 18)
+        background = surface()
         setPadding(dp(20), dp(18), dp(20), dp(18))
     }
 
     fun qr(content: String, size: Number): ImageView {
         val m = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 0, 0)
-        val pixels = IntArray(m.width * m.height) { if (m.get(it % m.width, it / m.width)) 0xFF111315.toInt() else 0xFFF6F0E4.toInt() }
+        val pixels = IntArray(m.width * m.height) { if (m.get(it % m.width, it / m.width)) 0xFF171717.toInt() else 0xFFF7F2E6.toInt() }
         val b = Bitmap.createBitmap(pixels, m.width, m.height, Bitmap.Config.ARGB_8888)
         return ImageView(c).apply {
             // Nearest-neighbour scaling keeps the squares sharp.

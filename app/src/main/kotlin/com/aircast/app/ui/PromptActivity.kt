@@ -79,7 +79,8 @@ abstract class PromptActivity : Activity(), Prompts.Host {
             ui.text("Enter this PIN on your device", 18f, ui.muted),
             ui.display(pin!!.toList().joinToString(" "), 68f).apply { contentDescription = "PIN $pin" }, gap = 8,
         )
-        panel.background = ui.box(ui.raised, 24)
+        panel.background = ui.surface(26)
+        panel.elevation = ui.dp(24).toFloat()
         panel.setPadding(ui.dp(34), ui.dp(30), ui.dp(34), ui.dp(32))
         val shade = FrameLayout(this).apply {
             if (request != null) { setBackgroundColor(Color.argb(170, 0, 0, 0)); isClickable = true; isFocusable = false }

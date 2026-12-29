@@ -9,6 +9,8 @@ import android.widget.ScrollView
 class Pane(c: Context) : ScrollView(c) {
     private val holder = FrameLayout(c).apply { clipChildren = false; clipToPadding = false }
 
+    val body get() = holder.getChildAt(0) as? android.view.ViewGroup
+
     init {
         isFillViewport = true; isVerticalScrollBarEnabled = false; isFocusable = false
         clipToPadding = false

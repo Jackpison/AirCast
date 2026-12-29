@@ -51,6 +51,7 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
     private var mediaShown: Any? = null
     private var progress: (() -> Unit)? = null
     private var backAt = 0L
+    private var hinted = false
 
     private val hideBar = Runnable { setBar(false) }
     private val hideNote = Runnable { note.visibility = View.GONE }
@@ -64,13 +65,13 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         root.setBackgroundColor(Color.BLACK)
         stage = FrameLayout(this)
-        info = ui.text("", 15f).apply { background = ui.box(Color.argb(200, 28, 31, 34), 14); setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10)) }
+        info = ui.text("", 15f).apply { background = ui.box(Color.argb(215, 23, 23, 23), 14); setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10)) }
         note = ui.text("", 17f, ui.onAccent, 500).apply { background = ui.box(ui.cream, 12); setPadding(ui.dp(20), ui.dp(12), ui.dp(20), ui.dp(12)); visibility = View.GONE }
-        bar = ui.row(gap = 6).apply { gravity = Gravity.CENTER; background = ui.box(Color.argb(235, 28, 31, 34), 38); setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8)) }
+        bar = ui.row(gap = 6).apply { gravity = Gravity.CENTER; background = ui.box(Color.argb(240, 23, 23, 23), 26); setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8)) }
         label = ui.text("", 17f, weight = 500).apply { gravity = Gravity.CENTER }
         root.addView(stage, Ui.fill())
         root.addView(info, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { setMargins(0, ui.dp(27), ui.dp(32), 0) })
-        root.addView(note, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = ui.dp(27) })
+        root.addView(note, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { setMargins(ui.dp(32), ui.dp(27), ui.dp(32), 0) })
         bar.layoutParams = Ui.hug()
         root.addView(ui.column(label, bar, gap = 12).apply {
             gravity = Gravity.CENTER
@@ -126,6 +127,7 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
         val live = Hub.mirrors
         for (gone in tiles.keys - live.toSet()) { gone.view = null; stage.removeView(tiles.remove(gone)) }
         for (s in live) if (s !in tiles) addTile(s)
+        if (live.isNotEmpty() && !hinted) { hinted = true; say(if (App.isTv) "Press OK for sound, recording, second TV and more" else "Tap for sound, recording, second TV and more") }
         if (selected !in tiles) selected = tiles.keys.lastOrNull()
         val media = Hub.media
         when {
@@ -214,32 +216,33 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
     private fun fillBar(): Unit = bar.keepFocusWhile {
         bar.removeAllViews()
         val s = selected ?: return@keepFocusWhile
-        fun control(icon: Int, name: String, on: Boolean = false, action: () -> Unit) {
-            val size = ui.dp(54)
-            bar.addView(ImageView(this).apply {
-                setImageResource(icon)
+        fun control(icon: Int, short: String, name: String, on: Boolean = false, action: () -> Unit) {
+            val color = ui.swap(if (on) ui.accent else ui.cream, ui.onAccent)
+            bar.addView(ui.column(
+                ImageView(this).apply { setImageResource(icon); imageTintList = color; isDuplicateParentStateEnabled = true; layoutParams = LinearLayout.LayoutParams(ui.dp(26), ui.dp(26)) },
+                ui.text(short, 13f, weight = 500, lines = 1).apply { gravity = Gravity.CENTER; setTextColor(color); isDuplicateParentStateEnabled = true }, gap = 5).apply {
+                gravity = Gravity.CENTER
                 contentDescription = name
-                imageTintList = ui.swap(if (on) ui.accent else ui.cream, ui.onAccent)
-                background = ui.states(ui.box(Color.TRANSPARENT, 27), ui.box(ui.cream, 27))
-                setPadding(ui.dp(15), ui.dp(15), ui.dp(15), ui.dp(15))
+                background = ui.states(ui.box(Color.TRANSPARENT, 18), ui.lit(18))
+                setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(9))
                 ui.clickable(this, { label.text = name }) { App.cancel(hideBar); App.later(7000, hideBar); action() }
-            }, LinearLayout.LayoutParams(size, size))
+            }, LinearLayout.LayoutParams(ui.dp(if (ui.compact) 50 else 88), WRAP_CONTENT))
         }
         if (tiles.size > 1) {
             val all = tiles.keys.toList()
             val next = all[(all.indexOf(s) + 1) % all.size]
-            control(R.drawable.ic_swap, "Switch to ${next.name}") { select(next) }
+            control(R.drawable.ic_swap, "Switch", "Switch to ${next.name}") { select(next) }
         }
-        control(if (s.muted) R.drawable.ic_mute else R.drawable.ic_volume, if (s.muted) "Turn sound on" else "Mute", s.muted) { s.setMuted(!s.muted) }
-        control(R.drawable.ic_zoom, if (prefs.fill) "Show the whole picture" else "Fill the screen", prefs.fill) { prefs.fill = !prefs.fill; arrange(); fillBar() }
-        control(R.drawable.ic_rotate, "Rotate") { s.rotate() }
-        control(R.drawable.ic_record, if (s.recorder != null) "Stop recording" else "Record", s.recorder != null) {
+        control(if (s.muted) R.drawable.ic_mute else R.drawable.ic_volume, if (s.muted) "Unmute" else "Mute", if (s.muted) "Turn sound on" else "Turn sound off", s.muted) { s.setMuted(!s.muted) }
+        control(R.drawable.ic_zoom, "Fill", if (prefs.fill) "Show the whole picture" else "Fill the screen", prefs.fill) { prefs.fill = !prefs.fill; arrange(); fillBar() }
+        control(R.drawable.ic_rotate, "Rotate", "Rotate the picture") { s.rotate() }
+        control(R.drawable.ic_record, if (s.recorder != null) "Stop" else "Record", if (s.recorder != null) "Stop recording" else "Record this screen", s.recorder != null) {
             if (s.recorder != null) s.stopRecording() else s.startRecording()
         }
-        control(R.drawable.ic_copy, s.relay?.let { "Stop sending to ${it.tv}" } ?: "Send to another TV", s.relay != null) {
+        control(R.drawable.ic_copy, "Second TV", s.relay?.let { "Stop sending to ${it.tv}" } ?: "Send to another TV", s.relay != null) {
             if (s.relay != null) s.stopRelay() else chooseTv(s)
         }
-        control(R.drawable.ic_stop, "Disconnect ${s.name}") { s.end() }
+        control(R.drawable.ic_stop, "End", "Disconnect ${s.name}") { s.end() }
     }
 
     private fun select(s: MirrorSession) {

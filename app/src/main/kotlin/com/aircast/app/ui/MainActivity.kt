@@ -23,19 +23,21 @@ import com.aircast.app.media.Hub
 import com.aircast.app.send.ScreenShareService
 import com.aircast.core.Release
 
-/** AirCast's main window: a rail of sections on TVs, a bottom bar on phones. */
+/** AirCast's main window: a menu at the side on TVs, a bar at the bottom on phones. */
 class MainActivity : PromptActivity(), Hub.Listener {
     enum class Section(val title: String, val icon: Int) {
-        SHARE("Share", R.drawable.ic_phone), HOME("Home", R.drawable.ic_tv), MEDIA("Media", R.drawable.ic_folder),
+        SHARE("Share", R.drawable.ic_phone), HOME("Home", R.drawable.ic_home), FEATURES("Features", R.drawable.ic_apps),
+        MEDIA("Media", R.drawable.ic_folder), RECORDINGS("Recordings", R.drawable.ic_record),
         SETTINGS("Settings", R.drawable.ic_settings), HELP("Help", R.drawable.ic_help)
     }
 
     private val prefs get() = App.instance.prefs
-    private val sections = Section.entries.filter { it != Section.SHARE || !App.isTv }
+    private val sections = Section.entries.filter { it != if (App.isTv) Section.SHARE else Section.RECORDINGS }
     private var section = sections.first()
     private lateinit var content: FrameLayout
     private lateinit var page: Page
     private val tabs = HashMap<Section, View>()
+    private var status: LinearLayout? = null
     private var stale = false
     private var waitingUpdate: Release? = null
 
@@ -57,7 +59,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
         ReceiverService.onStateChanged = ::refresh
         App.instance.history.onChange = ::refresh
         ScreenShareService.onChanged = { if (section == Section.SHARE) refresh() }
-        Updater.onChanged = { if (section == Section.HOME || section == Section.SETTINGS) refresh() }
+        Updater.onChanged = { if (section == Section.HOME || section == Section.SETTINGS) refresh() else paintStatus() }
         refresh()
         (page as? SharePage)?.search()
     }
@@ -83,7 +85,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
         if (isFinishing && App.isTv && !prefs.background) ReceiverService.stop(this)
     }
 
-    override fun onHubChanged() { if (section == Section.HOME) refresh() }
+    override fun onHubChanged() { if (section == Section.HOME) refresh() else paintStatus() }
 
     override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); sheet.close(); build() }
 
@@ -91,26 +93,29 @@ class MainActivity : PromptActivity(), Hub.Listener {
 
     private fun build() {
         root.removeAllViews()
+        root.background = ui.room()
         tabs.clear()
         content = FrameLayout(this)
         val compact = ui.compact
         val bar = LinearLayout(this).apply {
             orientation = if (compact) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            setBackgroundColor(ui.raised)
+            background = if (compact) android.graphics.drawable.ColorDrawable(ui.raised) else ui.box(0x14FFFFFF, 0)
             gravity = Gravity.CENTER
             clipChildren = false; clipToPadding = false
-            if (!compact) setPadding(ui.dp(14), ui.dp(30), ui.dp(14), ui.dp(27))
+            if (!compact) setPadding(ui.dp(16), ui.dp(30), ui.dp(16), ui.dp(24))
         }
-        if (!compact) {
-            bar.addView(ImageView(this).apply { setImageResource(R.drawable.ic_mark) }, LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)))
+        status = null
+        if (compact) sections.forEach { bar.addView(tab(it), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }
+        else {
+            val mark = ImageView(this).apply { setImageResource(R.drawable.ic_mark); layoutParams = LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)) }
+            bar.addView(ui.row(mark, ui.display("AirCast", 22f), gap = 12).apply { setPadding(ui.dp(12), 0, 0, ui.dp(20)) }, Ui.wide())
+            sections.forEach { bar.addView(entry(it), Ui.wide().apply { bottomMargin = ui.dp(4) }) }
             bar.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+            status = ui.column(gap = 2).apply { setPadding(ui.dp(14), 0, 0, 0) }.also { bar.addView(it, Ui.wide()) }
         }
-        for (s in sections) bar.addView(tab(s), if (compact) LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
-            else LinearLayout.LayoutParams(ui.dp(76), WRAP_CONTENT).apply { bottomMargin = ui.dp(6) })
-        if (!compact) bar.addView(View(this), LinearLayout.LayoutParams(1, 0, 1.4f))
         val frame = LinearLayout(this).apply { orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL }
         if (compact) { frame.addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)); frame.addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
-        else { frame.addView(bar, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT)); frame.addView(content, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)) }
+        else { frame.addView(bar, LinearLayout.LayoutParams(ui.dp(MENU), MATCH_PARENT)); frame.addView(content, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)) }
         root.addView(frame, Ui.fill())
         show(section)
         tabs[section]?.post { if (root.findFocus() == null) tabs[section]?.requestFocus() }
@@ -129,9 +134,36 @@ class MainActivity : PromptActivity(), Hub.Listener {
         tabs[s] = this
     }
 
+    /** A line of the menu on a TV. */
+    private fun entry(s: Section) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(ui.dp(14), ui.dp(11), ui.dp(12), ui.dp(11))
+        contentDescription = s.title
+        addView(ImageView(context).apply { setImageResource(s.icon); isDuplicateParentStateEnabled = true }, LinearLayout.LayoutParams(ui.dp(23), ui.dp(23)).apply { marginEnd = ui.dp(14) })
+        addView(ui.text(s.title, 17f, weight = 500, lines = 1).apply { isDuplicateParentStateEnabled = true }, Ui.share())
+        ui.clickable(this) { open(s) }
+        tabs[s] = this
+    }
+
+    /** What is going on, below the menu, whichever page is open. */
+    private fun paintStatus() {
+        val box = status ?: return
+        box.removeAllViews()
+        val update = (Updater.state as? Updater.Available)?.release
+        val (line, detail) = when {
+            Hub.mirrors.any { it.recorder != null } -> "Recording" to Hub.mirrors.first { it.recorder != null }.name
+            !Hub.isIdle -> "Playing now" to Hub.mirrors.joinToString { it.name }.ifEmpty { "Media" }
+            update != null -> "Update ready" to "Version ${update.version}"
+            ReceiverService.webAddress != null -> "Ready" to prefs.name
+            else -> "Not receiving" to ""
+        }
+        box.addView(ui.text(line, 14f, if (ReceiverService.webAddress != null) ui.good else ui.muted, 500, lines = 1))
+        if (detail.isNotEmpty()) box.addView(ui.text(detail, 13f, ui.muted, lines = 1))
+    }
+
     private fun paintTabs() = tabs.forEach { (s, v) ->
         val on = s == section
-        v.background = ui.states(ui.box(if (on && !ui.compact) ui.raisedHigh else ui.raised, 18), ui.box(ui.cream, 18))
+        v.background = ui.states(ui.box(if (on && !ui.compact) 0x2EE2B64C else android.graphics.Color.TRANSPARENT, 14), ui.lit())
         val colors = ui.swap(if (on) ui.accent else ui.muted, ui.onAccent)
         v as LinearLayout
         (v.getChildAt(0) as ImageView).imageTintList = colors
@@ -143,31 +175,38 @@ class MainActivity : PromptActivity(), Hub.Listener {
         section = s
         paintTabs()
         page = when (s) {
-            Section.SHARE -> SharePage(this); Section.HOME -> HomePage(this); Section.MEDIA -> MediaPage(this)
-            Section.SETTINGS -> SettingsPage(this); Section.HELP -> HelpPage(this, topic)
+            Section.SHARE -> SharePage(this); Section.HOME -> HomePage(this); Section.FEATURES -> FeaturesPage(this)
+            Section.MEDIA -> MediaPage(this, topic); Section.RECORDINGS -> MediaPage(this, MediaPage.RECORDINGS)
+            Section.SETTINGS -> SettingsPage(this, topic); Section.HELP -> HelpPage(this, topic)
         }
         page.refresh()
+        paintStatus()
         content.removeAllViews()
         content.addView(page.view, Ui.fill())
-        content.alpha = 0f
-        content.animate().alpha(1f).setDuration(120).start()
+        page.body?.let(ui::arrive)
     }
 
-    fun open(s: Section, topic: String? = null) {
-        show(s, topic)
+    fun open(wanted: Section, topic: String? = null) {
+        // Phones have no room for Recordings in the bar. There it is a list in Media.
+        val s = if (wanted in sections) wanted else Section.MEDIA
+        show(s, topic ?: MediaPage.RECORDINGS.takeIf { wanted == Section.RECORDINGS })
         (page as? SharePage)?.search()
         focusPage()
     }
 
     /** Puts the remote on the first item of the page. */
-    fun focusPage() { if (App.isTv) content.post { content.focusables().firstOrNull()?.requestFocus() } }
+    fun focusPage() { if (App.isTv) content.post { page.firstFocus?.requestFocus() } }
 
-    fun refresh() { if (isCovered) stale = true else page.refresh() }
+    fun refresh() { paintStatus(); if (isCovered) stale = true else page.refresh() }
     override fun onUncovered() { if (stale) { stale = false; page.refresh() } }
 
     // --- Things Android has to answer ---
 
     fun update(release: Release) {
+        if (!Updater.installs) {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Updater.PAGE))) }.onFailure { App.instance.say("Open ${Updater.PAGE} in a browser") }
+            return
+        }
         if (Updater.mayInstall(this)) { Updater.install(this, release); return }
         sheet.confirm("Let AirCast install its updates",
             "Android asks this once. Switch on AirCast in the list that opens, then come back here." +
@@ -191,4 +230,6 @@ class MainActivity : PromptActivity(), Hub.Listener {
         }
         return super.dispatchKeyEvent(e)
     }
+
+    private companion object { const val MENU = 208 }
 }

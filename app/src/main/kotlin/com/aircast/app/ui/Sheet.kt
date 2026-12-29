@@ -51,6 +51,13 @@ class Sheet(private val host: PromptActivity) {
         }
     }
 
+    /** Something to know, with nothing to decide. */
+    fun tell(title: String, detail: String) {
+        val done = ui.button("OK", primary = true) { close() }
+        open(ui.column(ui.display(title, 24f), ui.text(detail, 17f, ui.muted), ui.row(done).apply { setPadding(0, ui.dp(8), 0, 0) }, gap = 12))
+        done.post { done.requestFocus() }
+    }
+
     fun confirm(title: String, detail: String?, yes: String, no: String = "Cancel", action: () -> Unit) {
         val go = ui.button(yes, primary = true) { close(); action() }
         val stay = ui.button(no) { close() }

@@ -1,6 +1,5 @@
 package com.aircast.app.ui
 
-import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import com.aircast.app.App
@@ -15,7 +14,6 @@ import com.aircast.app.media.PictureLimits
 /** What to pick on the other device, and whether everything is ready for it. */
 class HomePage(host: MainActivity) : ColumnPage(host) {
     init {
-        if (!ui.compact) view.background = ui.beam()
         // Asking the video chip what it can do takes a moment the first time.
         if (picture == null) App.background { picture = describePicture(); App.ui { host.refresh() } }
     }
@@ -27,64 +25,58 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
                 .apply { layoutParams = Ui.hug() }, gap = 14)
 
         val network = Networks.find(host)
-        val main = main(network)
-        val side = side(network)
-        return LinearLayout(host).apply {
-            clipChildren = false
-            if (ui.compact) {
-                orientation = LinearLayout.VERTICAL
-                addView(main, Ui.wide()); addView(side, Ui.wide().apply { topMargin = ui.dp(20) })
-                addView(ui.button("Stop receiving") { prefs.receiving = false; ReceiverService.stop(host); App.later(300) { host.refresh() } }, Ui.wide().apply { topMargin = ui.dp(20) })
-            } else {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(main, Ui.share(1.75f).apply { marginEnd = ui.dp(36) }); addView(side, Ui.share())
-            }
-        }
+        val page = ui.column(hero(network), gap = 12)
+        notices(page)
+        page.addView(ui.grid(ways(), across = 3), Ui.wide())
+        page.addView(ui.grid(facts(network), across = 3), Ui.wide())
+        if (ui.compact) page.addView(ui.button("Stop receiving") { prefs.receiving = false; ReceiverService.stop(host); App.later(300) { host.refresh() } }, Ui.wide())
+        return page
     }
 
-    private fun main(network: NetworkInfo?): LinearLayout {
+    /** The name to pick on the other device, large enough to read from the sofa. */
+    private fun hero(network: NetworkInfo?): View {
         val ready = network != null && ReceiverService.webAddress != null
         val busy = !Hub.isIdle
-        val main = ui.column(gap = 0)
-        main.addView(ui.row(View(host).apply { background = ui.box(if (ready) ui.good else ui.danger, 6); layoutParams = LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)) },
-            ui.text(when { busy -> "Playing now"; ready -> "Ready"; network == null -> "No network"; else -> "Starting…" }, 16f, ui.muted, 500), gap = 10))
-        main.addView(ui.headline(prefs.name, if (ui.compact) listOf(46f, 38f, 32f) else listOf(68f, 56f, 46f, 38f), if (ui.compact) host.resources.configuration.screenWidthDp - 40 else 470).apply { setPadding(0, ui.dp(10), 0, ui.dp(8)) })
-        main.addView(ui.text(if (network == null) "Connect this device to Wi-Fi to start casting." else "Pick this name on the device you want to share.", 19f, ui.muted)
-            .apply { setPadding(0, 0, 0, ui.dp(22)) })
-        fun gap() = Ui.wide().apply { bottomMargin = ui.dp(12) }
-        if (busy) main.addView(ui.button("Back to what's playing", primary = true) { app.show(PlayerActivity::class.java) }, Ui.hug().apply { bottomMargin = ui.dp(16) })
-        ReceiverService.problems.takeIf { it.isNotEmpty() }?.let {
-            main.addView(ui.text("Not running: ${it.joinToString(", ")}. Another casting app may be using the same port. Close it, then restart AirCast.", 16f, ui.danger), gap())
-        }
-        when (val u = Updater.state) {
-            is Updater.Available -> main.addView(ui.item(R.drawable.ic_update, "AirCast ${u.release.version} is ready", "Press OK to update") { host.update(u.release) }, gap())
-            is Updater.Downloading -> main.addView(ui.item(R.drawable.ic_update, "Downloading AirCast ${u.release.version}", null, "${u.percent}%") {}, gap())
-            else -> Unit
-        }
-        fun way(icon: Int, who: String, how: String, topic: String) = ui.item(icon, who, how) { host.open(MainActivity.Section.HELP, topic) }
-        main.addView(ui.column(
-            way(R.drawable.ic_phone, "iPhone, iPad, Mac", if (prefs.airPlay) "Control Centre › Screen Mirroring" else "AirPlay is switched off in Settings", "iphone"),
-            way(R.drawable.ic_phone, "Android", if (prefs.webCast) "Open AirCast on the phone › Share" else "Phone sharing is switched off in Settings", "android"),
-            way(R.drawable.ic_tv, "Windows, Chromebook, Mac", if (prefs.webCast) "In a browser, open ${ReceiverService.webAddress ?: "…"}" else "Browser sharing is switched off in Settings", "windows"),
-            gap = 8))
-        return main
+        val status = when { busy -> "Playing now"; ready -> "Ready"; network == null -> "No network"; else -> "Starting…" }
+        val words = ui.column(ui.chip(status, if (ready) ui.good else ui.danger),
+            ui.headline(prefs.name, if (ui.compact) listOf(42f, 34f, 28f) else listOf(54f, 46f, 38f, 32f), if (ui.compact) host.resources.configuration.screenWidthDp - 88 else 292)
+                .apply { setPadding(0, ui.dp(14), 0, ui.dp(8)) },
+            ui.text(if (network == null) "Connect this device to Wi-Fi to start casting." else "Pick this name on the device\nyou want to share.", 17f, 0xFFD6CFBF.toInt()))
+        words.setPadding(ui.dp(28), ui.dp(24), ui.dp(if (ui.compact) 28 else 330), ui.dp(24))
+        if (busy) words.addView(ui.button("Back to what's playing", primary = true) { app.show(PlayerActivity::class.java) }, Ui.hug().apply { topMargin = ui.dp(14) })
+        return ui.banner(words)
     }
 
-    private fun side(network: NetworkInfo?): LinearLayout {
-        fun name(t: String) = ui.text(t, 14f, ui.muted, 500)
-        val side = ui.column(gap = 12)
-        val link = ui.card(name("Network"), ui.text(network?.let { it.kind + if (it.detail.isNotEmpty()) " · ${it.detail}" else "" } ?: "Not connected", 18f, weight = 500))
-        if (network != null) {
-            link.addView(ui.text(network.address.hostAddress.orEmpty(), 15f, ui.muted))
-            advice(network)?.let { link.addView(ui.text(it, 14f, ui.muted)) }
+    private fun notices(page: LinearLayout) {
+        ReceiverService.problems.takeIf { it.isNotEmpty() }?.let {
+            page.addView(ui.text("Not running: ${it.joinToString(", ")}. Another casting app may be using the same port. Close it, then restart AirCast.", 16f, ui.danger), Ui.wide())
         }
-        side.addView(link, Ui.wide())
-        side.addView(ui.card(name("Picture"), ui.text(picture?.first ?: "Checking…", 18f, weight = 500), ui.text(picture?.second.orEmpty(), 14f, ui.muted)), Ui.wide())
-        val recent = app.history.entries().take(3)
-        if (recent.isNotEmpty()) side.addView(ui.card(name("Recent"), gap = 8).apply {
-            recent.forEach { addView(ui.column(ui.text(it.name, 16f, weight = 500, lines = 1), ui.text("${it.what} · ${ago(it.at)}", 13f, ui.muted, lines = 1))) }
-        }, Ui.wide())
-        return side
+        when (val u = Updater.state) {
+            is Updater.Available -> page.addView(ui.item(R.drawable.ic_update, "AirCast ${u.release.version} is ready", "Press OK to update") { host.update(u.release) }, Ui.wide())
+            is Updater.Downloading -> page.addView(ui.item(R.drawable.ic_update, "Downloading AirCast ${u.release.version}", null, "${u.percent}%") {}, Ui.wide())
+            else -> Unit
+        }
+    }
+
+    private fun ways(): List<View> {
+        fun way(icon: Int, who: String, on: Boolean, how: String, topic: String) =
+            ui.device(icon, who, if (on) how else "Switched off in Settings") { host.open(MainActivity.Section.HELP, topic) }
+        return listOf(
+            way(R.drawable.ic_phone, "iPhone & Mac", prefs.airPlay, "Control Centre,\nScreen Mirroring", "iphone"),
+            way(R.drawable.ic_android, "Android phone", prefs.webCast, "AirCast app,\nShare", "android"),
+            way(R.drawable.ic_laptop, "Computer", prefs.webCast, "In a browser\n${ReceiverService.webAddress ?: "…"}", "windows"))
+    }
+
+    private fun facts(network: NetworkInfo?): List<View> {
+        fun fact(icon: Int, name: String, value: String, detail: String?) = ui.card(
+            ui.row(ui.icon(icon, 16, ui.muted), ui.text(name, 14f, ui.muted, 500), gap = 8), ui.text(value, 17f, weight = 500, lines = 1),
+            ui.text(detail.orEmpty(), 13f, ui.muted, lines = 2), gap = 3).apply { setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14)) }
+        val last = app.history.entries().firstOrNull()
+        return listOf(
+            fact(R.drawable.ic_wifi, "Network", network?.let { listOf(it.kind, it.detail.substringBefore(", ")).filter(String::isNotEmpty).joinToString(" · ") } ?: "Not connected",
+                network?.let { n -> listOfNotNull(n.detail.substringAfter(", ", "").ifEmpty { null }, advice(n)).joinToString(". ").ifEmpty { n.address.hostAddress } }),
+            fact(R.drawable.ic_tv, "Picture", picture?.first ?: "Checking…", picture?.second),
+            fact(R.drawable.ic_phone, "Last connected", last?.name ?: "Nobody yet", last?.let { "${it.what}, ${Features.ago(it.at)}" } ?: "Devices that share here are listed under Features"))
     }
 
     private fun advice(n: NetworkInfo) = when {
@@ -105,11 +97,6 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
             chip >= 2160 -> "Up to ${PictureLimits.label(apple)} at 60 fps" to "4K starts on 5 GHz Wi-Fi or a cable"
             else -> "Up to ${PictureLimits.label(minOf(chip, 1080))} at 60 fps" to "Decoded by the video chip"
         }
-    }
-
-    private fun ago(t: Long): String {
-        val m = (System.currentTimeMillis() - t) / 60_000
-        return when { m < 1 -> "just now"; m < 60 -> "$m min ago"; m < 1440 -> "${m / 60} h ago"; else -> "${m / 1440} d ago" }
     }
 
     private companion object { @Volatile var picture: Pair<String, String>? = null }

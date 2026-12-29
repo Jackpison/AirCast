@@ -19,6 +19,12 @@ abstract class Page(protected val host: MainActivity) {
     open val canGoBack get() = false
     open fun close() = Unit
 
+    /** The parts that rise into place when the page opens. */
+    open val body: android.view.ViewGroup? get() = null
+
+    /** Where the remote starts on this page. */
+    open val firstFocus: View? get() = view.focusables().firstOrNull()
+
     protected fun heading(t: String) = ui.display(t, if (ui.compact) 30f else 34f).apply { setPadding(0, 0, 0, ui.dp(6)) }
 
     protected fun LinearLayout.pad() = apply {
@@ -31,6 +37,7 @@ abstract class Page(protected val host: MainActivity) {
 /** A page that is one scrolling column. */
 abstract class ColumnPage(host: MainActivity) : Page(host) {
     final override val view = Pane(host)
+    override val body get() = view.body
     protected abstract fun build(): LinearLayout
     override fun refresh() = view.show(build().pad())
 

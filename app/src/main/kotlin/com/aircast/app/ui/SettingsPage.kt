@@ -14,33 +14,36 @@ import com.aircast.app.BuildConfig
 import com.aircast.app.R
 import com.aircast.app.ReceiverService
 import com.aircast.app.Updater
-import com.aircast.app.media.PictureLimits
-import com.aircast.app.media.SurfaceEncoder
-import com.aircast.core.AccessMode
 
 /** All settings: groups beside their contents on a TV, one list on a phone. */
-class SettingsPage(host: MainActivity) : Page(host) {
+class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
+    private val choices = Choices(host)
     private inner class Group(val name: String, val icon: Int, val fill: LinearLayout.() -> Unit) { val id = View.generateViewId() }
 
     private val groups = listOf(
         Group("This device", R.drawable.ic_tv) { device() },
-        Group("Ways to connect", R.drawable.ic_swap) { connections() },
-        Group("Who can connect", R.drawable.ic_phone) { access() },
+        Group("Ways to connect", R.drawable.ic_wifi) { connections() },
+        Group("Who can connect", R.drawable.ic_lock) { access() },
         Group("Picture", R.drawable.ic_image) { picture() },
         Group("Recording", R.drawable.ic_record) { recording() },
-        Group("Running", R.drawable.ic_settings) { running() },
+        Group("Running", R.drawable.ic_power) { running() },
         Group("Updates and about", R.drawable.ic_update) { about() },
     )
-    private var group = groups.first()
+    private var group = groups.firstOrNull { it.name == topic } ?: groups.first()
     private val pane = Pane(host)
     override val view: View = if (ui.compact) pane else LinearLayout(host).apply {
         val menu = ui.column(heading("Settings"), gap = 4)
         groups.forEach { g -> menu.addView(ui.item(g.icon, g.name, quiet = true, onFocus = { select(g) }) { select(g); pane.focusables().firstOrNull()?.requestFocus() }.apply { id = g.id }, Ui.wide()) }
-        menu.setPadding(ui.dp(32), ui.dp(34), ui.dp(8), ui.dp(24))
+        menu.setPadding(ui.dp(24), ui.dp(34), ui.dp(4), ui.dp(24))
         clipChildren = false
-        addView(Pane(host).apply { show(menu) }, LinearLayout.LayoutParams(ui.dp(316), MATCH_PARENT))
+        addView(Pane(host).apply { show(menu) }, LinearLayout.LayoutParams(ui.dp(276), MATCH_PARENT))
         addView(pane, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
     }
+
+    // The remote starts on the open group, since moving over the others opens them.
+    override val firstFocus: View? get() = view.findViewById<View>(group.id) ?: super.firstFocus
+
+    override val body get() = pane.body
 
     init { mark() }
 
@@ -48,7 +51,7 @@ class SettingsPage(host: MainActivity) : Page(host) {
 
     /** Keeps the open group visible while the remote is on its contents. */
     private fun mark() = groups.forEach { g ->
-        view.findViewById<View>(g.id)?.background = ui.states(ui.box(if (g === group) ui.raisedHigh else Color.TRANSPARENT), ui.box(ui.cream))
+        view.findViewById<View>(g.id)?.background = ui.states(ui.box(if (g === group) 0x2EE2B64C else Color.TRANSPARENT), ui.lit())
     }
 
     override fun refresh() = fill(fresh = false)
@@ -75,8 +78,7 @@ class SettingsPage(host: MainActivity) : Page(host) {
 
     private fun LinearLayout.row(name: String, detail: String?, value: String?, click: () -> Unit) = addView(ui.item(null, name, detail, value, onClick = click), Ui.wide())
 
-    private fun <T> LinearLayout.pick(name: String, detail: String?, options: List<T>, current: T, label: (T) -> Sheet.Option, set: (T) -> Unit) =
-        row(name, detail, label(current).label) { host.sheet.choose(name, options, current, label) { set(it); host.refresh() } }
+    private fun LinearLayout.pick(c: Choice<*>) = row(c.name, c.detail, c.value) { c.ask(host) }
 
     /** Settings that other devices notice need the receivers to start again. */
     private fun apply(change: () -> Unit) { change(); ReceiverService.restart(host) }
@@ -97,53 +99,30 @@ class SettingsPage(host: MainActivity) : Page(host) {
     }
 
     private fun LinearLayout.access() {
-        pick("New devices", "Choose PIN if people you don't know use this network", listOf(AccessMode.ASK, AccessMode.PIN, AccessMode.OPEN), prefs.accessMode, {
-            when (it) {
-                AccessMode.ASK -> Sheet.Option("Ask me", "You approve each device once with the remote")
-                AccessMode.PIN -> Sheet.Option("PIN", "Safest. Each device enters a PIN from the TV once")
-                AccessMode.OPEN -> Sheet.Option("Allow all", "Anyone on this network can cast without asking")
-            }
-        }) { apply { prefs.accessMode = it } }
-        val known = app.access.devices()
-        row("Remembered devices", "These connect without asking", known.size.toString()) {
-            if (known.isEmpty()) { app.say("No devices yet"); return@row }
-            val sheet = host.sheet.options("Remembered devices", "Choose one to forget it. It has to ask again next time.")
-            known.forEach { d -> sheet.add(Sheet.Option(d.name, icon = R.drawable.ic_phone)) { app.access.forget(d.id); host.refresh() } }
-            sheet.add(Sheet.Option("Forget all", icon = R.drawable.ic_stop)) { app.access.forgetAll(); host.refresh() }
-        }
+        pick(choices.access)
+        row("Remembered devices", "These connect without asking", app.access.devices().size.toString()) { forgetDevices(host) }
     }
 
     private fun LinearLayout.picture() {
-        pick("iPhone and Mac resolution", "Automatic uses 4K when the TV, its video chip and the network can do it", listOf(0, 720, 1080, 1440, 2160), prefs.resolution, {
-            when (it) {
-                0 -> Sheet.Option("Automatic", "The best this TV and network can do")
-                2160 -> Sheet.Option("4K", "Newer iPhones, iPads and Macs; needs fast Wi-Fi")
-                else -> Sheet.Option(PictureLimits.label(it))
-            }
-        }) { apply { prefs.resolution = it } }
+        pick(choices.resolution)
         toggle("HEVC", "Needed for anything above 1080p from Apple devices", prefs.hevc) { apply { prefs.hevc = it } }
-        pick("Delay", "Raise it if the picture or sound stutters, lower it for games", listOf(40, 70, 100, 150, 250, 400), prefs.delayMs, {
-            Sheet.Option("$it ms", when (it) { 40 -> "For games"; 100 -> "Balanced"; 400 -> "For weak Wi-Fi"; else -> null })
-        }) { prefs.delayMs = it }
+        pick(choices.delay)
         toggle("Fill the screen", "Crops the picture instead of showing black bars", prefs.fill) { prefs.fill = it }
         toggle("Hardware decoding", "Keep this on unless the picture is damaged", prefs.hardware) { apply { prefs.hardware = it } }
-        pick("Screens at once", "How many devices can share side by side", listOf(1, 2, 3, 4), prefs.maxScreens, { Sheet.Option("$it") }) { prefs.maxScreens = it }
+        pick(choices.screens)
         toggle("Show connection speed", "For a few seconds when a screen appears", prefs.showSpeed) { prefs.showSpeed = it }
     }
 
     private fun LinearLayout.recording() {
-        row("Recording quality", "Higher makes larger files", PictureLimits.label(prefs.recordHeight)) {
-            host.sheet.choose("Recording quality", listOf(480, 720, 1080, 2160).filter { it <= maxOf(1080, SurfaceEncoder.limit) }, prefs.recordHeight,
-                { Sheet.Option(PictureLimits.label(it)) }) { prefs.recordHeight = it; host.refresh() }
-        }
-        row("Recordings", "Play, copy or delete them under Media", null) { host.open(MainActivity.Section.MEDIA) }
+        pick(choices.recording)
+        row("Recordings", "Play, copy or delete them under Media", null) { host.open(MainActivity.Section.RECORDINGS) }
     }
 
     private fun LinearLayout.running() {
         toggle("Stay ready in the background", "Receive while other apps are open", prefs.background) { prefs.background = it }
-        toggle("Start with the device", "Ready as soon as the TV is on", prefs.startOnBoot) { prefs.startOnBoot = it }
+        if (BuildConfig.FLAVOR == "tv") toggle("Start with the device", "Ready as soon as the TV is on", prefs.startOnBoot) { prefs.startOnBoot = it }
         toggle("Keep music playing", "When you leave the player", prefs.keepPlaying) { prefs.keepPlaying = it }
-        if (Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(host)) row("Open by itself over other apps", "Android needs your permission for this. If nothing opens, see Help › Fire TV.", "Allow") {
+        if (BuildConfig.FLAVOR == "tv" && Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(host)) row("Open by itself over other apps", "Android needs your permission for this. If nothing opens, see Help › Fire TV.", "Allow") {
             runCatching { host.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${host.packageName}"))) }
                 .onFailure { host.open(MainActivity.Section.HELP, "firetv") }
         }
