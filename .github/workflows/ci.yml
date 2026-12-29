@@ -3,7 +3,10 @@ name: CI
 on:
   push:
     branches: [main, dev] # work is tried on dev, and moves to main once every check has passed
+    # The website and the texts are in none of the apps. CHANGELOG.md is: the app shows what is new from it.
+    paths-ignore: ["docs/**", "assets/**", README.md, CONTRIBUTING.md]
   pull_request:
+    paths-ignore: ["docs/**", "assets/**", README.md, CONTRIBUTING.md]
 
 permissions:
   contents: read
