@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "AirCast"
-include(":core", ":app")
+include(":core", ":app", ":desktop")
