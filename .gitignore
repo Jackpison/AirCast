@@ -1,0 +1,12 @@
+.gradle/
+build/
+.cxx/
+.idea/
+*.iml
+local.properties
+*.apk
+*.jks
+*.keystore
+third_party/openssl/
+.kotlin/
+__pycache__/

@@ -1,0 +1,15 @@
+# Runs the AirPlay core on a desktop: cmake -S native-test -B build && cmake --build build && ctest --test-dir build
+cmake_minimum_required(VERSION 3.18)
+project(aircast_native_test C CXX)
+enable_testing()
+add_subdirectory(../app/src/main/cpp bridge)
+add_executable(receiver receiver.c)
+target_link_libraries(receiver PRIVATE acbridge)
+# The fake sender needs the same FairPlay key derivation the receiver uses.
+add_library(playfair_test SHARED ../third_party/uxplay-lib/playfair/hand_garble.c
+    ../third_party/uxplay-lib/playfair/modified_md5.c ../third_party/uxplay-lib/playfair/omg_hax.c
+    ../third_party/uxplay-lib/playfair/playfair.c ../third_party/uxplay-lib/playfair/sap_hash.c)
+target_compile_options(playfair_test PRIVATE -w -fno-sanitize=all)
+target_link_options(playfair_test PRIVATE -fno-sanitize=all)
+add_test(NAME airplay_mirror COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/fake_sender.py"
+    $<TARGET_FILE:receiver> $<TARGET_FILE:playfair_test>)

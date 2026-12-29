@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Builds a static, minimal libcrypto for each Android ABI into third_party/openssl/<abi>/.
+# Needs: ANDROID_NDK_HOME (or ANDROID_HOME with an NDK installed), curl, perl, make.
+# Usage: third_party/build-openssl.sh [abi ...]
+set -euo pipefail
+
+VERSION=3.5.8
+SHA256=a8f84a39918ec6415ce765d9b429d313ba97b8143169c172e734b9514464f5b2
+API=25
+HERE="$(cd "$(dirname "$0")" && pwd)"
+WORK="${OPENSSL_WORK_DIR:-$HERE/openssl/.build}"
+ABIS=("$@"); [ ${#ABIS[@]} -gt 0 ] || ABIS=(armeabi-v7a arm64-v8a x86_64)
+
+if [ -z "${ANDROID_NDK_HOME:-}" ]; then
+  : "${ANDROID_HOME:?Set ANDROID_NDK_HOME or ANDROID_HOME}"
+  ANDROID_NDK_HOME="$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)"
+fi
+export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+HOST_TAG="$(ls "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" | head -1)"
+export PATH="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$HOST_TAG/bin:$PATH"
+
+mkdir -p "$WORK"
+TARBALL="$WORK/openssl-$VERSION.tar.gz"
+[ -f "$TARBALL" ] || curl -fsSL -o "$TARBALL" "https://www.openssl.org/source/openssl-$VERSION.tar.gz"
+if command -v sha256sum >/dev/null; then echo "$SHA256  $TARBALL" | sha256sum -c -
+else echo "$SHA256  $TARBALL" | shasum -a 256 -c -; fi
+
+for ABI in "${ABIS[@]}"; do
+  OUT="$HERE/openssl/$ABI"
+  [ -f "$OUT/lib/libcrypto.a" ] && { echo "$ABI: already built"; continue; }
+  case "$ABI" in
+    armeabi-v7a) TARGET=android-arm ;;
+    arm64-v8a)   TARGET=android-arm64 ;;
+    x86_64)      TARGET=android-x86_64 ;;
+    x86)         TARGET=android-x86 ;;
+    *) echo "Unknown ABI $ABI" >&2; exit 1 ;;
+  esac
+  rm -rf "$WORK/$ABI"; mkdir -p "$WORK/$ABI"
+  tar xzf "$TARBALL" -C "$WORK/$ABI" --strip-components=1
+  (
+    cd "$WORK/$ABI"
+    ./Configure "$TARGET" -D__ANDROID_API__=$API no-shared no-tests no-apps no-docs no-engine \
+      no-module no-legacy no-quic no-dtls no-ssl3 no-comp no-cms no-ts no-ocsp no-srp no-psk \
+      no-idea no-seed no-camellia no-aria no-sm2 no-sm3 no-sm4 no-ml-kem no-ml-dsa no-slh-dsa \
+      -fPIC -Os -ffunction-sections -fdata-sections >/dev/null
+    make -j"$(getconf _NPROCESSORS_ONLN)" build_generated libcrypto.a >/dev/null
+  )
+  mkdir -p "$OUT/lib"
+  cp "$WORK/$ABI/libcrypto.a" "$OUT/lib/"
+  cp -r "$WORK/$ABI/include" "$OUT/"
+  rm -rf "$WORK/$ABI"
+  echo "$ABI: built"
+done
