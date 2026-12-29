@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirCast: your phone on the TV</title>
+<meta name="description" content="A free app that shows your iPhone, Android phone or computer on a Fire TV Stick, Android TV or Google TV.">
+<meta name="theme-color" content="#111315">
+<meta property="og:title" content="AirCast: your phone on the TV">
+<meta property="og:description" content="Free screen mirroring for Fire TV Stick, Android TV and Google TV.">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#"><img src="mark.svg" alt="" width="30" height="30">AirCast</a>
+  <nav><a href="#share">Share</a><a href="#install">Install</a><a href="https://github.com/Jackpison/AirCast">Source</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Your phone, on&nbsp;the&nbsp;TV.</h1>
+    <div class="lead">
+      <p>AirCast turns a Fire TV Stick, Android TV or Google TV into a wireless screen for the phones and computers at home. Free, with no account and no ads.</p>
+      <p><a class="button" href="#install">Install it on the TV</a></p>
+    </div>
+    <figure class="tv"><img src="tv-home.png" width="1920" height="1080" alt="AirCast's home screen on a TV, showing the TV's name in large letters and how to connect from each device"></figure>
+  </section>
+
+  <section id="share" class="share">
+    <h2>What are you sharing from?</h2>
+    <div class="picker">
+      <input type="radio" name="from" id="iphone" checked><label for="iphone">iPhone or iPad</label>
+      <input type="radio" name="from" id="android"><label for="android">Android</label>
+      <input type="radio" name="from" id="computer"><label for="computer">Windows or Chromebook</label>
+      <input type="radio" name="from" id="mac"><label for="mac">Mac</label>
+      <div class="panel" data-for="iphone">
+        <ol>
+          <li>Open Control Centre: swipe down from the top right corner.</li>
+          <li>Tap Screen Mirroring, the two overlapping rectangles.</li>
+          <li>Choose your TV's name.</li>
+        </ol>
+        <p>There is nothing to install on the iPhone. To send only a video or a song, tap the AirPlay button in that app instead.</p>
+      </div>
+      <div class="panel" data-for="android">
+        <ol>
+          <li>Install the same AirCast app on the phone.</li>
+          <li>Open it and stay on Share.</li>
+          <li>Choose your TV, then allow screen capture.</li>
+        </ol>
+        <p>Google's own Cast button accepts only devices certified by Google, so AirCast cannot appear there. DLNA apps such as BubbleUPnP and VLC can send videos, music and photos too.</p>
+      </div>
+      <div class="panel" data-for="computer">
+        <ol>
+          <li>Open Chrome or Edge.</li>
+          <li>Type the address shown on the TV, and accept the certificate warning.</li>
+          <li>Choose Share screen, then a tab, a window or everything.</li>
+        </ol>
+        <p>There is nothing to install. The warning appears because the TV makes its own certificate.</p>
+      </div>
+      <div class="panel" data-for="mac">
+        <ol>
+          <li>Open Control Centre in the menu bar.</li>
+          <li>Choose Screen Mirroring.</li>
+          <li>Choose your TV's name.</li>
+        </ol>
+        <p>There is nothing to install. Chrome on a Mac can also use the address shown on the TV.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="does">
+    <h2>Once it is on the TV</h2>
+    <dl>
+      <div><dt>Four screens at once</dt><dd>Phones stand side by side, laptops stack. Press OK to pick whose sound you hear.</dd></div>
+      <div><dt>Record</dt><dd>Save any mirrored screen in up to 1080p, then copy it to your phone or computer.</dd></div>
+      <div><dt>Second TV</dt><dd>Pass the picture on to another TV that runs AirCast.</dd></div>
+      <div><dt>You choose who connects</dt><dd>Approve new devices with the remote, ask for a PIN, or let everyone at home in.</dd></div>
+      <div><dt>Your own media</dt><dd>Browse videos, music and photos on the TV, and on Plex, Jellyfin or a network drive.</dd></div>
+      <div><dt>Subtitles</dt><dd>Add a subtitle file from the browser. AirCast matches it to the video by name.</dd></div>
+      <div><dt>Tuned for your Wi-Fi</dt><dd>See the live speed, and set the delay low for games or high for a weak signal.</dd></div>
+      <div><dt>Ready when you are</dt><dd>It waits in the background and starts with the TV.</dd></div>
+    </dl>
+  </section>
+
+  <section id="install" class="install">
+    <h2>Install on a Fire TV Stick</h2>
+    <div class="cols">
+      <ol>
+        <li>Open <b>Settings › My Fire TV › About</b> and press OK on the device name seven times.</li>
+        <li>Go back and open <b>Developer options</b>.</li>
+        <li>Install <b>Downloader</b> from the Appstore, then allow it under <b>Install unknown apps</b>.</li>
+        <li>In Downloader, open <b>github.com/Jackpison/AirCast/releases</b>, choose the APK, then <b>Install</b>.</li>
+      </ol>
+      <div class="aside">
+        <h3>Will it run on mine?</h3>
+        <p>Fire OS 6 or newer, or Android 7.1 or newer. Newer sticks with Vega OS cannot install Android apps, so AirCast does not run on them. The About page shows which one you have.</p>
+        <h3>On Android TV and Google TV</h3>
+        <p>The steps are the same. Downloader is in the Play Store.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="limits">
+    <h2>What it cannot do</h2>
+    <ul>
+      <li>Netflix and similar apps show a black picture when mirrored, because they block screen capture.</li>
+      <li>One Apple device can mirror at a time. Other devices can share alongside it.</li>
+      <li>AirPlay support comes from open-source reverse engineering. An Apple update could break it.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>AirCast is free software under the <a href="https://github.com/Jackpison/AirCast/blob/main/LICENSE">GNU GPL v3</a>, built on <a href="https://github.com/FDH2/UxPlay">UxPlay</a>.</p>
+  <p>It is an independent project, not made or endorsed by Apple, Amazon or Google. Their product names belong to them.</p>
+</footer>
+</body>
+</html>

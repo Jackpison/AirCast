@@ -224,9 +224,10 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
                 setOnFocusChangeListener { v, has -> grow.onFocusChange(v, has); if (has) label.text = name }
             }, LinearLayout.LayoutParams(size, size))
         }
-        if (tiles.size > 1) control(R.drawable.ic_swap, "Next screen: ${s.name}") {
+        if (tiles.size > 1) {
             val all = tiles.keys.toList()
-            select(all[(all.indexOf(s) + 1) % all.size])
+            val next = all[(all.indexOf(s) + 1) % all.size]
+            control(R.drawable.ic_swap, "Switch to ${next.name}") { select(next) }
         }
         control(if (s.muted) R.drawable.ic_mute else R.drawable.ic_volume, if (s.muted) "Turn sound on" else "Mute", s.muted) { s.setMuted(!s.muted) }
         control(R.drawable.ic_zoom, if (prefs.fill) "Show the whole picture" else "Fill the screen", prefs.fill) { prefs.fill = !prefs.fill; arrange(); fillBar() }

@@ -55,6 +55,14 @@ android {
     buildFeatures { buildConfig = true }
     packaging { resources.excludes += setOf("META-INF/*.version", "kotlin/**", "DebugProbesKt.bin") }
     dependenciesInfo { includeInApk = false }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // -Pscreenshots=folder saves pictures of every screen.
+            it.systemProperty("screenshots", providers.gradleProperty("screenshots").getOrElse(""))
+            providers.gradleProperty("mavenMirror").orNull?.let { url -> it.systemProperty("robolectric.dependency.repo.url", url) }
+        }
+    }
     lint {
         // Sideloaded personal app: these are Play Store concerns.
         disable += setOf("OldTargetApi", "ExpiredTargetSdkVersion", "SetTextI18n", "GradleDependency", "AndroidGradlePluginVersion")
@@ -68,4 +76,6 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     implementation("androidx.media3:media3-ui:$media3")
     implementation("com.google.zxing:core:3.5.3")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }

@@ -128,7 +128,7 @@ class MirrorSession(
         g.open(pictureWidth.coerceAtLeast(16), pictureHeight.coerceAtLeast(16)) { input ->
             App.ui {
                 if (ended || input == null) { g.close(); if (input == null) view?.onMessage("This device cannot do that"); return@ui }
-                decoder.setSurface(input) {
+                decoder.setSurface(input, pace = true) {
                     App.ui {
                         if (ended) { g.close(); return@ui }
                         stage = g

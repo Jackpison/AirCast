@@ -22,7 +22,7 @@ abstract class PromptActivity : Activity(), Prompts.Host {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         ui = Ui(this)
-        root = FrameLayout(this)
+        root = FrameLayout(this).apply { clipChildren = false }
         setContentView(root)
     }
 
@@ -31,7 +31,7 @@ abstract class PromptActivity : Activity(), Prompts.Host {
         prompt = null
         shown = request
         if (request == null && pin == null) { before?.requestFocus(); before = null; return }
-        if (before == null) before = currentFocus
+        if (before == null) before = root.findFocus()
         val panel = if (request != null) {
             val allow = ui.button("Allow", primary = true) { request.answer(true) }
             val deny = ui.button("Not now") { request.answer(false) }

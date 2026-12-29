@@ -2,7 +2,6 @@ package com.aircast.app
 
 import android.app.Activity
 import android.app.Application
-import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -92,7 +91,7 @@ class App : Application() {
 
         val isTv: Boolean by lazy {
             val c: Context = instance
-            (c.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+            c.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION ||
                 c.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) || c.packageManager.hasSystemFeature("amazon.hardware.fire_tv")
         }
     }

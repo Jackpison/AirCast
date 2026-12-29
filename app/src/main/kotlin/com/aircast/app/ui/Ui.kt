@@ -63,6 +63,8 @@ class Ui(val c: Context) {
 
     private fun stack(direction: Int, gap: Number, children: Array<out View>) = LinearLayout(c).apply {
         orientation = direction
+        clipChildren = false // focused items grow a little
+        clipToPadding = false
         if (gap.toFloat() > 0) {
             dividerDrawable = GradientDrawable().apply { setColor(Color.TRANSPARENT); setSize(dp(gap), dp(gap)) }
             showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE

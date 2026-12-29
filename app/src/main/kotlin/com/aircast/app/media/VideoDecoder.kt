@@ -36,6 +36,7 @@ class VideoDecoder(private val software: Boolean, private val listener: Listener
     // Everything below is only touched on [thread].
     private var format: Cast.VideoFormat? = null
     private var surface: Surface? = null
+    private var paced = false
     private var codec: MediaCodec? = null
     private val pending = ArrayDeque<Picture>()
     private val freeInputs = ArrayDeque<Int>()
@@ -54,10 +55,15 @@ class VideoDecoder(private val software: Boolean, private val listener: Listener
         listener.onPictureSize(f.width, f.height)
     }
 
-    /** Switches output without dropping a frame where the hardware allows it. */
-    fun setSurface(s: Surface?, done: (Boolean) -> Unit = {}) = handler.post {
+    /**
+     * Switches output without dropping a frame where the hardware allows it.
+     * A display shows each picture at its own time. A [GlStage] draws at once, so for that one we hold
+     * pictures back ourselves ([pace]) to stay with the sound.
+     */
+    fun setSurface(s: Surface?, pace: Boolean = false, done: (Boolean) -> Unit = {}) = handler.post {
         val old = surface
         surface = s
+        paced = pace
         val c = codec
         var ok = true
         if (s == null) stopCodec()
@@ -146,8 +152,6 @@ class VideoDecoder(private val software: Boolean, private val listener: Listener
             try { c.configure(media, s, null, 0) } catch (e: Exception) {
                 // Some decoders reject the optional hints. Try again with the bare minimum.
                 Log.w(TAG, "Plain retry after ${e.message}")
-                listOf(MediaFormat.KEY_LOW_LATENCY, MediaFormat.KEY_MAX_WIDTH, MediaFormat.KEY_MAX_HEIGHT, MediaFormat.KEY_PRIORITY)
-                    .forEach { if (media.containsKey(it)) media.setInteger(it, 0) }
                 c.reset()
                 c.setCallback(callback, handler)
                 c.configure(MediaFormat.createVideoFormat(mime, f.width, f.height).apply {
@@ -178,9 +182,16 @@ class VideoDecoder(private val software: Boolean, private val listener: Listener
 
         override fun onOutputBufferAvailable(c: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
             if (c !== codec) return
+            val at = info.presentationTimeUs
+            val wait = at / 1000 - System.nanoTime() / 1_000_000
+            if (paced && wait in 2..1000) handler.postDelayed({ show(c, index, at) }, wait) else show(c, index, at)
+        }
+
+        private fun show(c: MediaCodec, index: Int, atUs: Long) {
+            if (c !== codec) return
             try {
                 val now = System.nanoTime()
-                val at = info.presentationTimeUs * 1000
+                val at = atUs * 1000
                 // Late pictures go out at once; the display drops any that a newer one overtakes.
                 c.releaseOutputBuffer(index, if (at in now..now + 1_000_000_000L) at else now)
                 failures = 0

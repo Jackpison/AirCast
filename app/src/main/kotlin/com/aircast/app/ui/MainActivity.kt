@@ -103,6 +103,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
             orientation = if (compact) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             setBackgroundColor(ui.raised)
             gravity = Gravity.CENTER
+            clipChildren = false; clipToPadding = false
             if (!compact) setPadding(ui.dp(14), ui.dp(27), ui.dp(14), ui.dp(27))
         }
         if (!compact) {
@@ -116,7 +117,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
         else { frame.addView(bar, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT)); frame.addView(content, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)) }
         root.addView(frame, Ui.fill())
         refresh()
-        tabs[section]?.post { if (currentFocus == null) tabs[section]?.requestFocus() }
+        tabs[section]?.post { if (root.findFocus() == null) tabs[section]?.requestFocus() }
     }
 
     private fun tab(s: Section, compact: Boolean) = LinearLayout(this).apply {
@@ -126,7 +127,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
         val title = if (s == Section.HOME && !App.isTv) "Receive" else s.title
         contentDescription = title
         addView(ImageView(context).apply { setImageResource(s.icon); isDuplicateParentStateEnabled = true }, LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)))
-        addView(ui.text(title, 12f, weight = 500).apply { isDuplicateParentStateEnabled = true; setPadding(0, ui.dp(4), 0, 0) })
+        addView(ui.text(title, 12f, weight = 500).apply { gravity = Gravity.CENTER; isDuplicateParentStateEnabled = true; setPadding(0, ui.dp(4), 0, 0) })
         ui.clickable(this) { open(s) }
         tabs[s] = this
     }
@@ -156,7 +157,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
         val old = content.getChildAt(0) as? ScrollView
         val scroll = old?.scrollY ?: 0
         val spots = old?.getFocusables(View.FOCUS_FORWARD).orEmpty()
-        val place = spots.indexOf(currentFocus)
+        val place = spots.indexOf(root.findFocus())
         val sameSection = content.tag == section
         content.tag = section
         val body = when (section) {
