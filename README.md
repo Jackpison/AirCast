@@ -1,32 +1,12 @@
-<p align="center"><a href="https://jackpison.github.io/AirCast/"><img src="docs/icon.svg" width="96" alt="AirCast logo"></a></p>
+<a href="https://jackpison.github.io/AirCast/"><img src="docs/img/banner.jpg" alt="AirCast: your phone, on the TV. A dark living room, with the same picture on the TV and on a phone."></a>
 
-<h1 align="center">AirCast</h1>
+# AirCast
 
-<p align="center"><b>Your phone, on the TV.</b><br>Free screen mirroring for iPhone, Android and any browser, to a Fire TV Stick, Android TV,<br>Google TV, Windows PC, Mac, Linux PC, Steam Deck or Raspberry Pi.</p>
+AirCast turns a **Fire TV Stick, Android TV, Google TV, Windows PC, Mac, Linux PC, Steam Deck or Raspberry Pi** into a wireless screen for every phone and laptop at home. It is free and open source, with no account, no ads and no paid features.
 
-<p align="center">
-  <a href="https://jackpison.github.io/AirCast/#download"><img alt="Download for TV" src="https://img.shields.io/badge/DOWNLOAD-TV-F5B70A?style=for-the-badge&labelColor=1C1C1C"></a>
-  <a href="https://jackpison.github.io/AirCast/#download"><img alt="Download for Android" src="https://img.shields.io/badge/DOWNLOAD-ANDROID-F5B70A?style=for-the-badge&labelColor=1C1C1C"></a>
-  <a href="https://jackpison.github.io/AirCast/#download"><img alt="Download for Windows" src="https://img.shields.io/badge/DOWNLOAD-WINDOWS-F5B70A?style=for-the-badge&labelColor=1C1C1C"></a>
-  <a href="https://jackpison.github.io/AirCast/#download"><img alt="Download for Mac" src="https://img.shields.io/badge/DOWNLOAD-MAC-F5B70A?style=for-the-badge&labelColor=1C1C1C"></a>
-  <a href="https://jackpison.github.io/AirCast/#download"><img alt="Download for Linux" src="https://img.shields.io/badge/DOWNLOAD-LINUX-F5B70A?style=for-the-badge&labelColor=1C1C1C"></a>
-  <br>
-  <a href="https://jackpison.github.io/AirCast/"><img alt="Website" src="https://img.shields.io/badge/WEBSITE-1C1C1C?style=for-the-badge"></a>
-  <a href="https://github.com/sponsors/Jackpison"><img alt="Sponsor" src="https://img.shields.io/badge/SPONSOR-1C1C1C?style=for-the-badge&logo=githubsponsors&logoColor=EA4AAA"></a>
-</p>
+**[Download](https://jackpison.github.io/AirCast/#download)** · [Install](#install) · [Share a screen](#share-a-screen) · [Features](#features) · [Questions](#questions) · [Privacy and security](#privacy-and-security) · [Build it yourself](CONTRIBUTING.md) · [Sponsor](https://github.com/sponsors/Jackpison)
 
-<p align="center">
-  <a href="../../releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Jackpison/AirCast?label=release&color=F5B70A&labelColor=1C1C1C"></a>
-  <a href="../../releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Jackpison/AirCast/total?label=downloads&color=F5B70A&labelColor=1C1C1C"></a>
-  <a href="../../actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Jackpison/AirCast/ci.yml?branch=main&label=tests&labelColor=1C1C1C"></a>
-  <a href="LICENSE"><img alt="GPL v3 licence" src="https://img.shields.io/badge/license-GPL--3.0-F5B70A?labelColor=1C1C1C"></a>
-</p>
-
-![AirCast: a phone and a TV showing the same picture](docs/img/banner.png)
-
-<p align="center">Free and open source · No account, no ads, no paid features · Screens go straight over your home network</p>
-
-**Contents:** [Share a screen](#share-a-screen) · [Features](#features) · [Screenshots](#screenshots) · [Download](#download) · [Install](#install) · [Updates](#updates) · [Questions](#questions) · [Privacy and security](#privacy-and-security) · [Build it yourself](CONTRIBUTING.md)
+[![Latest release](https://img.shields.io/github/v/release/Jackpison/AirCast?label=release&color=F5B70A&labelColor=1C1C1C)](../../releases/latest) [![Downloads](https://img.shields.io/github/downloads/Jackpison/AirCast/total?label=downloads&color=F5B70A&labelColor=1C1C1C)](../../releases) [![Tests](https://img.shields.io/github/actions/workflow/status/Jackpison/AirCast/ci.yml?branch=main&label=tests&labelColor=1C1C1C)](../../actions/workflows/ci.yml)
 
 ## Share a screen
 
@@ -41,6 +21,10 @@ Open AirCast on the big screen, and keep both devices on the same Wi-Fi.
 | **Plex, Jellyfin, a NAS** | On the TV, open **Media** | No |
 
 ## Features
+
+This is what an evening on one TV can look like:
+
+![A TV guide of one evening: an iPhone shows holiday photos, an Android phone a recipe and a game, a laptop a school project, a second TV the same picture, and the TV a film from the home server](docs/img/guide.png)
 
 | Feature | What you get |
 |---|---|

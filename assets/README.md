@@ -1,7 +1,7 @@
 # Artwork
 
 - `threads.c` draws the banner of the home page. The TV app plays it as a video, the desktop app draws it live.
-- `banner.js` draws the picture in the README and in shared links from the website's first screen.
+- `banner.js` draws the README's two pictures from the website. The first one also appears in shared links.
 - `logo.py` holds the logo and writes it everywhere: Android, the Fire TV tile, computers, the Windows installer, the browser page and the website. Change it there, never in the files it makes. It needs Node with Playwright, and Pillow.
 
 ```bash

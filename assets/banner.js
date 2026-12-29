@@ -1,22 +1,18 @@
-// Draws docs/img/banner.png, the picture in the README and in shared links, from the website's own first screen.
+// Draws the README's two pictures from the website: the living room (also shown in shared links) and the evening guide.
 const { chromium } = require("playwright"), path = require("path"), docs = path.join(__dirname, "../docs");
 (async () => {
-  const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 640 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
-  await page.goto("file://" + path.join(docs, "index.html"));
-  await page.addStyleTag({ content: `
-    header, .hero ~ section, footer, .actions, .strip, .try { display: none !important; }
-    .hero { padding: 0; height: 640px; display: grid; align-items: center; }
-    .hero .wrap { width: 1280px; max-width: none; padding: 0 52px 0 64px; gap: 36px; grid-template-columns: 462px 1fr; }
-    .hero .brand { font-size: 34px; margin-bottom: 40px; } .hero .brand img { width: 44px; height: 42px; margin-right: 14px; }
-    h1 { font-size: 78px; } .lead { font-size: 21px; max-width: 30ch; margin: 24px 0 0; } .fine { font-size: 17px; margin-top: 26px; }
-    .demo { padding-bottom: 60px; zoom: 1.04; }` });
-  await page.evaluate(() => {
-    document.querySelector(".pitch").prepend(document.querySelector("header .brand"));
-    document.querySelector(".lead").textContent = "Free screen mirroring for Fire TV, Android TV, Windows, Mac, Linux and Raspberry Pi.";
-    document.querySelector(".fine").textContent = "Open source. No account, no ads.";
-    document.getElementById("demo").classList.add("wide");
-  });
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: path.join(docs, "img/banner.png") });
+  const browser = await chromium.launch();
+  const open = async (height, css) => {
+    const page = await browser.newPage({ viewport: { width: 1280, height }, deviceScaleFactor: 2 });
+    await page.goto("file://" + path.join(docs, "index.html"));
+    await page.addStyleTag({ content: css });
+    await page.evaluate(() => { const v = document.querySelector("video"); v.removeAttribute("autoplay"); v.load(); });
+    await page.waitForTimeout(400);
+    return page;
+  };
+  const room = await open(640, "nav, .actions { display: none !important; } .room { --w: 780px; min-height: 0; height: 640px; } .tv { top: 48px; } .words { top: 282px; } .words p { font-size: 21px; } .sofa { height: 33%; bottom: -14px; }");
+  await room.screenshot({ path: path.join(docs, "img/banner.jpg"), type: "jpeg", quality: 88 });
+  const guide = await open(900, ".evening { margin: 0 !important; padding: 48px 24px 24px !important; } .evening h2, .evening .sub { display: none; } .guide { margin: 0; }");
+  await guide.locator(".evening").screenshot({ path: path.join(docs, "img/guide.png") });
   await browser.close();
 })();
