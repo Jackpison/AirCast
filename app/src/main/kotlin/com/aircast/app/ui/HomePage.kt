@@ -48,7 +48,7 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
         val main = ui.column(gap = 0)
         main.addView(ui.row(View(host).apply { background = ui.box(if (ready) ui.good else ui.danger, 6); layoutParams = LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)) },
             ui.text(when { busy -> "Playing now"; ready -> "Ready"; network == null -> "No network"; else -> "Starting…" }, 16f, ui.muted, 500), gap = 10))
-        main.addView(ui.display(prefs.name, if (ui.compact) 46f else if (prefs.name.length > 14) 52f else 68f, lines = 2).apply { setPadding(0, ui.dp(10), 0, ui.dp(8)) })
+        main.addView(ui.headline(prefs.name, if (ui.compact) listOf(46f, 38f, 32f) else listOf(68f, 56f, 46f, 38f), if (ui.compact) host.resources.configuration.screenWidthDp - 40 else 470).apply { setPadding(0, ui.dp(10), 0, ui.dp(8)) })
         main.addView(ui.text(if (network == null) "Connect this device to Wi-Fi to start casting." else "Pick this name on the device you want to share.", 19f, ui.muted)
             .apply { setPadding(0, 0, 0, ui.dp(22)) })
         fun gap() = Ui.wide().apply { bottomMargin = ui.dp(12) }

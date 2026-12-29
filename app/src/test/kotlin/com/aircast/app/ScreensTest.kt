@@ -130,6 +130,13 @@ class TvScreensTest : Screens(true) {
         shot("tv-home")
     }
 
+    @Test fun `a long name stays on one line`() {
+        app.prefs.name = "Fire TV in the bedroom"; receiving(); open()
+        fun name(v: View): TextView? = if (v is TextView && v.text.toString() == app.prefs.name) v else (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { name(g.getChildAt(it)) } }
+        assertEquals(1, name(activity.window.decorView)!!.lineCount)
+        shot("tv-long-name")
+    }
+
     @Test fun `every section opens and Back returns home`() {
         receiving(); open()
         for ((section, expected) in listOf("Media" to "Recordings", "Settings" to "Who can connect", "Help" to "What are you sharing from?")) {

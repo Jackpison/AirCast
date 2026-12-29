@@ -68,6 +68,11 @@ class Ui(val c: Context) {
         includeFontPadding = false
     }
 
+    /** A heading on one line, as large as fits; very long ones get two lines. */
+    fun headline(s: CharSequence, sizes: List<Float>, width: Number) = display(s, sizes.last(), lines = 2).apply {
+        for (size in sizes) { textSize = size; if (paint.measureText(s.toString()) <= dp(width)) break }
+    }
+
     /** A small label above a group of items. */
     fun label(s: String) = text(s, 14f, muted, 500).apply { setPadding(dp(4), dp(14), 0, dp(2)) }
 

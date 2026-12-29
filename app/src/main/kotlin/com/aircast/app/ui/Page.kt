@@ -22,6 +22,7 @@ abstract class Page(protected val host: MainActivity) {
     protected fun heading(t: String) = ui.display(t, if (ui.compact) 30f else 34f).apply { setPadding(0, 0, 0, ui.dp(6)) }
 
     protected fun LinearLayout.pad() = apply {
+        clipToPadding = false; clipChildren = false // focused items grow a little
         val side = ui.dp(if (ui.compact) 20 else 40)
         setPadding(side, ui.dp(if (ui.compact) 28 else 34), side, ui.dp(30))
     }
