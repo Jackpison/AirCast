@@ -52,7 +52,7 @@ On a TV:
 - **Updates in the app:** AirCast tells you about a new version and installs it. No need to visit a website on the TV again.
 - Waits in the background and starts with the TV.
 
-On a computer, AirCast receives the same senders, up to four at once, in a window or full screen, with approval or a PIN. Recording, the second TV, browsing your own media and subtitles are only in the TV app. It tells you about new versions, and you download them yourself.
+On a computer, AirCast receives the same senders, up to four at once, in a window or full screen, with approval or a PIN. It records them, and plays the videos, music and photos in your own folders. The second TV, media servers and subtitles are only in the TV app. It tells you about new versions, and you download them yourself.
 
 ## Install
 

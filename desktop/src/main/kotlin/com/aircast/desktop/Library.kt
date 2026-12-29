@@ -31,10 +31,13 @@ enum class Library(val title: String, private val folders: List<String>, private
         val recordings: File get() = File(VIDEOS.folder, "AirCast")
         fun recorded() = list(recordings, setOf("mp4"))
 
+        /** Windows itself does not hide names that start with a dot. */
+        private fun hidden(f: File) = f.isHidden || f.name.startsWith(".")
+
         /** Follows no links, so a link back to a parent folder cannot send it round in circles. */
         fun list(folder: File, types: Set<String>): List<File> = folder.walkTopDown().maxDepth(6)
-            .onEnter { it == folder || (!it.isHidden && !java.nio.file.Files.isSymbolicLink(it.toPath())) }
-            .filter { it.isFile && !it.isHidden && it.extension.lowercase() in types }.take(5000)
+            .onEnter { it == folder || (!hidden(it) && !java.nio.file.Files.isSymbolicLink(it.toPath())) }
+            .filter { it.isFile && !hidden(it) && it.extension.lowercase() in types }.take(5000)
             .map { it to it.lastModified() }.sortedByDescending { it.second }.map { it.first }.toList()
 
         fun item(f: File) = MediaItemInfo(f.path, title = f.nameWithoutExtension, kind = entries.firstOrNull { f.extension.lowercase() in it.types }?.kind ?: MediaKind.VIDEO)

@@ -282,12 +282,12 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             class Feature(val icon: String, val name: String, val detail: String, val value: String? = null, val on: Boolean? = null, val act: () -> Unit)
             fun later(what: String) = { say("Share a screen first. Then move the mouse and choose $what.") }
             val list = listOf(
-                Feature("RECORDINGS", "Record", "Save what a phone or computer shows", act = later("Record")),
+                Feature("RECORDINGS", "Record", "Save what a device shows", act = later("Record")),
                 Feature("FEATURES", "Several screens", "Up to four devices side by side", "4") { page = Page.HELP },
                 Feature("rotate", "Rotate", "Turn a sideways picture upright", act = later("Rotate")),
                 Feature("mute", "Mute", "Silence one screen, keep the others", act = later("Mute")),
                 Feature("fill", "Fill the window", "No black bars; the edges are cut off", on = settings.fill) { settings.fill = !settings.fill },
-                Feature("window", "Full screen", "Switch to it when something is shared", on = settings.fullScreen) { settings.fullScreen = !settings.fullScreen },
+                Feature("window", "Full screen", "When something is shared", on = settings.fullScreen) { settings.fullScreen = !settings.fullScreen },
                 Feature("bolt", "Game mode", "The shortest delay, for good Wi-Fi", on = settings.delayMs <= 40) { settings.delayMs = if (settings.delayMs <= 40) 100 else 40 },
                 Feature("image", "Resolution", "What iPhones and Macs send", resolution()) { nextResolution() },
                 Feature("lock", "Who can connect", "Ask, use a PIN, or allow all", mode()) { nextMode() },
@@ -447,10 +447,10 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
                 list += Control("rotate", "Rotate", false) { s.turns = (s.turns + 1) % 4 }
                 list += Control("fill", "Fill", settings.fill) { settings.fill = !settings.fill }
             } else if (media.isActive && media.item?.kind != MediaKind.IMAGE) {
-                list += Control("back", "10 seconds", false) { media.seekTo((media.positionMs - 10_000).coerceAtLeast(0)) }
+                list += Control("back", "Back 10 s", false) { media.seekTo((media.positionMs - 10_000).coerceAtLeast(0)) }
                 val playing = media.state == com.aircast.core.MediaControl.State.PLAYING
                 list += Control(if (playing) "pause" else "play", if (playing) "Pause" else "Play", false) { if (playing) media.pause() else media.play() }
-                list += Control("forward", "10 seconds", false) { media.seekTo(media.positionMs + 10_000) }
+                list += Control("forward", "Skip 10 s", false) { media.seekTo(media.positionMs + 10_000) }
                 list += Control(if (media.muted) "mute" else "sound", if (media.muted) "Unmute" else "Mute", media.muted) { media.muted = !media.muted }
             }
             list += Control("window", if (fullScreen) "Window" else "Full screen", false) { actions.toggleFullScreen() }

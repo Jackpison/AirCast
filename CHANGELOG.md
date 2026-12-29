@@ -10,14 +10,16 @@ If you have 0.1.0, install this version by hand once. From here on, the TV app u
 
 ### Added
 
-- **AirCast for computers:** Windows, Mac, Linux, Steam Deck, and Raspberry Pi 4 and 5 can now receive too.
+- **AirCast for computers:** Windows, Mac, Linux, Steam Deck, and Raspberry Pi 4 and 5 can now receive too, record what they show, and play your own files.
 - A separate phone app, which asks for far fewer permissions than the TV app.
 - A labelled side menu on the TV, with new Features and Recordings pages, so nothing is hidden.
+- A short opening animation, which Settings › Running can switch off.
 - Smaller TV downloads for ARM, ARM64, x86 and x86_64.
 
 ### Changed
 
 - A new look in black and gold, with a new logo and a moving banner of light.
+- The home page shows recent devices and how well the TV is set up.
 - The app fills its whole tile on the Fire TV home screen.
 - A new iPhone connects right away while the TV asks for permission. Before, it could give up waiting.
 - Refusing a device by accident blocks it for seconds instead of a minute.
