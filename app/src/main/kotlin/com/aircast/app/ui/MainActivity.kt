@@ -28,7 +28,7 @@ import com.aircast.core.Release
 class MainActivity : PromptActivity(), Hub.Listener {
     enum class Section(val title: String, val icon: Int) {
         SHARE("Share", R.drawable.ic_phone), HOME("Home", R.drawable.ic_home), FEATURES("Features", R.drawable.ic_apps),
-        MEDIA("Media", R.drawable.ic_folder), RECORDINGS("Recordings", R.drawable.ic_record),
+        MEDIA("Media", R.drawable.ic_movie), RECORDINGS("Recordings", R.drawable.ic_record),
         SETTINGS("Settings", R.drawable.ic_settings), HELP("Help", R.drawable.ic_help)
     }
 
@@ -118,7 +118,11 @@ class MainActivity : PromptActivity(), Hub.Listener {
         else {
             val mark = ImageView(this).apply { setImageResource(R.drawable.ic_mark); layoutParams = LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)) }
             bar.addView(ui.row(mark, ui.wordmark(22f), gap = 12).apply { setPadding(ui.dp(12), 0, 0, ui.dp(20)) }, Ui.wide())
-            sections.forEach { bar.addView(entry(it), Ui.wide().apply { bottomMargin = ui.dp(4) }) }
+            sections.forEach {
+                // What AirCast does comes first, what you do with AirCast itself after the line.
+                if (it == Section.SETTINGS) bar.addView(View(this).apply { setBackgroundColor(getColor(R.color.edge)) }, LinearLayout.LayoutParams(MATCH_PARENT, 1).apply { setMargins(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(12)) })
+                bar.addView(entry(it), Ui.wide().apply { bottomMargin = ui.dp(4) })
+            }
             bar.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
             status = ui.column(gap = 2).apply { setPadding(ui.dp(14), 0, 0, 0) }.also { bar.addView(it, Ui.wide()) }
         }
@@ -136,7 +140,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
         setPadding(0, ui.dp(8), 0, ui.dp(8))
         val title = if (s == Section.HOME && !App.isTv) "Receive" else s.title
         contentDescription = title
-        addView(ImageView(context).apply { setImageResource(s.icon); isDuplicateParentStateEnabled = true; setPadding(0, ui.dp(4), 0, ui.dp(4)) }, LinearLayout.LayoutParams(ui.dp(60), ui.dp(32)))
+        addView(ImageView(context).apply { setImageResource(if (s == Section.HOME && !App.isTv) R.drawable.ic_receive else s.icon); isDuplicateParentStateEnabled = true; setPadding(0, ui.dp(4), 0, ui.dp(4)) }, LinearLayout.LayoutParams(ui.dp(60), ui.dp(32)))
         addView(ui.text(title, 12f, weight = 500).apply { gravity = Gravity.CENTER; isDuplicateParentStateEnabled = true; setPadding(0, ui.dp(4), 0, 0) },
             LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         ui.clickable(this) { open(s) }
@@ -163,6 +167,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
             Hub.mirrors.any { it.recorder != null } -> "Recording" to Hub.mirrors.first { it.recorder != null }.name
             !Hub.isIdle -> "Playing now" to Hub.mirrors.joinToString { it.name }.ifEmpty { "Media" }
             update != null -> "Update ready" to "Version ${update.version}"
+            section == Section.HOME && ReceiverService.running != null -> return // the banner says it already
             ReceiverService.webAddress != null -> "Ready" to prefs.name
             else -> "Not receiving" to ""
         }
@@ -171,7 +176,8 @@ class MainActivity : PromptActivity(), Hub.Listener {
     }
 
     private fun paintTabs() = tabs.forEach { (s, v) ->
-        val on = s == section || (section in inSettings && parent(section) == s)
+        val on = s == section || (ui.compact && section in inSettings && s == Section.SETTINGS)
+        v.isSelected = on // also what screen readers say
         val rest = ui.box(if (on) ui.chosen else android.graphics.Color.TRANSPARENT, if (ui.compact) 16 else 14)
         // On a phone the open page is marked behind its picture alone, which leaves the bar calm.
         if (ui.compact) (v as LinearLayout).getChildAt(0).background = ui.states(rest, ui.box(ui.chosen, 16)) else v.background = ui.states(rest, ui.aimed())

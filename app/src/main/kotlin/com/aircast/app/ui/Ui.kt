@@ -31,6 +31,8 @@ class Ui(val c: Context) {
     val raisedHigh = c.getColor(R.color.raised_high)
     val cream = c.getColor(R.color.cream)
     val muted = c.getColor(R.color.muted)
+    /** Between the two: values, icons at rest, and words on a banner. */
+    val soft = c.getColor(R.color.soft)
     val accent = c.getColor(R.color.accent)
     val onAccent = c.getColor(R.color.on_accent)
     val danger = c.getColor(R.color.danger)
@@ -74,9 +76,6 @@ class Ui(val c: Context) {
     fun headline(s: CharSequence, sizes: List<Float>, width: Number) = display(s, sizes.last(), lines = 2).apply {
         for (size in sizes) { textSize = size; if (paint.measureText(s.toString()) <= dp(width)) break }
     }
-
-    /** A small label above a group of items. */
-    fun label(s: String) = text(s, 14f, muted, 500).apply { setPadding(dp(4), dp(14), 0, dp(2)) }
 
     fun box(color: Int, radius: Number = 14) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
 
@@ -132,41 +131,54 @@ class Ui(val c: Context) {
         clickable(this, onClick = onClick)
     }
 
-    fun clickable(v: View, onFocus: () -> Unit = {}, onClick: () -> Unit) {
+    /** Whatever [lift]s comes towards the viewer when the remote points at it. Lines of a list stay in line. */
+    fun clickable(v: View, lift: Boolean = true, onFocus: () -> Unit = {}, onClick: () -> Unit) {
         v.isFocusable = true
         v.isClickable = true
         v.setOnClickListener { onClick() }
         v.setOnFocusChangeListener { view, has ->
             if (has) onFocus()
-            // Lifts towards the viewer. Wide lines grow less, or they would touch their neighbours.
+            if (!lift) return@setOnFocusChangeListener
+            // Wide cards grow less, or they would touch their neighbours.
             val to = if (!has) 1f else if (view.width > dp(320)) 1.015f else 1.04f
             view.animate().scaleX(to).scaleY(to).translationZ(if (has) dp(10).toFloat() else 0f).setDuration(160).setInterpolator(ease).start()
         }
     }
 
-    /** A selectable line: icon, title, second line, and a value or a switch on the right. */
-    fun item(icon: Int?, title: String, detail: String? = null, value: String? = null, on: Boolean? = null, quiet: Boolean = false,
+    /** A card that holds lines, with hairlines between them. */
+    fun group() = column().apply {
+        background = surface(18)
+        setPadding(dp(5), dp(5), dp(5), dp(5))
+        dividerDrawable = GradientDrawable().apply { setColor(edge); setSize(dp(1), maxOf(1, dp(0.75f))) }
+        dividerPadding = dp(14)
+        showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+    }
+
+    /** A line that opens something or switches it: icon, title, second line, and a value or a switch on the right. */
+    fun line(icon: Int?, title: String, detail: String? = null, value: String? = null, on: Boolean? = null, more: Boolean = on == null,
         onFocus: () -> Unit = {}, onClick: () -> Unit) = LinearLayout(c).apply {
         gravity = Gravity.CENTER_VERTICAL
-        background = states(if (quiet) box(Color.TRANSPARENT) else surface(14), lit())
-        setPadding(dp(18), dp(14), dp(18), dp(14))
-        if (icon != null) addView(ImageView(c).apply {
-            setImageResource(icon)
-            imageTintList = ColorStateList.valueOf(accent)
-        }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(16) })
+        background = states(box(Color.TRANSPARENT), lit(13))
+        minimumHeight = dp(56)
+        setPadding(dp(14), dp(11), dp(14), dp(11))
+        // Gold follows the remote: nothing else in a list asks for attention.
+        fun picture(id: Int) = ImageView(c).apply { setImageResource(id); imageTintList = swap(soft, accent); isDuplicateParentStateEnabled = true }
+        if (icon != null) addView(picture(icon), LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(16) })
         addView(column().apply {
             addView(text(title, 17f, weight = 500, lines = 2))
             if (!detail.isNullOrEmpty()) addView(text(detail, 14f, muted, lines = 3))
-        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        if (value != null) addView(text(value, 16f, accent, 500, lines = 1).apply {
+        }, share())
+        if (value != null) addView(text(value, 16f, weight = 500, lines = 1).apply {
+            setTextColor(swap(soft, accent)); isDuplicateParentStateEnabled = true
             setPadding(dp(16), 0, 0, 0)
-            maxWidth = dp(260)
+            maxWidth = dp(if (compact) 150 else 260)
         })
+        if (more) addView(picture(R.drawable.ic_next).apply { alpha = .55f }, LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginStart = dp(8) })
         if (on != null) {
             addView(Switch(on), LinearLayout.LayoutParams(dp(44), dp(26)).apply { marginStart = dp(16) })
             contentDescription = listOfNotNull(title, detail, if (on) "On" else "Off").joinToString(". ")
         }
-        clickable(this, onFocus, onClick)
+        clickable(this, lift = false, onFocus, onClick)
     }
 
     private inner class Switch(private val on: Boolean) : View(c) {
@@ -211,24 +223,21 @@ class Ui(val c: Context) {
 
     /** The banner on the home screen: words over threads of light that flow by. */
     fun banner(words: LinearLayout): FrameLayout = FrameLayout(c).apply {
-        background = box(ground, 16)
+        background = box(ground, 18)
         clipToOutline = true
         addView(Backdrop(this@Ui), fill())
         addView(words, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, if (compact) Gravity.BOTTOM else Gravity.CENTER_VERTICAL))
-        minimumHeight = dp(if (compact) 214 else 164)
+        minimumHeight = dp(if (compact) 190 else 164)
     }
 
-    /** Fills a list that has nothing in it yet, and says how to change that. */
-    fun empty(icon: Int, name: String, detail: String) = column(
-        ImageView(c).apply {
-            setImageResource(icon); imageTintList = ColorStateList.valueOf(accent); background = box(tint, 16)
-            val inset = dp(18); setPadding(inset, inset, inset, inset); layoutParams = LinearLayout.LayoutParams(dp(64), dp(64))
-        },
-        display(name, 26f).apply { gravity = Gravity.CENTER; setPadding(0, dp(10), 0, 0) },
-        text(detail, 16f, muted).apply { gravity = Gravity.CENTER }, gap = 6).apply {
+    /** Fills a page that has nothing on it yet, says how to change that, and offers to. */
+    fun empty(icon: Int, name: String, detail: String, action: View? = null, alive: Boolean = false) = column(
+        Emblem(this, icon, alive).apply { layoutParams = LinearLayout.LayoutParams(dp(if (compact) 132 else 168), dp(if (compact) 132 else 168)) },
+        display(name, 24f).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(6)) },
+        text(detail, 16f, muted).apply { gravity = Gravity.CENTER; maxWidth = dp(440) }).apply {
         gravity = Gravity.CENTER
-        background = surface()
-        setPadding(dp(28), dp(44), dp(28), dp(48))
+        if (action != null) addView(action, hug().apply { topMargin = dp(20) })
+        setPadding(dp(16), dp(if (compact) 8 else 24), dp(16), dp(16))
     }
 
     /** A small rounded label, such as a status. */
@@ -238,28 +247,54 @@ class Ui(val c: Context) {
         layoutParams = hug()
     }
 
-    /** A picture of what something is about, in a soft gold square. */
-    private fun badge(icon: Int, dim: Boolean = false) = ImageView(c).apply {
+    /** A picture of what something is about, in a small square. Gold means that it is on, or the way to begin. */
+    private fun badge(icon: Int, golden: Boolean = false) = ImageView(c).apply {
         setImageResource(icon)
-        imageTintList = ColorStateList.valueOf(if (dim) muted else accent)
-        background = box(if (dim) raisedHigh else tint, 10)
+        imageTintList = ColorStateList.valueOf(if (golden) accent else soft)
+        background = box(if (golden) tint else raisedHigh, 11)
         setPadding(dp(9), dp(9), dp(9), dp(9))
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
+
+    /** A large card for a place to go: its picture fades into the corner. */
+    fun poster(icon: Int, name: String, detail: String? = null, tall: Number = 132, onClick: () -> Unit): FrameLayout = Clipped(c, dp(18).toFloat()).apply {
+        fun sheen(from: Int, to: Int, line: Int, width: Number) = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(from, to))
+            .apply { cornerRadius = dp(18).toFloat(); setStroke(maxOf(1, dp(width)), line) }
+        background = states(sheen(0xFF26210F.toInt(), 0xFF131313.toInt(), edge, 1), sheen(0xFF40340F.toInt(), 0xFF1C1810.toInt(), gold, 2.5f))
+        minimumHeight = dp(tall)
+        val ghost = dp(tall.toFloat() * .86f)
+        if (!compact) addView(icon(icon, 0, accent).apply { alpha = .13f; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
+            FrameLayout.LayoutParams(ghost, ghost, Gravity.END or Gravity.BOTTOM).apply { marginEnd = -ghost / 6; bottomMargin = -ghost / 6 })
+        addView(icon(icon, 0, accent), FrameLayout.LayoutParams(dp(28), dp(28)).apply { setMargins(dp(16), dp(16), 0, 0) })
+        addView(column(text(name, 17f, weight = 700, lines = 1)).apply { if (!detail.isNullOrEmpty()) addView(text(detail, 13f, muted, lines = 2)) },
+            FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM).apply { setMargins(dp(16), dp(52), dp(12), dp(14)) })
+        contentDescription = listOfNotNull(name, detail).joinToString(". ")
+        clickable(this, onClick = onClick)
+    }
+
+    /** Keeps what is inside it within its round corners. */
+    private class Clipped(c: Context, private val radius: Float) : FrameLayout(c) {
+        private val shape = android.graphics.Path()
+        override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) = shape.run { reset(); addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), radius, radius, android.graphics.Path.Direction.CW) }
+        override fun dispatchDraw(canvas: Canvas) { canvas.save(); canvas.clipPath(shape); super.dispatchDraw(canvas); canvas.restore() }
+    }
+
+    /** A number in a ring, for the steps of a guide. */
+    fun step(n: Int) = text(n.toString(), 15f, accent, 700).apply { gravity = Gravity.CENTER; includeFontPadding = false; background = framed(chosen, 0x55F5B70A, 16); layoutParams = LinearLayout.LayoutParams(dp(32), dp(32)) }
 
     /** A card about one kind of device. */
     fun device(icon: Int, name: String, detail: String, onClick: () -> Unit) = LinearLayout(c).apply {
         gravity = Gravity.CENTER_VERTICAL
         background = states(surface(), lit())
         setPadding(dp(14), dp(13), dp(12), dp(13))
-        addView(badge(icon), LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(13) })
+        addView(badge(icon, golden = true), LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(13) })
         addView(column(text(name, 16f, weight = 700, lines = 1), text(detail, 13f, muted, lines = 2)), share())
         contentDescription = "$name. $detail"
         clickable(this, onClick = onClick)
     }
 
-    /** A heading above a group of cards. */
-    fun section(s: String) = text(s, 16f, weight = 700).apply { setPadding(dp(2), dp(6), 0, 0) }
+    /** A heading above a group of lines or cards. */
+    fun section(s: String) = text(s, 15f, soft, 700).apply { setPadding(0, dp(12), 0, dp(2)) }
 
     /** A card with a heading and lines below it, divided by hairlines. It opens the page that has the rest. */
     fun panel(icon: Int, title: String, lines: List<View>, onClick: () -> Unit) = column().apply {
@@ -288,8 +323,8 @@ class Ui(val c: Context) {
         background = states(surface(), lit())
         setPadding(dp(16), dp(14), dp(16), dp(14))
         val top = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL }
-        top.addView(badge(icon, dim = on == false), LinearLayout.LayoutParams(dp(38), dp(38)))
-        top.addView(text(value.orEmpty(), 15f, accent, 500, lines = 1).apply { gravity = Gravity.END; setPadding(dp(8), 0, 0, 0) }, share())
+        top.addView(badge(icon, golden = on == true), LinearLayout.LayoutParams(dp(38), dp(38)))
+        top.addView(text(value.orEmpty(), 15f, soft, 500, lines = 1).apply { gravity = Gravity.END; setPadding(dp(8), 0, 0, 0) }, share())
         if (on != null) top.addView(Switch(on), LinearLayout.LayoutParams(dp(40), dp(24)))
         addView(top, wide())
         addView(text(name, 16f, weight = 700, lines = 1).apply { setPadding(0, dp(10), 0, 0) }, wide())

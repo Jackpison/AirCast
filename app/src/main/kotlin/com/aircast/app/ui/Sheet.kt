@@ -28,7 +28,7 @@ class Sheet(private val host: PromptActivity) {
         val isOpen get() = this@Sheet.shade === shade
         fun title(t: String) { heading.text = t }
         fun add(o: Option, first: Boolean = false, pick: () -> Unit) {
-            val v = ui.item(o.icon, o.label, o.detail, quiet = true) { close(); pick() }
+            val v = ui.line(o.icon, o.label, o.detail, more = false) { close(); pick() }
             list.addView(v, Ui.wide())
             if (first || list.childCount == 1) v.post { v.requestFocus() }
         }

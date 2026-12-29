@@ -6,7 +6,8 @@
     <color name="raised_high">#222222</color>
     <color name="edge">#2A2A2A</color>
     <color name="cream">#FFFFFF</color>
-    <color name="muted">#B5AFA8</color>
+    <color name="soft">#D6D1CA</color>
+    <color name="muted">#A39D96</color>
     <!-- Gold for words and icons, and a deeper one for areas. -->
     <color name="accent">#FBBF24</color>
     <color name="gold">#F5B70A</color>

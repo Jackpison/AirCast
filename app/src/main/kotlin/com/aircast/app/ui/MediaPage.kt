@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.view.View
 import android.widget.LinearLayout
 import com.aircast.app.App
 import com.aircast.app.Networks
@@ -98,26 +99,34 @@ class MediaPage(host: MainActivity, topic: String? = null) : ColumnPage(host) {
     }
 
     override fun build(): LinearLayout {
-        val page = ui.column(heading(path.last().title), gap = 8)
-        fun add(icon: Int, title: String, detail: String? = null, value: String? = null, action: () -> Unit) = page.addView(ui.item(icon, title, detail, value, onClick = action), Ui.wide())
+        val page = ui.column(heading(path.last().title), gap = 10)
+        var list: LinearLayout? = null
+        fun add(icon: Int?, title: String, detail: String? = null, value: String? = null, action: () -> Unit) {
+            val group = list ?: ui.group().also { list = it; page.addView(it, Ui.wide()) }
+            group.addView(ui.line(icon, title, detail, value, onClick = action), Ui.wide())
+        }
+        fun more(total: Int) { if (total > shown) add(null, "Show more", "${total - shown} left") { shown += PAGE; refresh() } }
+        fun empty(icon: Int, name: String, detail: String, action: View? = null) = page.addView(ui.empty(icon, name, detail, action), Ui.wide(1f))
         fun say(text: String) = page.addView(ui.text(text, 17f, ui.muted))
         problem?.let { page.addView(ui.text(it, 16f, ui.danger)) }
         if (loading) { say("Loading…"); return page }
         when (val p = path.last()) {
             Top -> {
                 findServers()
-                add(R.drawable.ic_record, "Recordings", "Screens you recorded on this device", Recordings.list().size.toString()) { go(RecordingList) }
-                add(R.drawable.ic_movie, "Videos", "On this device") { go(Stored("Videos", MediaKind.VIDEO)) }
-                add(R.drawable.ic_music, "Music", "On this device") { go(Stored("Music", MediaKind.AUDIO)) }
-                add(R.drawable.ic_image, "Photos", "On this device") { go(Stored("Photos", MediaKind.IMAGE)) }
+                page.addView(ui.row(gap = 12).apply {
+                    fun kind(icon: Int, name: String, kind: MediaKind) = addView(ui.poster(icon, name, tall = if (ui.compact) 112 else 132) { go(Stored(name, kind)) }, Ui.share())
+                    kind(R.drawable.ic_movie, "Videos", MediaKind.VIDEO); kind(R.drawable.ic_music, "Music", MediaKind.AUDIO); kind(R.drawable.ic_image, "Photos", MediaKind.IMAGE)
+                }, Ui.wide())
+                add(R.drawable.ic_record, "Recordings", "Screens you recorded", Recordings.list().size.toString()) { go(RecordingList) }
                 add(R.drawable.ic_captions, "Subtitles", "Used when a video has the same name", Subtitles.list().size.toString()) { go(SubtitleList) }
-                page.addView(ui.label("Media servers on this network"))
+                page.addView(ui.section("Media servers on this network")); list = null
                 servers.values.forEach { s -> add(R.drawable.ic_server, s.name) { go(Remote(s.name, s, "0")) } }
-                if (servers.isEmpty()) say(if (searching) "Searching…" else "None found. Computers and drives running Plex, Jellyfin or another DLNA server appear here.")
+                if (servers.isEmpty()) page.addView(ui.card(ui.text(if (searching) "Searching…" else "None found. Computers and drives running Plex, Jellyfin or another DLNA server appear here.", 15f, ui.muted)), Ui.wide())
             }
             RecordingList -> {
                 val files = Recordings.list()
-                if (files.isEmpty()) page.addView(ui.empty(R.drawable.ic_record, "Nothing recorded yet", "While a screen is showing, press OK and choose Record."), Ui.wide())
+                if (files.isEmpty()) empty(R.drawable.ic_record, "Nothing recorded yet", if (App.isTv) "While a screen is showing, press OK and choose Record." else "While a screen is showing, tap it and choose Record.",
+                    ui.button("Choose the quality") { Choices(host).recording.ask(host) })
                 files.forEach { f -> add(R.drawable.ic_movie, f.nameWithoutExtension, size(f)) { recording(f) } }
                 if (files.isNotEmpty()) transfer(page, "To copy recordings to a phone or computer")
             }
@@ -127,32 +136,26 @@ class MediaPage(host: MainActivity, topic: String? = null) : ColumnPage(host) {
                 transfer(page, "To add subtitle files (.srt, .vtt, .ass)")
             }
             is Stored -> when {
-                !allowed(p.kind) -> {
-                    say("AirCast needs permission to see your ${p.title.lowercase()}.")
-                    page.addView(ui.button("Allow", primary = true) { ask(needed(p.kind)) }, Ui.hug())
-                }
-                stored.isEmpty() -> { if (!loadedOnce) { loadedOnce = true; load { stored = query(p.kind) }; say("Loading…") } else say("No ${p.title.lowercase()} on this device.") }
-                else -> { stored.take(shown).forEach { m -> add(icon(m.kind), m.title, detail(m)) { play(m) } }; more(page, stored.size) }
+                !allowed(p.kind) -> empty(R.drawable.ic_lock, "May AirCast see your ${p.title.lowercase()}?", "Android asks for this once. Nothing leaves this device unless you play it on another one.",
+                    ui.button("Allow", primary = true) { ask(needed(p.kind)) })
+                stored.isEmpty() -> { if (!loadedOnce) { loadedOnce = true; load { stored = query(p.kind) }; say("Loading…") } else empty(icon(p.kind), "No ${p.title.lowercase()} here", "Files in this device's storage are listed on this page.") }
+                else -> { stored.take(shown).forEach { m -> add(icon(m.kind), m.title, detail(m)) { play(m) } }; more(stored.size) }
             }
             is Remote -> {
-                if (entries.isEmpty() && problem == null) say("This folder is empty.")
+                if (entries.isEmpty() && problem == null) empty(R.drawable.ic_folder, "This folder is empty", "Go back to choose another one.")
                 entries.take(shown).forEach { e ->
                     when (e) {
                         is DlnaServer.Folder -> add(R.drawable.ic_folder, e.title, value = if (e.count >= 0) e.count.toString() else null) { go(Remote(e.title, p.server, e.id)) }
                         is DlnaServer.Item -> add(icon(e.media.kind), e.title.ifEmpty { "Untitled" }, detail(e.media)) { play(e.media) }
                     }
                 }
-                more(page, entries.size)
+                more(entries.size)
             }
         }
         return page
     }
 
     private var loadedOnce = false
-
-    private fun more(page: LinearLayout, total: Int) {
-        if (total > shown) page.addView(ui.item(null, "Show more", "${total - shown} left") { shown += PAGE; refresh() }, Ui.wide())
-    }
 
     private fun play(m: MediaItemInfo) = Hub.media.play(m)
 
@@ -169,7 +172,7 @@ class MediaPage(host: MainActivity, topic: String? = null) : ColumnPage(host) {
         val sheet = host.sheet.options(f.nameWithoutExtension, size(f))
         sheet.add(Sheet.Option("Play", icon = R.drawable.ic_movie)) { play(MediaItemInfo(Uri.fromFile(f).toString(), f.nameWithoutExtension, MediaKind.VIDEO, "video/mp4")) }
         sheet.add(Sheet.Option("Save to the public Movies folder", icon = R.drawable.ic_folder)) { export(f) }
-        sheet.add(Sheet.Option("Delete", icon = R.drawable.ic_stop)) { confirm("Delete this recording?") { f.delete() } }
+        sheet.add(Sheet.Option("Delete", icon = R.drawable.ic_trash)) { confirm("Delete this recording?") { f.delete() } }
     }
 
     private fun export(f: File) {

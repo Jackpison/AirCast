@@ -41,7 +41,10 @@ open class Canvas(val g: Graphics2D, val w: Float, val h: Float, private val spo
         if (on) framed(x, y, w, h, 14f, Color(0x202020), DEEP, 2f) else surface(x, y, w, h)
     }
 
-    fun badge(name: String, x: Float, y: Float, size: Float) { fill(box(x, y, size, size, 10f), TINT); icon(name, x + size * .24f, y + size * .24f, size * .52f, GOLD) }
+    /** Gold means that it is on, or the way to begin. */
+    fun badge(name: String, x: Float, y: Float, size: Float, golden: Boolean = false) {
+        fill(box(x, y, size, size, 10f), if (golden) TINT else HIGH); icon(name, x + size * .24f, y + size * .24f, size * .52f, if (golden) GOLD else SOFT)
+    }
 
     fun text(s: String, x: Float, y: Float, size: Float, c: Color = CREAM, bold: Boolean = false, face: Font = BODY, width: Float = Float.MAX_VALUE): Float {
         g.font = face.deriveFont(if (bold) Font.BOLD else Font.PLAIN, size)
@@ -106,14 +109,13 @@ open class Canvas(val g: Graphics2D, val w: Float, val h: Float, private val spo
             "HELP" -> { g.draw(java.awt.geom.Ellipse2D.Float(x + .06f * s, y + .06f * s, .88f * s, .88f * s)); line(.36f, .4f, .4f, .29f, .5f, .25f, .61f, .3f, .64f, .4f, .58f, .48f, .5f, .54f, .5f, .6f); fill(box(x + .45f * s, y + .69f * s, .1f * s, .1f * s, .05f * s), c) }
             "FEATURES" -> for (a in 0..1) for (b in 0..1) rect(.08f + a * .47f, .08f + b * .47f, .36f, .36f, .08f)
             "DEVICES" -> { rect(.04f, .16f, .66f, .48f, .06f); line(.2f, .82f, .5f, .82f); fill(box(x + .6f * s, y + .36f * s, .38f * s, .56f * s, .08f * s), GROUND); g.paint = c; rect(.64f, .4f, .3f, .5f, .07f) }
-            "MEDIA" -> line(.06f, .84f, .06f, .18f, .38f, .18f, .48f, .3f, .94f, .3f, .94f, .84f, .06f, .84f)
+            "MEDIA", "film" -> { rect(.06f, .14f, .88f, .72f, .14f); line(.41f, .37f, .41f, .63f, .63f, .5f, .41f, .37f) }
             "RECORDINGS" -> { g.draw(java.awt.geom.Ellipse2D.Float(x + .06f * s, y + .06f * s, .88f * s, .88f * s)); fill(java.awt.geom.Ellipse2D.Float(x + .3f * s, y + .3f * s, .4f * s, .4f * s), c) }
             "stop" -> fill(box(x + .2f * s, y + .2f * s, .6f * s, .6f * s, .08f * s), c)
             "lock" -> { rect(.16f, .44f, .68f, .48f, .08f); line(.3f, .44f, .3f, .26f, .4f, .12f, .6f, .12f, .7f, .26f, .7f, .44f) }
             "bolt" -> line(.56f, .06f, .2f, .56f, .48f, .56f, .42f, .94f, .8f, .42f, .52f, .42f, .56f, .06f)
             "image" -> { rect(.06f, .14f, .88f, .72f, .08f); line(.12f, .76f, .36f, .46f, .54f, .66f, .66f, .54f, .88f, .76f); fill(box(x + .62f * s, y + .26f * s, .14f * s, .14f * s, .07f * s), c) }
             "music" -> { line(.36f, .78f, .36f, .18f, .82f, .1f, .82f, .68f); for ((a, b) in listOf(.14f to .68f, .6f to .58f)) fill(java.awt.geom.Ellipse2D.Float(x + a * s, y + b * s, .24f * s, .2f * s), c) }
-            "film" -> { rect(.06f, .14f, .88f, .72f, .08f); line(.28f, .14f, .28f, .86f); line(.72f, .14f, .72f, .86f); line(.06f, .5f, .94f, .5f) }
             "update" -> { line(.5f, .08f, .5f, .62f); line(.28f, .42f, .5f, .64f, .72f, .42f); line(.1f, .9f, .9f, .9f) }
             "back" -> { line(.44f, .2f, .14f, .5f, .44f, .8f); line(.86f, .2f, .56f, .5f, .86f, .8f) }
             "forward" -> { line(.14f, .2f, .44f, .5f, .14f, .8f); line(.56f, .2f, .86f, .5f, .56f, .8f) }
@@ -131,13 +133,16 @@ open class Canvas(val g: Graphics2D, val w: Float, val h: Float, private val spo
         }
     }
 
-    /** A list that has nothing in it yet. */
+    /** A list that has nothing in it yet: a picture in fading rings, and what to do about it. */
     fun empty(icon: String, name: String, detail: String, y: Float) {
-        surface(248f, y, w - 288, 190f)
         val middle = 248 + (w - 288) / 2
-        badge(icon, middle - 25, y + 30, 50f)
-        middle(name, y + 116, 22f, face = HEADING, centre = middle)
-        middle(detail, y + 146, 14.5f, MUTED, centre = middle)
+        val top = y + maxOf(0f, (h - y - 330) / 2)
+        g.stroke = BasicStroke(1.5f)
+        for (i in 0..2) { val r = 44f + i * 17; g.paint = Color(245, 183, 10, 96 - i * 32); g.draw(java.awt.geom.Ellipse2D.Float(middle - r, top + 84 - r, r * 2, r * 2)) }
+        fill(java.awt.geom.Ellipse2D.Float(middle - 36, top + 48, 72f, 72f), CHOSEN)
+        icon(icon, middle - 17, top + 67, 34f, GOLD)
+        middle(name, top + 206, 24f, face = HEADING, centre = middle)
+        middle(detail, top + 236, 15f, MUTED, centre = middle)
     }
 
     fun toggle(x: Float, y: Float, on: Boolean) {
@@ -152,7 +157,8 @@ open class Canvas(val g: Graphics2D, val w: Float, val h: Float, private val spo
         val EDGE = Color(0x2A2A2A)
         val HIGH = Color(0x222222)
         val CREAM = Color(0xFFFFFF)
-        val MUTED = Color(0xB5AFA8)
+        val SOFT = Color(0xD6D1CA)
+        val MUTED = Color(0xA39D96)
         val GOLD = Color(0xFBBF24)
         val DEEP = Color(0xF5B70A)
         val TINT = Color(245, 183, 10, 31)

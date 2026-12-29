@@ -51,6 +51,7 @@ class TvScreensTest : Screens(true) {
         receiving(); open()
         for ((section, expected) in listOf("Features" to "Second TV", "Media" to "Videos", "Recordings" to "Nothing recorded yet", "Settings" to "Who can connect", "Help" to "What are you sharing from?")) {
             tap(section); assertShows(expected)
+            assertEquals("one open page in the menu", listOf(section), marked(activity.window.decorView))
             assertNotNull(activity.window.decorView.findFocus())
             shot("tv-${section.lowercase()}")
             press(KeyEvent.KEYCODE_BACK)
@@ -68,9 +69,12 @@ class TvScreensTest : Screens(true) {
         tap("Features"); tap("Subtitles"); assertShows("To add subtitle files"); press(KeyEvent.KEYCODE_BACK); assertShows("Pick this name")
     }
 
+    /** The lines of the menu that are marked as open. */
+    private fun marked(v: View): List<String> = if (v.isSelected && v.isFocusable) listOf(v.contentDescription.toString()) else (v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { marked(g.getChildAt(it)) } }.orEmpty()
+
     @Test fun `help has a guide for each device`() {
         receiving(); open(); tap("Help")
-        for (g in listOf("iPhone or iPad", "Mac", "Android phone", "Windows, Chromebook or Linux", "Opening by itself on Fire TV", "Something is not working")) {
+        for (g in listOf("iPhone or iPad", "Mac", "Android phone", "Other computer", "Opening by itself on Fire TV", "Something is not working")) {
             tap(g); assertShows("1"); shot("tv-help-${g.take(6).trim()}")
             press(KeyEvent.KEYCODE_BACK); assertShows("What are you sharing from?")
         }
@@ -163,5 +167,5 @@ class TvScreensTest : Screens(true) {
         assertTrue(first.ended && second.ended && Hub.mirrors.isEmpty() && activity.isFinishing)
     }
 
-    @Test fun `shows a PIN`() { receiving(); open(); Prompts.pin("4821"); settle(); assertShows("4 8 2 1"); shot("tv-pin"); Prompts.pin(null) }
+    @Test fun `shows a PIN`() { receiving(); open(); Prompts.pin("4821"); settle(); assertShows("4821"); shot("tv-pin"); Prompts.pin(null) }
 }

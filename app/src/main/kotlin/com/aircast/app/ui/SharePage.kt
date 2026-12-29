@@ -30,13 +30,13 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
 
     override fun build(): LinearLayout {
         if (share.phase == Phase.IDLE) return idle()
-        val page = ui.column(heading("Share this phone"), gap = 12)
+        val page = ui.column(brand(), gap = 12)
         when (share.phase) {
             Phase.PIN -> pin(page)
             else -> {
                 val state = when (share.phase) { Phase.CONNECTING -> "Connecting"; Phase.WAITING -> "Waiting for the TV"; else -> "Sharing" }
                 val text = when (share.phase) { Phase.WAITING -> "Choose Allow with the TV remote."; Phase.SHARING -> "Your screen is on the TV. You can use other apps now."; else -> "This takes a second or two." }
-                page.addView(ui.banner(ui.column(ui.chip(state, if (share.phase == Phase.SHARING) ui.good else ui.accent), ui.display(share.tvName, 32f), ui.text(text, 16f, SOFT), gap = 8).inBanner()), Ui.wide())
+                page.addView(ui.banner(ui.column(ui.chip(state, if (share.phase == Phase.SHARING) ui.good else ui.accent), ui.display(share.tvName, 32f), ui.text(text, 16f, ui.soft), gap = 8).inBanner()), Ui.wide())
                 page.addView(ui.button(if (share.phase == Phase.SHARING) "Stop sharing" else "Cancel", primary = true) { share.stop(host) }, Ui.wide())
             }
         }
@@ -44,24 +44,28 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
     }
 
     private fun idle(): LinearLayout {
-        val page = ui.column(ui.banner(ui.column(ui.display("Share this phone", 34f), ui.text(when {
-            tvs.isNotEmpty() -> "Choose where to show it."
-            searching -> "Looking for AirCast on your network…"
-            else -> "Nothing found yet. Open AirCast on the TV or computer, on the same Wi-Fi."
-        }, 17f, SOFT), gap = 6).inBanner()), gap = 12)
+        val page = ui.column(brand(), ui.banner(ui.column(ui.display("Share this phone", 34f), ui.text("Your screen on the TV, live.", 17f, ui.soft), gap = 6).inBanner()), gap = 12)
         share.message?.let { page.addView(ui.text(it, 16f, ui.danger)) }
-        tvs.forEach { tv -> page.addView(ui.item(R.drawable.ic_tv, tv.name, tv.host) { connect(tv) }, Ui.wide()) }
-        page.addView(ui.row(gap = 12).apply {
-            for (b in listOf(ui.button(if (searching) "Searching…" else "Search again") { search() }, ui.button("Enter address") { typeAddress() })) addView(b.apply { gravity = Gravity.CENTER }, Ui.share())
-        }, Ui.wide())
-        page.addView(ui.label("How it is sent"))
-        if (Build.VERSION.SDK_INT >= 29) page.addView(ui.item(null, "Share sound", "Some music and film apps do not allow their sound to be shared.", on = prefs.shareSound) {
+        val buttons = ui.row(gap = 12).apply {
+            for (b in listOf(ui.button(if (searching) "Searching…" else "Search again") { search() }, ui.button("Enter address") { typeAddress() })) addView(b, Ui.share())
+        }
+        if (tvs.isEmpty()) page.addView(ui.card(ui.empty(R.drawable.ic_tv, if (searching) "Looking for your TV" else "No TV found yet",
+            if (searching) "This takes a few seconds." else "Open AirCast on the TV or computer, on the same Wi-Fi as this phone.", alive = searching), gap = 0).apply { addView(buttons, Ui.wide()) }, Ui.wide())
+        else {
+            page.addView(ui.section("Choose where to show it"))
+            page.addView(ui.group().apply { tvs.forEach { tv -> addView(ui.line(R.drawable.ic_tv, tv.name, tv.host) { connect(tv) }, Ui.wide()) } }, Ui.wide())
+            page.addView(buttons, Ui.wide())
+        }
+        page.addView(ui.section("How it is sent"))
+        val options = ui.group()
+        if (Build.VERSION.SDK_INT >= 29) options.addView(ui.line(R.drawable.ic_volume, "Share sound", "Some music and film apps do not allow it", on = prefs.shareSound) {
             prefs.shareSound = !prefs.shareSound; refresh()
         }, Ui.wide())
-        page.addView(ui.item(null, "Picture quality", null, PictureLimits.label(prefs.shareQuality)) {
+        options.addView(ui.line(R.drawable.ic_image, "Picture quality", null, PictureLimits.label(prefs.shareQuality)) {
             host.sheet.choose("Picture quality", listOf(720, 1080, 1440, 2160).filter { it <= maxOf(1080, SurfaceEncoder.limit) }, prefs.shareQuality,
                 { Sheet.Option(PictureLimits.label(it), if (it > 1080) "Needs fast Wi-Fi" else null) }) { prefs.shareQuality = it; refresh() }
         }, Ui.wide())
+        page.addView(options, Ui.wide())
         return page
     }
 
