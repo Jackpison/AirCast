@@ -1,164 +1,128 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AirCast: your phone on the TV</title>
-<meta name="description" content="A free app that shows your iPhone, Android phone or computer on a TV or another computer.">
+<title>AirCast: free screen mirroring for Fire TV, Android TV and computers</title>
+<meta name="description" content="Show your iPhone, Android phone or computer on a Fire TV Stick, Android TV, Google TV, Windows PC, Mac, Linux PC, Steam Deck or Raspberry Pi. Free and open source, with no account and no ads.">
+<meta name="author" content="Jackpison">
 <meta name="theme-color" content="#0a0a0a">
-<meta property="og:title" content="AirCast: your phone on the TV">
-<meta property="og:description" content="Free screen mirroring for Fire TV Stick, Android TV, Google TV, Windows, Mac, Linux and Raspberry Pi.">
+<link rel="canonical" href="https://jackpison.github.io/AirCast/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AirCast">
+<meta property="og:url" content="https://jackpison.github.io/AirCast/">
+<meta property="og:title" content="AirCast: your phone, on the TV">
+<meta property="og:description" content="Free, open-source screen mirroring for Fire TV, Android TV, Google TV, Windows, Mac, Linux and Raspberry Pi.">
+<meta property="og:image" content="https://jackpison.github.io/AirCast/img/banner.png">
+<meta property="og:image:width" content="2560">
+<meta property="og:image:height" content="1280">
+<meta property="og:image:alt" content="A phone and a TV showing the same picture through AirCast">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; } catch (e) {}</script>
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="#"><img src="mark.svg" alt="" width="30" height="30"><span>Air<b>Cast</b></span></a>
-  <nav><a href="#share">Share</a><a href="#download">Download</a><a href="#install">Install</a><a href="https://github.com/Jackpison/AirCast">Source</a></nav>
-</header>
+<svg class="sprite" aria-hidden="true"><defs><linearGradient id="g-dusk" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2c2350"/><stop offset=".38" stop-color="#a4486b"/><stop offset=".66" stop-color="#f6a453"/></linearGradient><linearGradient id="g-water" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c9724f"/><stop offset="1" stop-color="#2c1b3d"/></linearGradient><linearGradient id="g-day" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2f8fb5"/><stop offset=".62" stop-color="#bfe0d8"/></linearGradient><linearGradient id="g-night" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0b1230"/><stop offset="1" stop-color="#37508c"/></linearGradient></defs><symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><path d="M10.5 18.8h3"/></symbol><symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M1.5 19.5h21"/></symbol><symbol id="i-windows" viewBox="0 0 24 24"><path d="M3 5.5 10.5 4.4V11.5H3zM12.5 4.1 21 3v8.5h-8.5zM3 13h7.5v7.1L3 19zM12.5 13H21v8.5l-8.5-1.2z"/></symbol><symbol id="i-terminal" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="m6.5 9 3 3-3 3M12.5 15h5"/></symbol><symbol id="i-deck" viewBox="0 0 24 24"><rect x="1.5" y="6.5" width="21" height="11" rx="4"/><rect x="7" y="8.5" width="10" height="7" rx=".8"/><path d="M4.3 11v2M3.3 12h2M19.7 11v2"/></symbol><symbol id="i-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5L16.5 11M5 20h14"/></symbol><symbol id="i-turn" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle class="dot" cx="12" cy="12" r="3"/></symbol><symbol id="i-second" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="10" rx="1.5"/><path d="M5 15H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11a1 1 0 0 1 1 1M12 21h5"/></symbol><symbol id="i-subs" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M6.5 15h4M13 15h4.5M6.5 11.5h7"/></symbol><symbol id="i-speed" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/></symbol><symbol id="i-sharp" viewBox="0 0 24 24"><path d="M14.5 3.5h6v6M20 4l-6 6M9.5 20.5h-6v-6M4 20l6-6"/></symbol><symbol id="i-update" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-3.5L4 9M4 4.5V9h4.5M4 13a8 8 0 0 0 14.5 3.5L20 15M20 19.5V15h-4.5"/></symbol><symbol id="i-sleep" viewBox="0 0 24 24"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.8v.1"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M5 5l1.4 1.4M17.6 17.6 19 19M2 12h2M20 12h2M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="s-lake" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><rect width="1600" height="900" fill="url(#g-dusk)"/><circle class="orb" cx="800" cy="430" r="86" fill="#ffe3a1"/><path fill="#7d3f63" d="M0 560 210 380l150 120 190-210 190 190 130-110 210 200 180-240 340 260v230H0z"/><path fill="#4a2650" d="M0 610l260-150 190 120 230-130 240 150 200-120 260 130 220-90v180H0z"/><rect y="620" width="1600" height="280" fill="url(#g-water)"/><g class="ripple" fill="#ffd98c"><rect x="720" y="655" width="160" height="7" rx="3"/><rect x="690" y="695" width="220" height="7" rx="3"/><rect x="740" y="738" width="120" height="7" rx="3"/><rect x="700" y="785" width="200" height="7" rx="3"/></g></symbol>
+<symbol id="s-dunes" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><rect width="1600" height="900" fill="url(#g-day)"/><circle class="orb" cx="960" cy="230" r="70" fill="#fff6d8"/><path fill="#efb45f" d="M0 520c260-120 520-90 760 10s540 60 840-60v430H0z"/><path fill="#d98f3f" d="M0 640c300-150 560-40 800 20s520 20 800-110v350H0z"/><path fill="#a9612a" d="M0 760c240-40 480-130 760-70s560 90 840-20v230H0z"/><g fill="#5a2f14"><path d="M700 640l14-44 12 44zM724 636l9-28 9 28z"/></g></symbol>
+<symbol id="s-city" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><rect width="1600" height="900" fill="url(#g-night)"/><circle class="orb" cx="700" cy="210" r="52" fill="#f4efe2"/><g fill="#1b2a4f"><path d="M120 420h150v480H120zM330 330h130v570H330zM560 460h120v440H560zM930 300h150v600H930zM1180 400h140v500h-140zM1400 350h120v550h-120z"/></g><g fill="#0f1a36"><path d="M0 560h170v340H0zM230 520h170v380H230zM460 590h190v310H460zM700 420h190v480H700zM1010 540h170v360h-170zM1260 500h170v400h-170zM1470 600h130v300h-130z"/></g><g class="lights" fill="#ffc94d"><path d="M730 460h26v26h-26zM782 460h26v26h-26zM834 520h26v26h-26zM730 580h26v26h-26zM782 640h26v26h-26zM834 700h26v26h-26zM500 640h22v22h-22zM556 640h22v22h-22zM500 720h22v22h-22zM1050 590h22v22h-22zM1100 660h22v22h-22zM1050 740h22v22h-22zM270 570h22v22h-22zM330 650h22v22h-22zM1300 560h22v22h-22zM1356 640h22v22h-22zM960 350h20v20h-20zM1020 420h20v20h-20zM370 390h20v20h-20z"/></g></symbol></svg>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#"><img src="mark.svg" alt="" width="28" height="26"><span>Air<b>Cast</b></span></a>
+  <nav id="menu" aria-label="Main"><a href="#share">Share</a><a href="#features">Features</a><a href="#download">Download</a><a href="#install">Install</a><a href="#faq">Questions</a><a href="https://github.com/Jackpison/AirCast">GitHub</a></nav>
+  <button class="round" id="theme" type="button" aria-label="Switch between light and dark"><svg class="ic " aria-hidden="true"><use href="#i-sun"/></svg></button>
+  <button class="round menu" id="menu-button" type="button" aria-label="Menu" aria-controls="menu" aria-expanded="false"><svg class="ic " aria-hidden="true"><use href="#i-menu"/></svg></button>
+</div></header>
 
 <main>
-  <section class="hero">
-    <div class="stage">
-      <video src="threads.mp4" poster="threads.webp" autoplay muted loop playsinline aria-hidden="true"></video>
-      <h1>Your phone, on&nbsp;the&nbsp;TV.</h1>
+  <section class="hero"><div class="wrap">
+    <div class="pitch">
+      <h1>Your phone, <span>on the TV.</span></h1>
+      <p class="lead">AirCast turns a Fire TV Stick, an Android TV or a computer into a wireless screen for every phone at home.</p>
+      <p class="actions"><a class="btn primary" id="main-download" data-file="TV.apk" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-TV.apk"><svg class="ic " aria-hidden="true"><use href="#i-down"/></svg><span>Download for TV</span></a><a class="btn" href="#download">Phones and computers</a></p>
+      <p class="fine">Free and open source. No account, no ads.</p>
     </div>
-    <div class="lead">
-      <p>AirCast turns a TV or a computer into a wireless screen for the phones at home. Free, with no account and no ads.</p>
-      <p class="actions"><a class="button" data-file="TV.apk" href="https://github.com/Jackpison/AirCast/releases/latest">Download for TV</a> <a class="plain" href="#download">Windows, Mac, Linux and phones</a></p>
+    <div class="demo" id="demo" data-scene="lake">
+      <div class="tvset"><div class="glass">
+        <div class="cast"><svg class="scene s-lake" aria-hidden="true"><use href="#s-lake"/></svg><svg class="scene s-dunes" aria-hidden="true"><use href="#s-dunes"/></svg><svg class="scene s-city" aria-hidden="true"><use href="#s-city"/></svg></div>
+        <span class="who">Sam's iPhone</span>
+      </div></div>
+      <div class="handset"><div class="face"><div class="inner"><svg class="scene s-lake" aria-hidden="true"><use href="#s-lake"/></svg><svg class="scene s-dunes" aria-hidden="true"><use href="#s-dunes"/></svg><svg class="scene s-city" aria-hidden="true"><use href="#s-city"/></svg>
+        <div class="strip" role="group" aria-label="Choose a photo on the phone"><button type="button" data-pick="lake" aria-label="Evening at the lake" aria-pressed=true><svg aria-hidden="true"><use href="#s-lake"/></svg></button><button type="button" data-pick="dunes" aria-label="The dunes" aria-pressed=false><svg aria-hidden="true"><use href="#s-dunes"/></svg></button><button type="button" data-pick="city" aria-label="City lights" aria-pressed=false><svg aria-hidden="true"><use href="#s-city"/></svg></button></div>
+      </div></div></div>
+      <p class="try"><button type="button" class="btn small" id="turn"><svg class="ic " aria-hidden="true"><use href="#i-turn"/></svg><span>Turn the phone</span></button><span>or tap a photo on it</span></p>
     </div>
-    <figure class="tv"><img src="tv-home.png" width="1920" height="1080" alt="AirCast's home screen on a TV, showing the TV's name in large letters and how to connect from each device"></figure>
-  </section>
+  </div></section>
 
-  <section id="share" class="share">
+  <section id="share"><div class="wrap">
     <h2>What are you sharing from?</h2>
-    <div class="picker">
-      <input type="radio" name="from" id="iphone" checked><label for="iphone">iPhone or iPad</label>
-      <input type="radio" name="from" id="android"><label for="android">Android</label>
-      <input type="radio" name="from" id="computer"><label for="computer">Windows or Chromebook</label>
-      <input type="radio" name="from" id="mac"><label for="mac">Mac</label>
-      <div class="panel" data-for="iphone">
-        <ol>
-          <li>Open Control Centre: swipe down from the top right corner.</li>
-          <li>Tap Screen Mirroring, the two overlapping rectangles.</li>
-          <li>Choose your TV's name.</li>
-        </ol>
-        <p>There is nothing to install on the iPhone. To send only a video or a song, tap the AirPlay button in that app instead.</p>
-      </div>
-      <div class="panel" data-for="android">
-        <ol>
-          <li>Install <a href="#download">AirCast for phones</a>.</li>
-          <li>Open it and stay on Share.</li>
-          <li>Choose your TV, or scan the code it shows under Help › Android phone.</li>
-          <li>Allow screen capture.</li>
-        </ol>
-        <p>Google's own Cast button accepts only devices certified by Google, so AirCast cannot appear there. DLNA apps such as BubbleUPnP and VLC can send videos, music and photos too.</p>
-      </div>
-      <div class="panel" data-for="computer">
-        <ol>
-          <li>Open Chrome or Edge.</li>
-          <li>Type the address shown on the TV, and accept the certificate warning.</li>
-          <li>Choose Share screen, then a tab, a window or everything.</li>
-        </ol>
-        <p>There is nothing to install. The warning appears because the TV makes its own certificate.</p>
-      </div>
-      <div class="panel" data-for="mac">
-        <ol>
-          <li>Open Control Centre in the menu bar.</li>
-          <li>Choose Screen Mirroring.</li>
-          <li>Choose your TV's name.</li>
-        </ol>
-        <p>There is nothing to install. Chrome on a Mac can also use the address shown on the TV.</p>
-      </div>
+    <p class="sub">Open AirCast on the big screen, and keep both devices on the same Wi-Fi.</p>
+    <div class="tabs"><input type="radio" name="from" id="iphone" checked><label for="iphone">iPhone or iPad</label><input type="radio" name="from" id="android"><label for="android">Android</label><input type="radio" name="from" id="computer"><label for="computer">Windows or Chromebook</label><input type="radio" name="from" id="mac"><label for="mac">Mac</label><div class="panel" data-for="iphone"><ol><li>Open Control Centre: swipe down from the top right corner.</li><li>Tap <b>Screen Mirroring</b>, the two overlapping rectangles.</li><li>Choose your TV&#39;s name.</li></ol><p>There is nothing to install on the iPhone. To send only a video or a song, tap the AirPlay button in that app.</p></div><div class="panel" data-for="android"><ol><li>Install <a href="#download">AirCast for Android</a> on the phone.</li><li>Open it and choose your TV, or scan the code under <b>Help › Android phone</b> on the TV.</li><li>Allow screen capture.</li></ol><p>The Google Cast button lists only devices certified by Google, so AirCast does not appear there.</p></div><div class="panel" data-for="computer"><ol><li>Open Chrome or Edge.</li><li>Go to the address shown on the TV, and accept the certificate warning.</li><li>Choose <b>Share screen</b>. For sound, switch on <b>Also share audio</b>.</li></ol><p>There is nothing to install. The warning appears because the TV makes its own certificate.</p></div><div class="panel" data-for="mac"><ol><li>Open Control Centre in the menu bar.</li><li>Choose <b>Screen Mirroring</b>.</li><li>Choose your TV&#39;s name.</li></ol><p>There is nothing to install.</p></div></div>
+  </div></section>
+
+  <section id="features"><div class="wrap">
+    <h2>Made for the whole living room</h2>
+    <article class="row">
+      <div class="say"><h3>Several screens, one TV</h3><p>Up to four people can share at once. AirCast arranges the pictures by their shape.</p><ul><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span>Press OK to choose <b>whose sound</b> you hear</span></li><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span><b>Record</b> any screen, then copy it to your phone</span></li><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span>Pass the picture on to a <b>second TV</b></span></li></ul></div>
+      <div class="show"><div class="tvset"><div class="glass multi" role="img" aria-label="A laptop and a phone side by side on one TV, with the controls for sound, recording and a second TV"><div class="lap"><svg aria-hidden="true"><use href="#s-dunes"/></svg></div><div class="pho"><svg aria-hidden="true"><use href="#s-city"/></svg></div><img src="img/controls.webp" width="1344" height="176" alt="" loading="lazy"></div></div></div>
+    </article>
+    <article class="row flip">
+      <div class="say"><h3>You decide who gets in</h3><p>The first time a device connects, the TV asks. Choose the PIN if people you don&#39;t know use your Wi-Fi.</p><ul><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span>Approve with the <b>remote</b>, once per device</span></li><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span>Or ask for a <b>PIN</b></span></li><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span>Or let <b>everyone at home</b> in</span></li></ul></div>
+      <div class="show"><div class="tvset"><img src="img/ask.webp" width="1440" height="810" alt="AirCast on the TV asking whether Sam&#39;s phone may connect, with the buttons Allow and Not now" loading="lazy"></div></div>
+    </article>
+    <article class="row">
+      <div class="say"><h3>Android connects with a scan</h3><p>Point the phone at the code on the TV. There is no address to type and nothing to search for.</p><ul><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span>Finds TVs on your Wi-Fi <b>by itself</b> too</span></li><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span><b>One tap</b> in quick settings goes back to the last TV</span></li><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span>Shares <b>sound</b> as well as picture</span></li></ul></div>
+      <div class="show"><div class="pair"><div class="tvset"><img src="img/scan.webp" width="1440" height="810" alt="The Android phone page on the TV, with a code to scan" loading="lazy"></div><div class="mini"><img src="img/phone-share.webp" width="560" height="1204" alt="The Share page of AirCast on an Android phone" loading="lazy"></div></div></div>
+    </article>
+    <article class="row flip">
+      <div class="say"><h3>Play what you already have</h3><p>Browse the videos, music and photos on the TV itself, or on a server in your home.</p><ul><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span>Works with <b>Plex, Jellyfin</b> and network drives</span></li><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span>Takes videos from <b>DLNA apps</b> such as VLC and BubbleUPnP</span></li><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span>Add <b>subtitles</b> from a browser</span></li></ul></div>
+      <div class="show"><div class="tvset"><img src="img/media.webp" width="1440" height="810" alt="The Media page on the TV with videos, music, photos, recordings and subtitles" loading="lazy"></div></div>
+    </article>
+    <article class="row">
+      <div class="say"><h3>Your computer can be the screen</h3><p>The same AirCast runs in a window on Windows, Mac, Linux, Steam Deck and Raspberry Pi.</p><ul><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span>Shows and records <b>iPhones, Android phones and browsers</b></span></li><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span>Plays the files in <b>your own folders</b></span></li><li><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span><b>Portable</b> on Windows: runs from a USB stick</span></li></ul></div>
+      <div class="show"><div class="window"><img src="img/computer.webp" width="1440" height="829" alt="AirCast for computers, showing its features page" loading="lazy"></div></div>
+    </article>
+    <div class="also"><div><svg class="ic " aria-hidden="true"><use href="#i-sharp"/></svg><h3>4K when it can</h3><p>Used by itself if the TV, the Wi-Fi and the sender can all do it. Otherwise 1080p.</p></div><div><svg class="ic " aria-hidden="true"><use href="#i-speed"/></svg><h3>Tuned for your Wi-Fi</h3><p>See the live speed. Set the delay low for games, or high for a weak signal.</p></div><div><svg class="ic " aria-hidden="true"><use href="#i-sleep"/></svg><h3>Ready when you are</h3><p>Waits in the background and starts with the TV.</p></div><div><svg class="ic " aria-hidden="true"><use href="#i-update"/></svg><h3>Updates itself</h3><p>A new version shows up on the TV and phone. Press OK to install it.</p></div><div><svg class="ic " aria-hidden="true"><use href="#i-subs"/></svg><h3>Fits the picture</h3><p>Turn it, fill the screen, or mute one screen and keep the others.</p></div><div><svg class="ic " aria-hidden="true"><use href="#i-help"/></svg><h3>Says what is wrong</h3><p>Makes a problem report you can send, with names, addresses and codes taken out.</p></div></div>
+  </div></section>
+
+  <section id="download" class="band"><div class="wrap">
+    <h2>Download AirCast</h2>
+    <p class="sub">Version <span id="version">0.3.1</span>. <a href="https://github.com/Jackpison/AirCast/releases/latest">See what is new</a></p>
+    <div class="first">
+      <div class="big"><svg class="ic " aria-hidden="true"><use href="#i-tv"/></svg><h3>TV</h3><p>Fire TV with Fire OS 6 or newer. Android TV and Google TV with Android 7.1 or newer.</p><p class="links"><a class="btn primary" data-file="TV.apk" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-TV.apk"><svg class="ic " aria-hidden="true"><use href="#i-down"/></svg><span>Download for TV</span></a></p></div>
+      <div class="big"><svg class="ic " aria-hidden="true"><use href="#i-phone"/></svg><h3>Android phone or tablet</h3><p>Only needed on the phone that shares its screen. Android 7.1 or newer.</p><p class="links"><a class="btn primary" data-file="Android.apk" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-Android.apk"><svg class="ic " aria-hidden="true"><use href="#i-down"/></svg><span>Download for Android</span></a></p></div>
     </div>
-  </section>
-
-  <section id="download">
-    <h2>Download</h2>
-    <p class="note">Choose the device with the big screen. An Android phone that shares needs the phone app. An iPhone, iPad or Mac needs nothing to share.</p>
-    <div class="get">
-      <a data-file="TV.apk" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><b>TV</b><small>Fire TV Stick, Android TV, Google TV</small></a>
-      <a data-file="Android.apk" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.500" y="1.500" width="11" height="21" rx="2.500"/><path d="M10.500 4.500h3"/></svg><b>Android phone</b><small>To share from it</small></a>
-      <a data-file="Windows-setup.exe" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4V11.5H3zM12.5 4.1 21 3V11.5H12.5zM3 13h7.500v7.100L3 19zM12.500 13H21v8.500l-8.500-1.200z"/></svg><b>Windows installer</b><small>Windows 10 and 11, 64-bit</small></a>
-      <a data-file="Windows-portable.zip" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="8" width="10" height="14" rx="2"/><path d="M9 8V2h6v6M11 4.500v1M13 4.500v1"/></svg><b>Windows portable</b><small>Unzip and open, also from a USB stick</small></a>
-      <a data-file="macOS-AppleSilicon.dmg" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.500"/><path d="M1.500 19.500h21"/></svg><b>Mac with Apple chip</b><small>M1 and newer</small></a>
-      <a data-file="macOS-Intel.dmg" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.500"/><path d="M1.500 19.500h21"/></svg><b>Mac with Intel chip</b><small>macOS 11 and newer</small></a>
-      <a data-file="Linux.AppImage" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="4" width="19" height="16" rx="2"/><path d="m6.500 9 3 3-3 3M12.500 15h5"/></svg><b>Linux</b><small>AppImage for 64-bit PCs</small></a>
-      <a data-file="Linux.AppImage" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.500" y="6.500" width="21" height="11" rx="4"/><rect x="7" y="8.500" width="10" height="7" rx=".800"/><path d="M4.300 11v2M3.300 12h2M19.700 11.200v0M19.700 13v0"/></svg><b>Steam Deck</b><small>The same AppImage, in desktop mode</small></a>
-      <a data-file="RaspberryPi.deb" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9.500" y="9.500" width="5" height="5"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg><b>Raspberry Pi 5</b><small>64-bit Raspberry Pi OS</small></a>
-      <a data-file="RaspberryPi.deb" href="https://github.com/Jackpison/AirCast/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9.500" y="9.500" width="5" height="5"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg><b>Raspberry Pi 4</b><small>64-bit Raspberry Pi OS</small></a>
+    <p class="none"><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><span><b>iPhone, iPad and Mac need nothing</b> to share. They use the built-in Screen Mirroring.</span></p>
+    <h3 class="group">To show phones on a computer</h3>
+    <div class="cards">
+      <div class="card"><svg class="ic " aria-hidden="true"><use href="#i-windows"/></svg><div><h3>Windows</h3><p>Windows 10 and 11, 64-bit</p><p class="links"><a class="btn primary" data-file="Windows-setup.exe" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-Windows-setup.exe">Installer</a><a class="btn" data-file="Windows-portable.zip" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-Windows-portable.zip">Portable zip</a></p></div></div>
+      <div class="card"><svg class="ic " aria-hidden="true"><use href="#i-laptop"/></svg><div><h3>Mac</h3><p>macOS 11 and newer</p><p class="links"><a class="btn primary" data-file="macOS-AppleSilicon.dmg" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-macOS-AppleSilicon.dmg">Apple chip</a><a class="btn" data-file="macOS-Intel.dmg" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-macOS-Intel.dmg">Intel chip</a></p></div></div>
+      <div class="card"><svg class="ic " aria-hidden="true"><use href="#i-terminal"/></svg><div><h3>Linux</h3><p>64-bit PCs</p><p class="links"><a class="btn primary" data-file="Linux.AppImage" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-Linux.AppImage">AppImage</a><a class="btn" data-file="Linux.deb" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-Linux.deb">.deb</a></p></div></div>
+      <div class="card"><svg class="ic " aria-hidden="true"><use href="#i-deck"/></svg><div><h3>Steam Deck</h3><p>Open it in desktop mode</p><p class="links"><a class="btn primary" data-file="Linux.AppImage" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-Linux.AppImage">AppImage</a></p></div></div>
+      <div class="card"><svg class="ic " aria-hidden="true"><use href="#i-chip"/></svg><div><h3>Raspberry Pi</h3><p>Pi 4 and 5, 64-bit system</p><p class="links"><a class="btn primary" data-file="RaspberryPi.deb" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-RaspberryPi.deb">.deb</a></p></div></div>
     </div>
-    <p class="more">AirCast needs Fire OS 6 or Android 7.1, or newer. It does not run on Fire TV Sticks with Vega OS, on Samsung, LG or Roku TVs, or on Apple TV.</p>
-    <p class="more">The TV app runs on every TV with Fire OS or Android. Smaller files for one processor: <a data-file="TV-arm32.apk" href="https://github.com/Jackpison/AirCast/releases/latest">ARM 32-bit</a>, <a data-file="TV-arm64.apk" href="https://github.com/Jackpison/AirCast/releases/latest">ARM 64-bit</a>, <a data-file="TV-x86.apk" href="https://github.com/Jackpison/AirCast/releases/latest">Intel 32-bit</a>, <a data-file="TV-x86_64.apk" href="https://github.com/Jackpison/AirCast/releases/latest">Intel 64-bit</a>. Also: <a data-file="Linux.deb" href="https://github.com/Jackpison/AirCast/releases/latest">.deb for Debian and Ubuntu</a>.</p>
-  </section>
+    <details class="plain"><summary>Smaller TV files, for one kind of processor</summary><p>The TV download runs on every supported TV. These hold the same app and are about a third of the size: <a data-file="TV-arm32.apk" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-TV-arm32.apk">ARM 32-bit</a> for most Fire TV Sticks, <a data-file="TV-arm64.apk" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-TV-arm64.apk">ARM 64-bit</a>, <a data-file="TV-x86.apk" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-TV-x86.apk">Intel 32-bit</a> and <a data-file="TV-x86_64.apk" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-TV-x86_64.apk">Intel 64-bit</a>. To check a download, compare it with the <a data-file="checksums.txt" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.1/AirCast-0.3.1-checksums.txt">checksums</a>.</p></details>
+  </div></section>
 
-  <section class="does">
-    <h2>Once it is on the TV</h2>
-    <dl>
-      <div><dt>Four screens at once</dt><dd>Phones stand side by side, laptops stack. Press OK to pick whose sound you hear.</dd></div>
-      <div><dt>Record</dt><dd>Save any mirrored screen, then copy it to your phone or computer.</dd></div>
-      <div><dt>Second TV</dt><dd>Pass the picture on to another TV that runs AirCast.</dd></div>
-      <div><dt>You choose who connects</dt><dd>Approve new devices with the remote, ask for a PIN, or let everyone at home in.</dd></div>
-      <div><dt>Your own media</dt><dd>Browse videos, music and photos on the TV, and on Plex, Jellyfin or a network drive.</dd></div>
-      <div><dt>Subtitles</dt><dd>Add a subtitle file from the browser. AirCast matches it to the video by name.</dd></div>
-      <div><dt>Tuned for your Wi-Fi</dt><dd>See the live speed, and set the delay low for games or high for a weak signal.</dd></div>
-      <div><dt>4K when it can</dt><dd>Used by itself if the TV, the Wi-Fi and the sending device can all do it.</dd></div>
-      <div><dt>Updates itself</dt><dd>New versions appear on the home screen. Press OK to install them.</dd></div>
-      <div><dt>Ready when you are</dt><dd>It waits in the background and starts with the TV.</dd></div>
-    </dl>
-  </section>
+  <section id="install"><div class="wrap">
+    <h2>Install it in three steps</h2>
+    <div class="tabs"><input type="radio" name="on" id="fire" checked><label for="fire">Fire TV</label><input type="radio" name="on" id="droid"><label for="droid">Android phone</label><input type="radio" name="on" id="win"><label for="win">Windows</label><input type="radio" name="on" id="macos"><label for="macos">Mac</label><input type="radio" name="on" id="lin"><label for="lin">Linux and Pi</label><div class="panel" data-for="fire"><ol><li>Open <b>Settings › My Fire TV › About</b> and press OK on the device name seven times. <b>Developer options</b> appears one page back.</li><li>Install <b>Downloader</b> from the Appstore. Allow it under <b>Developer options › Install unknown apps</b>.</li><li>In Downloader, open <b>jackpison.github.io/AirCast</b> and choose <b>Download for TV</b>, then <b>Install</b>.</li></ol><p>It needs Fire OS 6 or newer. The About page shows the version. Sticks with Vega OS cannot install Android apps. On Android TV and Google TV, get Downloader from the Play Store.</p></div><div class="panel" data-for="droid"><ol><li>Open this page on the phone and choose <b>Download for Android</b>.</li><li>Open the file, and allow your browser to install apps.</li><li>If Google Play Protect warns, choose <b>More details › Install anyway</b>.</li></ol><p>AirCast is not in the Play Store, so Google does not know it yet. The phone app only asks for what it needs to share your screen.</p></div><div class="panel" data-for="win"><ol><li>Run the installer, or unzip the portable version anywhere.</li><li>At the blue warning, choose <b>More info › Run anyway</b>. AirCast has no paid certificate.</li><li>When Windows asks, allow AirCast on <b>private networks</b>. Without that, no phone can find it.</li></ol><p>The portable version keeps its settings in its own folder.</p></div><div class="panel" data-for="macos"><ol><li>Open the file and drag AirCast to Applications.</li><li>Open it once, then go to <b>System Settings › Privacy &amp; Security</b> and choose <b>Open Anyway</b>.</li><li>Allow it to find devices on your local network.</li></ol><p>If the Mac&#39;s own AirPlay Receiver is on, both names appear on the iPhone.</p></div><div class="panel" data-for="lin"><ol><li><b>AppImage:</b> make the file executable, then open it. On a Steam Deck, use desktop mode.</li><li><b>Debian, Ubuntu, Raspberry Pi OS:</b> <code>sudo apt install ./AirCast-*.deb</code></li><li>If a firewall is on, open TCP 7000, 8080 and 8444, and UDP 1900 and 5353, for your home network.</li></ol><p>The Raspberry Pi version is for the Pi 4 and 5 with a 64-bit system.</p></div></div>
+  </div></section>
 
-  <section id="install" class="install">
-    <h2>Install on a Fire TV Stick</h2>
-    <div class="cols">
-      <ol>
-        <li>Open <b>Settings › My Fire TV › About</b> and press OK on the device name seven times.</li>
-        <li>Go back and open <b>Developer options</b>.</li>
-        <li>Install <b>Downloader</b> from the Appstore, then allow it under <b>Install unknown apps</b>.</li>
-        <li>In Downloader, open <b>jackpison.github.io/AirCast</b>, choose <b>Download for TV</b>, then <b>Install</b>.</li>
-      </ol>
-      <div class="aside">
-        <h3>Will it run on mine?</h3>
-        <p>Fire OS 6 or newer, or Android 7.1 or newer. Newer sticks with Vega OS cannot install Android apps, so AirCast does not run on them. The About page shows which one you have.</p>
-        <h3>On Android TV and Google TV</h3>
-        <p>The steps are the same. Downloader is in the Play Store.</p>
-      </div>
-    </div>
-    <h3>On an Android phone</h3>
-    <p class="note">Open the downloaded file and allow your browser to install apps. AirCast does not come from the Play Store, so Google Play Protect may warn about it or stop it. If you trust the file, choose <b>More details</b>, then <b>Install anyway</b>.</p>
-    <h3>On a computer</h3>
-    <p class="note">The packages are not signed with a paid certificate. Windows may show a blue warning: choose <b>More info</b>, then <b>Run anyway</b>, and allow AirCast through the firewall on private networks. On a Mac, try to open AirCast once, then allow it under <b>System Settings › Privacy &amp; Security › Open Anyway</b>. On Linux, make the AppImage executable first.</p>
-  </section>
-
-  <section class="limits">
-    <h2>What it cannot do</h2>
-    <ul>
-      <li>Netflix and similar apps show a black picture when mirrored, because they block screen capture.</li>
-      <li>One Apple device can mirror at a time. Other devices can share alongside it.</li>
-      <li>AirPlay support comes from open-source reverse engineering. An Apple update could break it.</li>
-    </ul>
-  </section>
+  <section id="faq"><div class="wrap narrow">
+    <h2>Questions and answers</h2>
+    <details><summary>Is AirCast really free?</summary><p>Yes. There is no account, no advertising and no paid version. It is free software under the GNU GPL v3, and the whole code is on GitHub.</p></details><details><summary>Does it work with my TV?</summary><p>With Fire TV on Fire OS 6 or newer, and with Android TV or Google TV on Android 7.1 or newer. It does not run on Fire TV Sticks with Vega OS, on Samsung, LG or Roku TVs, or on Apple TV. Connect a computer, a Raspberry Pi or an Android TV box to those.</p></details><details><summary>Why is AirCast not under the Google Cast button?</summary><p>Google&#39;s apps list only devices that carry a certificate from Google. Use the AirCast app on the phone instead. DLNA apps work without it.</p></details><details><summary>Why is Netflix black?</summary><p>Netflix and similar apps block screen capture, so every mirroring app shows a black picture. Use their own app on the TV.</p></details><details><summary>Is it private?</summary><p>Screens go straight from one device to the other over your home network. AirCast collects nothing. The only internet address it contacts by itself is GitHub, to look for updates.</p></details><details><summary>My phone does not find the TV</summary><p>Check that both are on the same Wi-Fi, and that AirCast is open on the TV. Then scan the code under <b>Help › Android phone</b>, or type the address from the TV&#39;s home page. Guest networks often keep devices apart.</p></details><details><summary>Can several people share at once?</summary><p>Yes, up to four screens. Only one of them can be an Apple device that mirrors.</p></details><details><summary>Could it stop working?</summary><p>AirPlay support comes from open-source reverse engineering, so an Apple update could break it until AirCast is updated.</p></details>
+    <p class="sub">Something else? <a href="https://github.com/Jackpison/AirCast/issues">Ask on GitHub</a>. In the app, <b>Help › Something is not working</b> makes a report you can attach.</p>
+  </div></section>
 </main>
 
-<footer>
-  <p>AirCast is free software under the <a href="https://github.com/Jackpison/AirCast/blob/main/LICENSE">GNU GPL v3</a>, built on <a href="https://github.com/FDH2/UxPlay">UxPlay</a>.</p>
-  <p>It is an independent project, not made or endorsed by Apple, Amazon or Google. Their product names belong to them.</p>
-</footer>
-<script>
-// Points every download straight at the newest file. Without this they open the release page.
-fetch("https://api.github.com/repos/Jackpison/AirCast/releases/latest").then((r) => r.json()).then((release) => {
-  const version = release.tag_name.slice(1);
-  const files = new Map(release.assets.map((a) => [a.name, a.browser_download_url]));
-  document.querySelectorAll("[data-file]").forEach((a) => {
-    const url = files.get(`AirCast-${version}-${a.dataset.file}`);
-    if (url) a.href = url;
-  });
-}).catch(() => {});
-// Marks the download for the computer or phone that is reading this.
-const here = navigator.userAgent;
-const mine = /Android/.test(here) ? (/TV|AFT/.test(here) ? "TV.apk" : "Android.apk") : /Windows/.test(here) ? "Windows-setup.exe" : /Linux x86_64/.test(here) ? "Linux.AppImage" : /Linux aarch64/.test(here) ? "RaspberryPi.deb" : "";
-document.querySelector(`.get [data-file="${mine}"]`)?.classList.add("mine");
-</script>
+<footer><div class="wrap">
+  <div class="about"><a class="brand" href="#"><img src="mark.svg" alt="" width="28" height="26"><span>Air<b>Cast</b></span></a><p>Free screen mirroring for TVs and computers, by <a href="https://github.com/Jackpison">Jackpison</a>.</p></div>
+  <div><h3>App</h3><a href="#download">Download</a><a href="#features">Features</a><a href="https://github.com/Jackpison/AirCast/releases">All versions</a></div>
+  <div><h3>Help</h3><a href="#share">How to share</a><a href="#install">Install</a><a href="#faq">Questions</a><a href="https://github.com/Jackpison/AirCast/issues">Report a problem</a></div>
+  <div><h3>Project</h3><a href="https://github.com/Jackpison/AirCast">Source code</a><a href="https://github.com/Jackpison/AirCast/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/Jackpison/AirCast/blob/main/LICENSE">GNU GPL v3</a><a href="https://github.com/sponsors/Jackpison">Sponsor</a></div>
+  <p class="legal">AirCast is built on <a href="https://github.com/FDH2/UxPlay">UxPlay</a>. It is an independent project, not made or endorsed by Apple, Amazon, Google, Microsoft or Valve. Their product names belong to them.</p>
+</div></footer>
+<script src="site.js" defer></script>
 </body>
 </html>

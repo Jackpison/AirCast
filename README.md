@@ -1,91 +1,117 @@
-# AirCast
+<p align="center"><a href="https://jackpison.github.io/AirCast/"><img src="docs/icon.svg" width="96" alt="AirCast logo"></a></p>
 
-[![CI](https://github.com/Jackpison/AirCast/actions/workflows/ci.yml/badge.svg)](https://github.com/Jackpison/AirCast/actions/workflows/ci.yml)
+<h1 align="center">AirCast</h1>
 
-Show your phone on the big screen. AirCast is a free app that turns a Fire TV Stick, Android TV, Google TV, Windows PC, Mac, Linux PC, Steam Deck or Raspberry Pi into a wireless screen.
+<p align="center"><b>Your phone, on the TV.</b><br>Free screen mirroring for iPhone, Android and any browser, to a Fire TV Stick, Android TV,<br>Google TV, Windows PC, Mac, Linux PC, Steam Deck or Raspberry Pi.</p>
 
-No account, no ads, no paid features. Screens go straight from one device to the other over your home network.
+<p align="center">
+  <a href="https://jackpison.github.io/AirCast/#download"><img alt="Download for TV" src="https://img.shields.io/badge/DOWNLOAD-TV-F5B70A?style=for-the-badge&labelColor=1C1C1C"></a>
+  <a href="https://jackpison.github.io/AirCast/#download"><img alt="Download for Android" src="https://img.shields.io/badge/DOWNLOAD-ANDROID-F5B70A?style=for-the-badge&labelColor=1C1C1C"></a>
+  <a href="https://jackpison.github.io/AirCast/#download"><img alt="Download for Windows" src="https://img.shields.io/badge/DOWNLOAD-WINDOWS-F5B70A?style=for-the-badge&labelColor=1C1C1C"></a>
+  <a href="https://jackpison.github.io/AirCast/#download"><img alt="Download for Mac" src="https://img.shields.io/badge/DOWNLOAD-MAC-F5B70A?style=for-the-badge&labelColor=1C1C1C"></a>
+  <a href="https://jackpison.github.io/AirCast/#download"><img alt="Download for Linux" src="https://img.shields.io/badge/DOWNLOAD-LINUX-F5B70A?style=for-the-badge&labelColor=1C1C1C"></a>
+  <br>
+  <a href="https://jackpison.github.io/AirCast/"><img alt="Website" src="https://img.shields.io/badge/WEBSITE-1C1C1C?style=for-the-badge"></a>
+  <a href="https://github.com/sponsors/Jackpison"><img alt="Sponsor" src="https://img.shields.io/badge/SPONSOR-1C1C1C?style=for-the-badge&logo=githubsponsors&logoColor=EA4AAA"></a>
+</p>
 
-![AirCast's home screen on a TV](docs/tv-home.png)
+<p align="center">
+  <a href="../../releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Jackpison/AirCast?label=release&color=F5B70A&labelColor=1C1C1C"></a>
+  <a href="../../releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Jackpison/AirCast/total?label=downloads&color=F5B70A&labelColor=1C1C1C"></a>
+  <a href="../../actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Jackpison/AirCast/ci.yml?branch=main&label=tests&labelColor=1C1C1C"></a>
+  <a href="LICENSE"><img alt="GPL v3 licence" src="https://img.shields.io/badge/license-GPL--3.0-F5B70A?labelColor=1C1C1C"></a>
+</p>
 
-## Download
+![AirCast: a phone and a TV showing the same picture](docs/img/banner.png)
 
-Every release has a file for each device. The [website](https://jackpison.github.io/AirCast/#download) links to the newest ones.
+<p align="center">Free and open source · No account, no ads, no paid features · Screens go straight over your home network</p>
 
-| To receive on | File |
-|---|---|
-| Fire TV with Fire OS 6 or newer | `AirCast-X.Y.Z-TV.apk` |
-| Android TV and Google TV with Android 7.1 or newer | `AirCast-X.Y.Z-TV.apk` |
-| Windows 10 or 11 | Installer `AirCast-X.Y.Z-Windows-setup.exe`, or portable `AirCast-X.Y.Z-Windows-portable.zip` |
-| Mac | `AirCast-X.Y.Z-macOS-AppleSilicon.dmg`, or `-macOS-Intel.dmg` |
-| Linux, Steam Deck | `AirCast-X.Y.Z-Linux.AppImage`, or `-Linux.deb` |
-| Raspberry Pi 4 and 5, 64-bit | `AirCast-X.Y.Z-RaspberryPi.deb` |
+**Contents:** [Share a screen](#share-a-screen) · [Features](#features) · [Screenshots](#screenshots) · [Download](#download) · [Install](#install) · [Updates](#updates) · [Questions](#questions) · [Privacy and security](#privacy-and-security) · [Build it yourself](CONTRIBUTING.md)
 
-| To send from | File |
-|---|---|
-| Android phone or tablet, Android 7.1 or newer | `AirCast-X.Y.Z-Android.apk` |
-| iPhone, iPad, Mac, or any browser | Nothing |
+## Share a screen
 
-`TV.apk` runs on all of these TVs. `TV-arm32.apk` (most Fire TV Sticks), `TV-arm64.apk`, `TV-x86.apk` and `TV-x86_64.apk` are the same app for one processor each, and about a third of the size.
-
-It does not run on Fire TV Sticks with Vega OS, on Samsung, LG or Roku TVs, or on Apple TV. Connect a computer or an Android TV box to those.
-
-## What you can send
+Open AirCast on the big screen, and keep both devices on the same Wi-Fi.
 
 | From | How | Install anything? |
 |---|---|---|
-| iPhone, iPad, Mac | Control Centre › Screen Mirroring, or the AirPlay button in an app | No |
-| Android phone | AirCast on the phone › Share. Choose the TV, or scan the code on it. The quick settings button connects to the last TV | The phone app |
-| Windows, Chromebook, Linux | Open the address shown on the big screen in Chrome or Edge. For sound, switch on **Also share audio** in the browser's window | No |
-| Media apps on any device | Any DLNA app, such as BubbleUPnP or VLC | A DLNA app |
-| Plex, Jellyfin, a NAS | AirCast on the TV › Media | No |
+| **iPhone, iPad, Mac** | Control Centre › **Screen Mirroring** › your TV | No |
+| **Android** | Open AirCast on the phone and choose the TV, or scan the code on it | [The Android app](#download) |
+| **Windows, Chromebook, Linux** | Open the address shown on the TV in Chrome or Edge. For sound, switch on **Also share audio** | No |
+| **DLNA apps** | Choose the TV in VLC, BubbleUPnP or another DLNA app | No |
+| **Plex, Jellyfin, a NAS** | On the TV, open **Media** | No |
 
 ## Features
 
-On a TV:
+| Feature | What you get |
+|---|---|
+| **Up to four screens** | Side by side, arranged by their shape. Press OK to choose whose sound you hear. |
+| **You decide who connects** | Approve new devices with the remote, ask for a PIN, or let everyone at home in. |
+| **Scan to connect** | Point the Android app at the code on the TV. A quick settings button goes back to the last TV. |
+| **Record** | Save any mirrored screen, and copy it to a phone or computer through the browser. |
+| **Second TV** | Send the picture on to another TV that runs AirCast. |
+| **Media** | Play videos, music and photos from the TV or a server, with subtitles. |
+| **4K by itself** | When the TV, the Wi-Fi and the sending device can all do it. Otherwise 1080p. [More](#when-do-i-get-4k) |
+| **Fits the picture** | Rotate, fill the screen, mute, and set the delay for games or weak Wi-Fi. |
+| **Always ready** | Waits in the background and starts with the TV. |
+| **Updates in the app** | On the TV and Android, a new version shows up by itself. |
 
-- **Up to four screens at once**, arranged to fit their shapes. Press OK to switch sound and controls between them.
-- **Record** any mirrored screen, in 1080p or up to 4K where the video chip can do it. Copy recordings to a phone or computer through the browser.
-- **Send the picture on** to a second TV that runs AirCast.
-- **Rotate**, fill the screen, mute, and see the live connection speed.
-- **You decide who connects:** approve new devices with the remote, ask for a PIN, or allow everyone at home.
-- **Subtitles** for videos: add `.srt`, `.vtt` or `.ass` files from the browser.
-- **4K by itself**, when the TV, its video chip, the network and the sending device can all do it. Otherwise 1080p.
-- Hardware decoding, and an adjustable delay for games or weak Wi-Fi.
-- **Updates in the app:** AirCast tells you about a new version and installs it. No need to visit a website on the TV again.
-- Waits in the background and starts with the TV.
-- **Problem report** under Help › Something is not working: versions, settings and recent messages for whoever helps you, without names, addresses, links or codes.
+The computer app receives up to four screens, records them and plays the files in your own folders. The second TV, media servers and subtitles are only in the TV app.
 
-On a computer, AirCast receives the same senders, up to four at once, in a window or full screen, with approval or a PIN. It records them, and plays the videos, music and photos in your own folders. The second TV, media servers and subtitles are only in the TV app. It tells you about new versions, and you download them yourself.
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/img/home.webp" alt="The home page on a TV"></td>
+    <td><img src="docs/img/features.webp" alt="The features page on a TV"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/scan.webp" alt="The Android phone page on a TV, with a code to scan"></td>
+    <td><img src="docs/img/computer.webp" alt="AirCast on a computer"></td>
+  </tr>
+</table>
+
+## Download
+
+The [website](https://jackpison.github.io/AirCast/#download) links straight to the newest files. They are also under [Releases](../../releases/latest).
+
+| Device | File |
+|---|---|
+| **Fire TV** with Fire OS 6 or newer | `AirCast-X.Y.Z-TV.apk` |
+| **Android TV, Google TV** with Android 7.1 or newer | `AirCast-X.Y.Z-TV.apk` |
+| **Android phone or tablet**, to share its screen | `AirCast-X.Y.Z-Android.apk` |
+| **Windows** 10 or 11 | `AirCast-X.Y.Z-Windows-setup.exe`, or portable `-Windows-portable.zip` |
+| **Mac** | `AirCast-X.Y.Z-macOS-AppleSilicon.dmg` or `-macOS-Intel.dmg` |
+| **Linux, Steam Deck** | `AirCast-X.Y.Z-Linux.AppImage` or `-Linux.deb` |
+| **Raspberry Pi** 4 and 5, 64-bit | `AirCast-X.Y.Z-RaspberryPi.deb` |
+
+<details>
+<summary>Smaller TV files, for one kind of processor</summary>
+
+`TV.apk` runs on every supported TV. `TV-arm32.apk` (most Fire TV Sticks), `TV-arm64.apk`, `TV-x86.apk` and `TV-x86_64.apk` are the same app for one processor each, and about a third of the size.
+
+</details>
+
+**It does not run on** Fire TV Sticks with Vega OS, Samsung, LG or Roku TVs, or Apple TV. Connect a computer or an Android TV box to those.
 
 ## Install
 
 ### On a Fire TV Stick
 
-It needs Fire OS 6 or newer. Sticks with **Vega OS** cannot install Android apps, so AirCast does not run on them.
+1. Open **Settings › My Fire TV › About** and press OK on the device name seven times. **Developer options** appears one page back.
+2. Install **Downloader** from the Appstore, then allow it under **Developer options › Install unknown apps**.
+3. In Downloader, open `jackpison.github.io/AirCast`, choose **Download for TV**, then **Install**.
 
-1. On the Fire TV, open **Settings › My Fire TV › About** and press OK on the device name seven times.
-2. Go back and open **Developer options**.
-3. Install **Downloader** from the Appstore, then allow it under **Developer options › Install unknown apps**.
-4. In Downloader, open `jackpison.github.io/AirCast`, choose **Download for TV**, then **Install**.
+On **Android TV and Google TV** the steps are the same, with Downloader from the Play Store.
 
-On Android TV and Google TV the steps are the same, with Downloader from the Play Store.
-
-Or install from a computer: turn on **ADB debugging** in Developer options, then run these with your TV's address.
-
-```bash
-adb connect 192.168.1.20
-```
-
-```bash
-adb install AirCast-*-TV.apk
-```
-
-### On an Android phone
+<details>
+<summary><b>On an Android phone</b></summary>
 
 Install `AirCast-X.Y.Z-Android.apk`. It does not come from the Play Store, so **Google Play Protect** may warn about it or stop it, because it does not know the app and the app can capture the screen. The phone app asks for no permission it does not need: it cannot start by itself or draw over other apps, it uses the camera only while you scan a code, and Android asks you before each update is installed. If you trust the file, choose **More details › Install anyway**.
 
-### On a computer
+</details>
+
+<details>
+<summary><b>On Windows, Mac, Linux or Raspberry Pi</b></summary>
 
 The packages come from this repository's own build, but are not signed with a paid certificate.
 
@@ -98,13 +124,61 @@ The packages come from this repository's own build, but are not signed with a pa
 
 If a firewall is on, open TCP ports 7000, 8080 and 8444 and the UDP ports for discovery (1900 and 5353) for your home network. AirPlay also uses other UDP and TCP ports, chosen each time.
 
-### Updates
+</details>
+
+<details>
+<summary><b>On a TV, from a computer</b></summary>
+
+Turn on **ADB debugging** in the TV's Developer options, then run these with your TV's address.
+
+```bash
+adb connect 192.168.1.20
+```
+
+```bash
+adb install AirCast-*-TV.apk
+```
+
+</details>
+
+## Updates
 
 On TVs and phones, AirCast looks for a new version once a day while it is open, and shows it on its first page or under Settings. The first time, Android asks you to allow AirCast to install apps. You can also check under **Settings › Updates**, or switch the daily check off there.
 
 An update is installed only if it matches the checksum on GitHub and is signed with the same key as the app you have.
 
-### Let it open by itself
+## Questions
+
+<details>
+<summary><b>Why is AirCast not under the Google Cast button?</b></summary>
+
+Google's apps list only devices with a certificate from Google. Share from the AirCast app on the phone instead. DLNA apps work without it.
+
+</details>
+
+<details>
+<summary><b>Why is Netflix black?</b></summary>
+
+Netflix and similar apps block screen capture, so every mirroring app shows a black picture. Use their own app on the TV.
+
+</details>
+
+<details>
+<summary><b>My phone does not find the TV</b></summary>
+
+Check that both are on the same Wi-Fi, and that AirCast is open on the TV. Then scan the code under **Help › Android phone**, or type the address from the TV's home page. Guest networks often keep devices apart.
+
+</details>
+
+<details>
+<summary><b>Why does the browser warn about the certificate?</b></summary>
+
+The TV makes its own certificate, so no public authority can vouch for it. Choose **Advanced**, then **Proceed**.
+
+</details>
+
+<details>
+<summary><b>Can it open by itself over other apps?</b></summary>
 
 AirCast shows incoming screens whenever it is open. To let it also appear over other apps, Android wants one more permission, which Fire TV has no menu for:
 
@@ -114,7 +188,9 @@ adb shell appops set io.github.jackpison.aircast SYSTEM_ALERT_WINDOW allow
 
 On Android TV, Google TV and phones, use **Settings › General › Open by itself over other apps** in AirCast instead.
 
-## 4K
+</details>
+
+### When do I get 4K?
 
 | From | What decides |
 |---|---|
@@ -123,110 +199,22 @@ On Android TV, Google TV and phones, use **Settings › General › Open by itse
 | Browser | **4K** under Picture on the page |
 | Videos sent as a link, DLNA and media servers | The video itself. They are not reduced |
 
-## Security
+### Known limits
+
+- **One Apple device at a time.** Other senders can share alongside it.
+- **No Miracast.** Android does not let ordinary apps receive it.
+- **AirPlay can break.** The support comes from reverse engineering by the open-source community, so an Apple update could stop it until AirCast is updated.
+- **It is young.** iPhone to Fire TV and Android TV is tested on real devices. Much of the rest is tested on simulated ones. See [what has been tested](CONTRIBUTING.md#what-has-been-tested).
+
+Something else? [Ask here](../../issues). In the app, **Help › Something is not working** makes a report you can attach. Names, addresses, links and codes are taken out of it.
+
+## Privacy and security
 
 - New devices need your approval, or a PIN. Choose the PIN if people you don't know use your network: approval goes by the identity a device claims, which someone on the same network could copy.
 - Screens from the AirCast app and browsers travel encrypted. DLNA does not encrypt; that is how DLNA works.
 - Web pages you visit cannot control the TV, and links from other devices cannot reach files on it.
 - AirCast collects nothing. The only internet address it contacts by itself is GitHub, for updates.
 - Every change is tested against a simulated iPhone, a set of pairing attacks, and thousands of damaged requests, with memory checking on.
-
-## Good to know
-
-- **An Android phone needs the AirCast app to share its screen.** The Google Cast button will not list AirCast, because Google's apps accept only devices with a certificate from Google. DLNA apps work without it.
-- **Netflix and similar apps show a black picture** when mirrored. They block screen capture themselves.
-- **One Apple device at a time.** Other senders can share alongside it.
-- **Miracast is not included.** Android does not let ordinary apps receive it.
-- **The browser shows a certificate warning.** The TV makes its own certificate, so no public authority can vouch for it. Choose Advanced, then Proceed.
-- AirPlay support comes from reverse engineering by the open-source community. An Apple update could break it.
-
-## What has been tested
-
-| Part | How |
-|---|---|
-| AirPlay mirroring and sound | Against a simulated iPhone: every picture and sound packet arrives intact, also when the network loses every tenth piece of sound |
-| AirPlay pairing and access | Attacks that try to skip the PIN or crash the app, and fuzzing with memory checks |
-| Browser sharing | In real Chromium against the real receiver code, with picture, sound and PIN |
-| Connecting and leaving | A simulated iPhone connects 20 times and leaves in five ways, half of the time coming straight back |
-| DLNA, access control, recording layout, sync | Unit tests |
-| Windows, Mac, Linux and Raspberry Pi | Built, tested and started on each system by GitHub, including a recording. The Windows installer installs, updates and uninstalls there, and the portable zip keeps its settings in its folder. On Linux, a simulated iPhone's picture and sound were played too |
-| Scanning a code | The codes that TV and computer draw are read back, also noisy, dim, turned and light on dark. With a real camera: **not yet** |
-| Problem report | What is private is taken out: names, addresses, links, codes and ids |
-| Every screen of the app, on TV and phone | Rendered and driven with a simulated remote |
-| The whole app on an emulated Android 11 TV | A simulated iPhone was approved with the remote, and its picture and sound played; an older version found, downloaded and installed an update |
-| Real iPhone 15 Pro Max to a Fire TV Stick and an Android TV | Picture and sound work well with 0.2.0 on the Fire TV Stick. The quicker video start of 0.2.1 is **not yet** confirmed there |
-| Real Android phone to a Fire TV Stick | The phone found the TV once the TV had 0.2.2. Sharing the screen from it is **not yet** confirmed |
-| Real Windows PC, Mac, Steam Deck and Raspberry Pi | **Not yet** |
-
-## Build
-
-### The TV and phone app
-
-You need JDK 17 or newer, and the Android SDK with NDK 27.2.12479018 and CMake 3.22.1.
-
-```bash
-export ANDROID_HOME=~/Android/Sdk
-```
-
-```bash
-third_party/build-openssl.sh
-```
-
-```bash
-./gradlew :app:assembleTvRelease :app:assemblePhoneRelease
-```
-
-The APKs appear in `app/build/outputs/apk/`. They are signed with your computer's debug key, so they cannot replace a released version: uninstall that first. To use your own key, see `app/build.gradle.kts`.
-
-### The desktop app
-
-You need JDK 21, CMake, a C++ compiler (MinGW on Windows) and OpenSSL's headers. It is built on the system it is for.
-
-```bash
-scripts/build-native.sh
-```
-
-```bash
-./gradlew :desktop:run
-```
-
-`scripts/package-desktop.sh` makes the installers.
-
-### Tests
-
-```bash
-./gradlew :core:test :desktop:test :app:testTvReleaseUnitTest :app:testPhoneReleaseUnitTest
-```
-
-```bash
-cmake -S native/test -B build/native-test && cmake --build build/native-test && ctest --test-dir build/native-test --output-on-failure
-```
-
-```bash
-node core/src/webTest/cast.test.js "java -cp $(./gradlew -q :core:webDemoClasspath | tail -1) com.aircast.core.WebDemoKt"
-```
-
-The second needs Python with `cryptography`, and ffmpeg; the third needs Playwright and ffmpeg. GitHub runs all of them for every change.
-
-### Release
-
-1. Set `versionName` in `app/build.gradle.kts`, give that version a section in [CHANGELOG.md](CHANGELOG.md), and push.
-2. On GitHub, open **Releases › Draft a new release**, type the tag `v` plus that version, such as `v0.3.0`, and publish. Leave the title and notes empty. Pushing the tag with git works too.
-
-Work goes to the `dev` branch first, and to `main` once every check has passed there.
-
-GitHub then tests everything, builds the apps for every system, attaches them, and writes the title and notes from the changelog. Every file name carries the version. It needs two repository secrets: `AIRCAST_KEYSTORE_BASE64` and `AIRCAST_KEYSTORE_PASSWORD`. Keep a copy of the key somewhere safe. Without it, installed apps can never be updated again.
-
-### Where things are
-
-- `core/`: what every version shares, in plain Kotlin: the cast connection, DLNA, access control, sync, and the browser pages
-- `native/`: the bridge to the AirPlay library, and its tests with a simulated iPhone
-- `app/`: the Android app. `src/tv` and `src/phone` hold what only one of them has
-- `desktop/`: the app for Windows, macOS and Linux
-- `scripts/`: building, packaging and release notes
-- `assets/`: how the artwork is made
-- `third_party/`: the AirPlay library and its dependencies, listed in `third_party/README.md`
-- `docs/`: the website
 
 ## Licence
 
