@@ -1,1 +1,71 @@
-plugins { id("org.jetbrains.kotlin.jvm") }
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.aircast.app"
+    compileSdk = 35
+    ndkVersion = "27.2.12479018"
+
+    defaultConfig {
+        applicationId = "com.aircast.app"
+        minSdk = 25 // Fire OS 6
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0.0"
+        // Fire TV sticks run 32-bit apps, phones 64-bit ones; x86_64 is for emulators.
+        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64") }
+        externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=c++_static") } }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
+    signingConfigs {
+        // Set these in ~/.gradle/gradle.properties to sign with your own key. Without them the debug
+        // key is used, which is fine for sideloading but differs from computer to computer.
+        val keystore = providers.gradleProperty("AIRCAST_KEYSTORE").orNull
+        if (keystore != null) create("release") {
+            storeFile = file(keystore)
+            storePassword = providers.gradleProperty("AIRCAST_KEYSTORE_PASSWORD").get()
+            keyAlias = providers.gradleProperty("AIRCAST_KEY_ALIAS").get()
+            keyPassword = providers.gradleProperty("AIRCAST_KEYSTORE_PASSWORD").get()
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+    buildFeatures { buildConfig = true }
+    packaging { resources.excludes += setOf("META-INF/*.version", "kotlin/**", "DebugProbesKt.bin") }
+    dependenciesInfo { includeInApk = false }
+    lint {
+        // Sideloaded personal app: these are Play Store concerns.
+        disable += setOf("OldTargetApi", "ExpiredTargetSdkVersion", "SetTextI18n", "GradleDependency", "AndroidGradlePluginVersion")
+    }
+}
+
+dependencies {
+    implementation(project(":core"))
+    val media3 = "1.5.1"
+    implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-exoplayer-hls:$media3")
+    implementation("androidx.media3:media3-ui:$media3")
+    implementation("com.google.zxing:core:3.5.3")
+}

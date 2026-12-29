@@ -1,0 +1,11 @@
+<resources>
+    <color name="ground">#111315</color>
+    <color name="raised">#1C1F22</color>
+    <color name="raised_high">#2A2E32</color>
+    <color name="cream">#F6F0E4</color>
+    <color name="muted">#A9A59B</color>
+    <color name="accent">#FF8A3D</color>
+    <color name="on_accent">#1B0E04</color>
+    <color name="danger">#FF6B5E</color>
+    <color name="good">#8FD694</color>
+</resources>

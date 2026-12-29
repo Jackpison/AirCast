@@ -1,0 +1,251 @@
+package com.aircast.app.media
+
+import android.media.MediaCodec
+import android.media.MediaCodecInfo
+import android.media.MediaCodecList
+import android.media.MediaFormat
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Process
+import android.util.Log
+import android.view.Surface
+import com.aircast.core.Cast
+import com.aircast.core.NalUnits
+import java.util.ArrayDeque
+
+/**
+ * Decodes one live stream straight onto a [Surface].
+ *
+ * Pictures wait in [pending] until there is a surface, because an iPhone sends a key frame only when
+ * mirroring starts: losing it would leave the screen black.
+ */
+class VideoDecoder(private val software: Boolean, private val listener: Listener) {
+    interface Listener {
+        fun onPictureSize(width: Int, height: Int)
+        fun onFrameShown()
+        fun onKeyFrameNeeded()
+        fun onDecoderFailed(message: String)
+    }
+
+    private class Picture(val data: ByteArray, val key: Boolean, val showAtUs: Long)
+
+    private val thread = HandlerThread("AirCast-video", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
+    private val handler = Handler(thread.looper)
+
+    // Everything below is only touched on [thread].
+    private var format: Cast.VideoFormat? = null
+    private var surface: Surface? = null
+    private var codec: MediaCodec? = null
+    private val pending = ArrayDeque<Picture>()
+    private val freeInputs = ArrayDeque<Int>()
+    private var pendingBytes = 0L
+    private var lastPts = 0L
+    private var needKey = true
+    private var failures = 0
+    private var released = false
+
+    fun setFormat(f: Cast.VideoFormat) = handler.post {
+        if (f == format) return@post
+        // Decoders handle a new size by themselves at the next key frame; only a new codec needs a restart.
+        val restart = f.codec != format?.codec
+        format = f
+        if (restart) { stopCodec(); clearPending(); needKey = true }
+        listener.onPictureSize(f.width, f.height)
+    }
+
+    /** Switches output without dropping a frame where the hardware allows it. */
+    fun setSurface(s: Surface?, done: (Boolean) -> Unit = {}) = handler.post {
+        val old = surface
+        surface = s
+        val c = codec
+        var ok = true
+        if (s == null) stopCodec()
+        else if (c != null && old !== s) {
+            try { c.setOutputSurface(s) } catch (e: Exception) {
+                Log.w(TAG, "Output switch failed, restarting the decoder", e)
+                ok = false
+                stopCodec(); needKey = true
+                listener.onKeyFrameNeeded()
+            }
+        }
+        feed()
+        done(ok)
+    }
+
+    fun submit(data: ByteArray, key: Boolean, showAtUs: Long) = handler.post {
+        if (released) return@post
+        if (needKey && !key) return@post
+        needKey = false
+        if (key && pending.size > 20) clearPending() // far behind: jump to the fresh picture
+        pending.add(Picture(data, key, showAtUs))
+        pendingBytes += data.size
+        if (pendingBytes > MAX_PENDING) {
+            clearPending(); needKey = true
+            listener.onKeyFrameNeeded()
+        }
+        feed()
+    }
+
+    private fun clearPending() { pending.clear(); pendingBytes = 0 }
+
+    private fun feed() {
+        if (released) return
+        if (codec == null && !startCodec()) return
+        val c = codec ?: return
+        try {
+            while (pending.isNotEmpty() && freeInputs.isNotEmpty()) {
+                val picture = pending.poll()!!
+                pendingBytes -= picture.data.size
+                val index = freeInputs.poll()!!
+                val buffer = c.getInputBuffer(index)!!
+                if (picture.data.size > buffer.capacity()) {
+                    Log.w(TAG, "Picture of ${picture.data.size} bytes does not fit")
+                    c.queueInputBuffer(index, 0, 0, lastPts, 0)
+                    needKey = true
+                    listener.onKeyFrameNeeded()
+                    continue
+                }
+                buffer.clear()
+                buffer.put(picture.data)
+                // The timestamp is the moment to show the picture, so output needs no bookkeeping.
+                lastPts = maxOf(picture.showAtUs, lastPts + 1)
+                c.queueInputBuffer(index, 0, picture.data.size, lastPts,
+                    if (picture.key) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0)
+            }
+        } catch (e: IllegalStateException) {
+            failed(e)
+        }
+    }
+
+    private fun startCodec(): Boolean {
+        val f = format ?: return false
+        val s = surface?.takeIf { it.isValid } ?: return false
+        val first = pending.peek() ?: return false
+        val mime = MIME.getValue(f.codec)
+        val media = MediaFormat.createVideoFormat(mime, f.width, f.height).apply {
+            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 4 * 1024 * 1024)
+            setInteger(MediaFormat.KEY_PRIORITY, 0)
+            if (f.codec != "vp8") NalUnits.parameterSets(first.data, f.codec == "h265")?.forEachIndexed { i, set ->
+                setByteBuffer("csd-$i", java.nio.ByteBuffer.wrap(set))
+            }
+        }
+        try {
+            val c = create(mime)
+            codec = c
+            val info = c.codecInfo.getCapabilitiesForType(mime)
+            if (Build.VERSION.SDK_INT >= 30 && info.isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_LowLatency)) {
+                media.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+            }
+            if (info.isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_AdaptivePlayback)) {
+                val v = info.videoCapabilities
+                media.setInteger(MediaFormat.KEY_MAX_WIDTH, maxOf(f.width, minOf(1920, v.supportedWidths.upper)))
+                media.setInteger(MediaFormat.KEY_MAX_HEIGHT, maxOf(f.height, minOf(1920, v.supportedHeights.upper)))
+            }
+            c.setCallback(callback, handler)
+            try { c.configure(media, s, null, 0) } catch (e: Exception) {
+                // Some decoders reject the optional hints. Try again with the bare minimum.
+                Log.w(TAG, "Plain retry after ${e.message}")
+                listOf(MediaFormat.KEY_LOW_LATENCY, MediaFormat.KEY_MAX_WIDTH, MediaFormat.KEY_MAX_HEIGHT, MediaFormat.KEY_PRIORITY)
+                    .forEach { if (media.containsKey(it)) media.setInteger(it, 0) }
+                c.reset()
+                c.setCallback(callback, handler)
+                c.configure(MediaFormat.createVideoFormat(mime, f.width, f.height).apply {
+                    setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 4 * 1024 * 1024)
+                }, s, null, 0)
+            }
+            c.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT)
+            c.start()
+            Log.i(TAG, "Decoding ${f.codec} ${f.width}x${f.height} with ${c.name}")
+            return true
+        } catch (e: Exception) {
+            failed(e)
+            return false
+        }
+    }
+
+    private fun create(mime: String): MediaCodec {
+        if (software) softwareDecoder(mime)?.let { return MediaCodec.createByCodecName(it) }
+        return MediaCodec.createDecoderByType(mime)
+    }
+
+    private val callback = object : MediaCodec.Callback() {
+        override fun onInputBufferAvailable(c: MediaCodec, index: Int) {
+            if (c !== codec) return
+            freeInputs.add(index)
+            feed()
+        }
+
+        override fun onOutputBufferAvailable(c: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
+            if (c !== codec) return
+            try {
+                val now = System.nanoTime()
+                val at = info.presentationTimeUs * 1000
+                // Late pictures go out at once; the display drops any that a newer one overtakes.
+                c.releaseOutputBuffer(index, if (at in now..now + 1_000_000_000L) at else now)
+                failures = 0
+                listener.onFrameShown()
+            } catch (e: IllegalStateException) { failed(e) }
+        }
+
+        override fun onOutputFormatChanged(c: MediaCodec, f: MediaFormat) {
+            var w = f.getInteger(MediaFormat.KEY_WIDTH)
+            var h = f.getInteger(MediaFormat.KEY_HEIGHT)
+            if (f.containsKey("crop-right") && f.containsKey("crop-left")) w = f.getInteger("crop-right") - f.getInteger("crop-left") + 1
+            if (f.containsKey("crop-bottom") && f.containsKey("crop-top")) h = f.getInteger("crop-bottom") - f.getInteger("crop-top") + 1
+            if (w > 0 && h > 0) listener.onPictureSize(w, h)
+        }
+
+        override fun onError(c: MediaCodec, e: MediaCodec.CodecException) { if (c === codec) failed(e) }
+    }
+
+    private fun failed(e: Exception) {
+        Log.e(TAG, "Decoder failed", e)
+        stopCodec()
+        clearPending()
+        needKey = true
+        if (++failures > 3) listener.onDecoderFailed("This device cannot play the picture it was sent (${format?.codec} ${format?.width}x${format?.height})")
+        else listener.onKeyFrameNeeded()
+    }
+
+    private fun stopCodec() {
+        freeInputs.clear()
+        codec?.let { c ->
+            codec = null
+            runCatching { c.stop() }
+            runCatching { c.release() }
+        }
+    }
+
+    fun release() {
+        handler.post {
+            released = true
+            stopCodec(); clearPending()
+            surface = null
+            thread.quitSafely()
+        }
+    }
+
+    companion object {
+        private const val TAG = "AirCastVideo"
+        private const val MAX_PENDING = 48L * 1024 * 1024
+        val MIME = mapOf("h264" to MediaFormat.MIMETYPE_VIDEO_AVC, "h265" to MediaFormat.MIMETYPE_VIDEO_HEVC,
+            "vp8" to MediaFormat.MIMETYPE_VIDEO_VP8)
+
+        private fun isSoftware(i: MediaCodecInfo) = if (Build.VERSION.SDK_INT >= 29) i.isSoftwareOnly
+        else i.name.startsWith("OMX.google.") || i.name.startsWith("c2.android.")
+
+        private fun decoders(mime: String) = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
+            .filter { !it.isEncoder && it.supportedTypes.any { t -> t.equals(mime, true) } }
+
+        private fun softwareDecoder(mime: String) = decoders(mime).firstOrNull(::isSoftware)?.name
+
+        /** Largest picture the hardware decodes at [fps], as a height such as 1080 or 2160; 0 when there is no hardware decoder. */
+        fun hardwareLimit(codec: String, fps: Double): Int {
+            val mime = MIME.getValue(codec)
+            val caps = decoders(mime).filterNot(::isSoftware).mapNotNull { it.getCapabilitiesForType(mime).videoCapabilities }
+            return listOf(3840 to 2160, 2560 to 1440, 1920 to 1080, 1280 to 720)
+                .firstOrNull { (w, h) -> caps.any { runCatching { it.areSizeAndRateSupported(w, h, fps) }.getOrDefault(false) } }?.second ?: 0
+        }
+    }
+}

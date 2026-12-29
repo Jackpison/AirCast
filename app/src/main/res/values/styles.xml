@@ -1,0 +1,14 @@
+<resources>
+    <style name="AirCast" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:colorBackground">@color/ground</item>
+        <item name="android:colorPrimary">@color/ground</item>
+        <item name="android:colorPrimaryDark">@color/ground</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:navigationBarColor">@color/ground</item>
+        <item name="android:statusBarColor">@color/ground</item>
+        <item name="android:textColorPrimary">@color/cream</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:defaultFocusHighlightEnabled" tools:targetApi="26" xmlns:tools="http://schemas.android.com/tools">false</item>
+    </style>
+</resources>
