@@ -29,6 +29,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: The app's version is the newest one in the changelog
+        run: |
+          app=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          log=$(sed -n 's/^## \[\([0-9.]*\)\].*/\1/p' CHANGELOG.md | head -1)
+          echo "App $app, changelog $log"
+          [ "$app" = "$log" ] || { echo "::error::Set versionName in app/build.gradle.kts to $log, or the release of v$log will stop"; exit 1; }
       - id: scope
         env:
           # Only for main. A pull request is checked out as its merge into main, so there HEAD^1 is main.
