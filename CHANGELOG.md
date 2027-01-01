@@ -13,7 +13,7 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 
 ### Changed
 
-- **A new menu on the TV.** Every entry says what is inside, such as how many recordings there are. Help, Updates and Settings stand together at the bottom. The pictures are folded out of white and gold, like the logo.
+- **A new menu on the TV.** Every entry says what is inside, such as how many recordings there are. Help, Updates and Settings stand together at the bottom. Its pictures are bold, in white and gold.
 - **Updates have a place of their own in the menu.** A gold dot shows when a new version is available.
 
 ### Fixed

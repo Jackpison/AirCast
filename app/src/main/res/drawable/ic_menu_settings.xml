@@ -1,9 +1,5 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M12 1.8 3 7v10l9 5.200v-5.800L8 14V10l4-2.300z">
-      <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="2" android:endX="0" android:endY="22" android:startColor="#FFFFFF" android:endColor="#D9D2C3" /></aapt:attr>
-    </path>
-    <path android:pathData="M12 1.8 21 7v10l-9 5.200v-5.800l4-2.400V10l-4-2.300z">
-      <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="12" android:startY="1.8" android:endX="15.6" android:endY="22"><item android:offset="0" android:color="#8A5B00" /><item android:offset="0.55" android:color="#F0AE0A" /><item android:offset="1" android:color="#FFC52E" /></gradient></aapt:attr>
-    </path>
+    <path android:pathData="M3.5,7h5M15.5,7h5M3.5,17h9M19.5,17h1" android:strokeColor="#FFFFFF" android:strokeWidth="2.9" android:strokeLineCap="square" android:strokeLineJoin="miter" />
+    <path android:pathData="M12,4v6M16,14v6" android:strokeColor="#F9BE1E" android:strokeWidth="2.9" android:strokeLineCap="square" android:strokeLineJoin="miter" />
 </vector>

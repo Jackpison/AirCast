@@ -2,6 +2,7 @@ package com.aircast.app.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.view.FocusFinder
 import android.view.Gravity
@@ -17,8 +18,8 @@ import com.aircast.app.ui.MainActivity.Section
 @SuppressLint("ViewConstructor")
 class SideMenu(private val ui: Ui, sections: List<Section>, private val detail: (Section) -> Pair<String, Boolean>, private val pick: (Section) -> Unit) : FrameLayout(ui.c) {
     private inner class Entry(val section: Section) {
-        val picture = ImageView(context).apply { setImageResource(art(section)); setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)) }
-        val mark = View(context).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ui.accent); setStroke(ui.dp(2), ui.ground) }; visibility = GONE }
+        val picture = ImageView(context).apply { setImageResource(art(section)); setPadding(ui.dp(7), ui.dp(7), ui.dp(7), ui.dp(7)) }
+        val mark = View(context).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ui.accent); setStroke(ui.dp(2), context.getColor(R.color.menu)) }; visibility = GONE }
         val title = ui.text(section.title, 16f, weight = 700, lines = 1)
         val about = ui.text("", 13f, ui.muted, lines = 1)
         val words = ui.column(title, about)
@@ -42,7 +43,7 @@ class SideMenu(private val ui: Ui, sections: List<Section>, private val detail: 
             view.isSelected = here // also what screen readers say
             // White follows the remote, gold stays with the open page.
             view.background = when { aimed -> ui.box(ui.cream, 17); here -> ui.box(ui.chosen, 17); else -> null }
-            picture.background = if (aimed) ui.box(ui.ground, 13) else null // half of every picture is white
+            picture.imageTintList = when { aimed -> ColorStateList.valueOf(ui.onAccent); here -> ColorStateList.valueOf(ui.accent); else -> null } // white and gold of its own
             title.setTextColor(if (aimed) ui.onAccent else if (here) ui.accent else ui.cream)
             about.setTextColor(if (aimed) 0xFF5C574C.toInt() else ui.muted)
         }
@@ -70,7 +71,6 @@ class SideMenu(private val ui: Ui, sections: List<Section>, private val detail: 
         refresh()
     }
 
-    /** Folded out of white and gold, like the logo. */
     private fun art(s: Section) = when (s) {
         Section.HOME, Section.SHARE -> R.drawable.ic_menu_home
         Section.FEATURES -> R.drawable.ic_menu_features

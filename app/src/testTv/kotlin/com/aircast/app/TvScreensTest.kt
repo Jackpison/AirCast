@@ -129,7 +129,9 @@ class TvScreensTest : Screens(true) {
     }
 
     @Test fun home() {
-        app.history.add("Pixel 9", "Holiday.mp4"); app.history.add("Laptop", "Screen mirroring, Browser"); app.history.add("Priya's iPhone", "Screen mirroring, AirPlay")
+        val was = listOf(Triple("Priya's iPhone", "Screen mirroring, AirPlay", 0), Triple("Pixel 9", "Screen mirroring, Android", 2), Triple("Laptop", "Screen mirroring, Browser", 26))
+        app.getSharedPreferences("history", android.content.Context.MODE_PRIVATE).edit().putString("entries", org.json.JSONArray(was.map { (name, what, hours) ->
+            org.json.JSONObject(mapOf("n" to name, "w" to what, "t" to System.currentTimeMillis() - hours * 3_600_000L)) }).toString()).commit()
         receiving(); open()
         for (t in listOf("Living room", "Ready", "192.168.1.20:8080", "Wi-Fi · 5 GHz", "433 Mbps", "Priya's iPhone")) assertShows(t)
         assertNotNull("the remote has a starting point", activity.window.decorView.findFocus())
