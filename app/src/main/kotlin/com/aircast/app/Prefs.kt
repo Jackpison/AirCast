@@ -59,6 +59,7 @@ class Prefs(private val context: Context) {
     var shareSound by Flag("shareSound", true)
     var updateCheck by Flag("updateCheck", true)
     var updateCheckedAt by Number("updateCheckedAt", 0) // hours since 1970
+    var updateFound by Text("updateFound") { BuildConfig.VERSION_NAME }
     var shareQuality by Number("shareQuality", 1080)
 
     private fun defaultName(): String {

@@ -266,7 +266,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             if (trouble.isNotEmpty()) below = lines("Not running: ${trouble.joinToString(", ")}. Another casting app may be using the same port, or the firewall may be blocking AirCast.", b.x + 4, below + 14, b.width - 8, 14f, DANGER) + 4
             update?.let { v ->
                 card(b.x, below, b.width, 52f) { actions.update() }
-                text("AirCast $v is ready", b.x + 18, below + 32, 16f, bold = true)
+                text("Update available: AirCast $v", b.x + 18, below + 32, 16f, bold = true)
                 val step = updateStep ?: "Open the download page"
                 g.font = BODY.deriveFont(Font.BOLD, 14f)
                 text(step, b.x + b.width - 18 - g.fontMetrics.stringWidth(step), below + 32, 14f, GOLD, bold = true)

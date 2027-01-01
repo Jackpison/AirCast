@@ -142,10 +142,14 @@ class TvScreensTest : Screens(true) {
 
     @Test fun `an update is offered on the home screen`() {
         receiving(); open()
-        ReflectionHelpers.setField(Updater, "state", Updater.Available(com.aircast.core.Release("0.2.0", "https://github.com/x", 1, null, "Faster start.")))
+        ReflectionHelpers.setField(Updater, "state", Updater.Available(com.aircast.core.Release("9.9.9", "https://github.com/x", 1, null, "Faster start.")))
         Updater.onChanged!!(); settle()
-        assertShows("AirCast 0.2.0 is ready"); shot("tv-update")
+        assertShows("Update available: AirCast 9.9.9"); assertShows("Update available"); shot("tv-update")
         tap("Settings"); tap("Updates"); assertShows("Faster start."); shot("tv-about")
+        tap("Home")
+        ReflectionHelpers.setField(Updater, "state", Updater.Failed("The download failed.", com.aircast.core.Release("9.9.9", "https://github.com/x", 1, null, "")))
+        Updater.onChanged!!(); settle()
+        assertShows("AirCast 9.9.9 was not installed"); assertShows("The download failed.")
         ReflectionHelpers.setField(Updater, "state", Updater.Idle)
     }
 

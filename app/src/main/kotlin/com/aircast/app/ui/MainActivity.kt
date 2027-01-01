@@ -181,7 +181,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
         val (line, detail) = when {
             Hub.mirrors.any { it.recorder != null } -> "Recording" to Hub.mirrors.first { it.recorder != null }.name
             !Hub.isIdle -> "Playing now" to Hub.mirrors.joinToString { it.name }.ifEmpty { "Media" }
-            update != null -> "Update ready" to "Version ${update.version}"
+            update != null -> "Update available" to "Version ${update.version}"
             section == Section.HOME && ReceiverService.running != null -> return // the banner says it already
             ReceiverService.webAddress != null -> "Ready" to prefs.name
             else -> "Not receiving" to ""

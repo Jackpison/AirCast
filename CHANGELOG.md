@@ -23,6 +23,7 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 - **iPhone: no more black screen when connecting again quickly.** If the TV's video chip is still busy with the connection before, AirCast now waits for it and keeps the first picture. If a picture is lost for good, the connection ends with a message instead of staying black.
 - A screen that arrived while AirCast could not open by itself now appears as soon as AirCast is opened.
 - Starting to rotate, record or send to a second TV could leave the screen black if the picture changed at the same moment.
+- A new version stays on the home page until it is installed. Before, the notice was gone after restarting AirCast, or when the update did not work. It now says "Update available", and why an update failed.
 - Help › Opening by itself on Fire TV named the wrong app in its command, so the command had no effect.
 
 ## [0.3.2] - 2026-12-29

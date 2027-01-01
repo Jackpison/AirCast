@@ -31,7 +31,7 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
         Group("Security", R.drawable.ic_lock, "Who may connect, and what AirCast remembers", { when (prefs.accessMode) { AccessMode.ASK -> "Asks first"; AccessMode.PIN -> "Needs a PIN"; AccessMode.OPEN -> "Allows everyone" } }) { security() },
         Group("Picture & sound", R.drawable.ic_image, "How a shared screen looks and plays", { choices.resolution.value.let { if (it == "Automatic") "Automatic quality" else "Up to $it" } }) { picture() },
         Group("Recording", R.drawable.ic_record, "Save what is on the screen as a video", { choices.recording.value }) { recording() },
-        Group("Updates", R.drawable.ic_update, "New versions, and what they bring", { (Updater.state as? Updater.Available)?.let { "${it.release.version} is ready" } ?: "Version ${BuildConfig.VERSION_NAME}" }) { updates() },
+        Group("Updates", R.drawable.ic_update, "New versions, and what they bring", { (Updater.state as? Updater.Available)?.let { "${it.release.version} available" } ?: "Version ${BuildConfig.VERSION_NAME}" }) { updates() },
     )
     private var group = groups.firstOrNull { it.name == topic } ?: groups.first()
     /** On a phone: whether [group] is open, or the list of all groups. */
@@ -180,12 +180,12 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
         val mine = "AirCast ${BuildConfig.VERSION_NAME}"
         card {
             when (state) {
-                is Updater.Available -> row("AirCast ${state.release.version} is ready", "You have ${BuildConfig.VERSION_NAME}", "Install") { host.update(state.release) }
+                is Updater.Available -> row("Update available: AirCast ${state.release.version}", "You have ${BuildConfig.VERSION_NAME}", "Install") { host.update(state.release) }
                 is Updater.Downloading -> row("Downloading ${state.release.version}", "AirCast closes for a moment when it installs", "${state.percent}%") {}
                 Updater.Installing -> row("Installing", "Confirm it in the window that Android opens", null) {}
                 Updater.Checking -> row(mine, "Looking for a newer version…", null) {}
                 Updater.UpToDate -> row(mine, "This is the newest version", "Check again") { Updater.check() }
-                is Updater.Failed -> row(mine, state.message, "Try again") { Updater.check() }
+                is Updater.Failed -> row(mine, state.message, "Try again") { state.release?.let(host::update) ?: Updater.check() }
                 Updater.Idle -> row(mine, checked(), "Check now") { Updater.check() }
             }
             toggle("Look for updates every day", "While AirCast is open. It asks before it installs", prefs.updateCheck) { prefs.updateCheck = it }
