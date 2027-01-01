@@ -26,7 +26,7 @@ while IFS= read -r file || [ -n "$file" ]; do
     native/* | third_party/*) app=true airplay=true all=true ;;
     desktop/* | scripts/build-native.sh | scripts/package-desktop.sh | .github/workflows/desktop.yml) all=true ;;
     .github/workflows/checks.yml) app=true airplay=true browser=true ;;
-    .github/workflows/* | .github/*.yml | scripts/ci-scope.sh | scripts/add-to-release.sh) ;; # they build nothing themselves
+    .github/workflows/* | .github/*.yml | scripts/ci-scope.sh | scripts/add-to-release.sh | scripts/check-dependencies.py) ;; # they build nothing themselves
     *) everything ;;
   esac
 done

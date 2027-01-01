@@ -6,7 +6,6 @@ import com.aircast.app.BuildConfig
 import com.aircast.app.R
 import com.aircast.app.ReceiverService
 import com.aircast.app.Updater
-import com.aircast.app.media.PictureLimits
 import com.aircast.app.media.Recordings
 import com.aircast.app.media.Subtitles
 import com.aircast.app.ui.MainActivity.Section

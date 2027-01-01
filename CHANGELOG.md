@@ -25,6 +25,11 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 - **Scanning the code or typing the address tries harder.** The phone wakes the TV and looks for it nearby before it gives up, offers it under its new address if it has moved, and blames the router only when nothing else on the Wi-Fi answers.
 - **Updates say what they are waiting for.** A Fire TV Stick can need a minute to install one, which looked as if it was stuck. AirCast now says so. If Android's question was closed without an answer, you can try again after three minutes, without restarting AirCast.
 
+### Security
+
+- **A faulty message can no longer close AirCast.** Any device on the same Wi-Fi could send one, even before the TV had asked about it. It now ends only its own connection.
+- **Newer libraries.** OpenSSL 3.5.10 in every version, and FFmpeg 8.1.2 and JSON-java 20261213 in the computer app, with the security fixes of the past months.
+
 ## [0.4.0] - 2027-01-01
 
 ### Added

@@ -10,8 +10,8 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 
 dependencies {
     implementation("com.google.zxing:core:3.5.3")
-    compileOnly("org.json:json:20240303") // Android ships org.json
-    testImplementation("org.json:json:20240303")
+    compileOnly("org.json:json:20261213") // Android ships org.json
+    testImplementation("org.json:json:20261213")
     testImplementation("junit:junit:4.13.2")
 }
 tasks.test { testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }

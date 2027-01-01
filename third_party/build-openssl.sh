@@ -4,8 +4,8 @@
 # Usage: third_party/build-openssl.sh [abi | host ...]
 set -euo pipefail
 
-VERSION=3.5.8
-SHA256=a8f84a39918ec6415ce765d9b429d313ba97b8143169c172e734b9514464f5b2
+VERSION=3.5.10
+SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
 API=25
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="${OPENSSL_WORK_DIR:-$HERE/openssl/.build}"
@@ -40,7 +40,7 @@ else echo "$SHA256  $TARBALL" | shasum -a 256 -c -; fi
 
 for ABI in "${ABIS[@]}"; do
   OUT="$HERE/openssl/$ABI"
-  [ -f "$OUT/lib/libcrypto.a" ] && { echo "$ABI: already built"; continue; }
+  [ -f "$OUT/lib/libcrypto.a" ] && [ "$(cat "$OUT/version" 2>/dev/null)" = "$VERSION" ] && { echo "$ABI: already built"; continue; }
   case "$ABI" in
     armeabi-v7a) TARGET=android-arm ;;
     arm64-v8a)   TARGET=android-arm64 ;;
@@ -60,9 +60,10 @@ for ABI in "${ABIS[@]}"; do
       -fPIC -Os -ffunction-sections -fdata-sections >/dev/null
     make -j"$(getconf _NPROCESSORS_ONLN)" build_generated libcrypto.a >/dev/null
   )
-  mkdir -p "$OUT/lib"
+  rm -rf "${OUT:?}"; mkdir -p "$OUT/lib"
   cp "$WORK/$ABI/libcrypto.a" "$OUT/lib/"
   cp -r "$WORK/$ABI/include" "$OUT/"
+  echo "$VERSION" > "$OUT/version"
   rm -rf "$WORK/$ABI"
   echo "$ABI: built"
 done

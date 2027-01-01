@@ -101,7 +101,7 @@ class CastSender(
     private fun listen(ws: WebSocket): String? {
         while (true) {
             val m = ws.receive() ?: return if (ready) "The TV closed the connection" else "The TV did not answer"
-            val o = (m as? WebSocket.Text)?.let { runCatching { JSONObject(it.text) }.getOrNull() } ?: continue
+            val o = (m as? WebSocket.Text)?.let { Cast.json(it.text) } ?: continue
             when (o.optString("type")) {
                 "wait" -> listener.onWaiting()
                 "pin" -> {

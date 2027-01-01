@@ -8,6 +8,8 @@ object Recordings {
 
     fun list(): List<File> = folder.listFiles { f -> f.extension == "mp4" }.orEmpty().sortedByDescending { it.lastModified() }
 
+    fun count() = folder.list { _, name -> name.endsWith(".mp4") }?.size ?: 0
+
     fun newFile(from: String): File {
         val time = java.text.SimpleDateFormat("yyyy-MM-dd HH.mm.ss", java.util.Locale.US).format(java.util.Date())
         return File(folder, "$time ${from.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().take(30)}".trim() + ".mp4")

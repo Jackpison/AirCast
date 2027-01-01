@@ -9,7 +9,6 @@ import android.media.projection.MediaProjectionManager
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.text.InputType
-import android.view.Gravity
 import android.widget.EditText
 import android.widget.LinearLayout
 import com.aircast.app.App

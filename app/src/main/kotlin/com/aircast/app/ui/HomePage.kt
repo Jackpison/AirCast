@@ -4,10 +4,8 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
 import com.aircast.app.App
-import com.aircast.app.BuildConfig
 import com.aircast.app.NetworkInfo
 import com.aircast.app.Networks
-import com.aircast.app.News
 import com.aircast.app.R
 import com.aircast.app.ReceiverService
 import com.aircast.app.Updater

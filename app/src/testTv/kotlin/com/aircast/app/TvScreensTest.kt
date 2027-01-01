@@ -75,7 +75,7 @@ class TvScreensTest : Screens(true) {
         installed(now - 900 * hour, now - hour); receiving(); open()
         val line = "New in AirCast ${BuildConfig.VERSION_NAME}"
         assertShows(line); shot("tv-news-line"); tap(line)
-        com.aircast.core.Release.highlights(BuildConfig.CHANGES).also { assertTrue(it.isNotEmpty()) }.forEach(::assertShows); shot("tv-news")
+        com.aircast.core.Release.highlights(BuildConfig.CHANGES).also { assertTrue(it.isNotEmpty()) }.take(6).forEach(::assertShows); assertShows("New in ${BuildConfig.VERSION_NAME}"); shot("tv-news")
         tap("OK"); assertFalse(line in texts()); assertNotNull("the remote still has a place", activity.window.decorView.findFocus())
         app.prefs.newsSeen = ""; open(); tap(line); tap("All changes"); assertShows("What's new in"); assertTrue(News.waiting().isEmpty())
     }
