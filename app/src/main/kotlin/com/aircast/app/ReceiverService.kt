@@ -53,8 +53,8 @@ class ReceiverService : Service() {
 
     private val hubListener = object : Hub.Listener {
         override fun onHubChanged() {
-            // Holding the radio awake only while something plays keeps the stick cool.
             val lock = wifi ?: return
+            if (App.isTv) return // it holds the lock all the time
             if (Hub.isIdle) { if (lock.isHeld) lock.release() } else if (!lock.isHeld) lock.acquire()
         }
     }
@@ -76,9 +76,11 @@ class ReceiverService : Service() {
         work = Handler(thread.looper)
         val manager = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         multicast = manager.createMulticastLock("aircast").apply { setReferenceCounted(false); acquire() }
+        // A phone saves its battery while nothing plays. A TV has none, and some could not be reached any more once their
+        // radio went back to saving power after a screen had ended. The other mode would also end with every change of app.
         @Suppress("DEPRECATION")
-        val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else WifiManager.WIFI_MODE_FULL_HIGH_PERF
-        wifi = manager.createWifiLock(mode, "aircast").apply { setReferenceCounted(false) }
+        val mode = if (Build.VERSION.SDK_INT >= 29 && !App.isTv) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else WifiManager.WIFI_MODE_FULL_HIGH_PERF
+        wifi = manager.createWifiLock(mode, "aircast").apply { setReferenceCounted(false); if (App.isTv) acquire() }
         Hub.listen(hubListener)
         Networks.connectivity(this).registerNetworkCallback(NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build(), networkCallback)
         work.post { startAll() }

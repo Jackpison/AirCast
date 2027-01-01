@@ -45,6 +45,8 @@ class Prefs(private val context: Context) {
     var resolution by Number("resolution", 0)
     var delayMs by Number("delayMs", 100)
     var fill by Flag("fill", false)
+    /** How often the player has explained that [fill] cuts off the edges. */
+    var fillNotes by Number("fillNotes", 0)
     var hardware by Flag("hardware", true)
     var maxScreens by Number("maxScreens", 4)
     var recordHeight by Number("recordHeight", 1080)

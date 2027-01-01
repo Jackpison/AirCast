@@ -54,6 +54,7 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
     private var progress: (() -> Unit)? = null
     private var backAt = 0L
     private var hinted = false
+    private var fillExplained = false
 
     private val hideBar = Runnable { setBar(false) }
     private val hideNote = Runnable { ui.fade(note, false) }
@@ -166,13 +167,14 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
     private fun arrange() {
         if (tiles.isEmpty() || stage.width == 0) return
         val sessions = tiles.keys.toList()
+        var cropped = false
         val areas = ScreenLayout.arrange(sessions.size, sessions.map { it.aspect }, stage.width, stage.height)
         sessions.forEachIndexed { i, s ->
             val t = areas[i]
             val a = s.aspect
             var w = minOf(t.width.toFloat(), t.height * a)
             var h = w / a
-            if (prefs.fill && sessions.size == 1) { val k = maxOf(t.width / w, t.height / h); w *= k; h *= k }
+            if (prefs.fill && sessions.size == 1) { val k = maxOf(t.width / w, t.height / h); cropped = k > 1.03f; w *= k; h *= k }
             val p = FrameLayout.LayoutParams(w.toInt(), h.toInt(), Gravity.TOP or Gravity.START)
             p.leftMargin = t.x + (t.width - p.width) / 2
             p.topMargin = t.y + (t.height - p.height) / 2
@@ -180,16 +182,26 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
             val old = v.layoutParams as FrameLayout.LayoutParams
             if (old.width != p.width || old.height != p.height || old.leftMargin != p.leftMargin || old.topMargin != p.topMargin) v.layoutParams = p
         }
+        if (cropped) explainFill()
+    }
+
+    /** A picture without its edges looks broken to somebody who forgot the setting, or never knew it. */
+    private fun explainFill() {
+        if (fillExplained) return
+        fillExplained = true
+        if (prefs.fillNotes >= 3) return // by now it is meant to be like this
+        prefs.fillNotes++
+        say("The edges are cut off to fill the screen. ${if (App.isTv) "Press OK" else "Tap"} and choose Fill to see everything", 8000)
     }
 
     override fun onPictureSize(session: MirrorSession) = arrange()
     override fun onChanged(session: MirrorSession) { if (barShown) fillBar() }
     override fun onMessage(text: String) = say(text)
 
-    private fun say(text: String) {
+    private fun say(text: String, ms: Long = 4500) {
         note.text = text
         ui.fade(note, true, from = -10)
-        App.cancel(hideNote); App.later(4500, hideNote)
+        App.cancel(hideNote); App.later(ms, hideNote)
     }
 
     private fun updateInfo() {
@@ -242,7 +254,7 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
             control(R.drawable.ic_swap, "Switch", "Switch to ${next.name}") { select(next) }
         }
         control(if (s.muted) R.drawable.ic_mute else R.drawable.ic_volume, if (s.muted) "Unmute" else "Mute", if (s.muted) "Turn sound on" else "Turn sound off", s.muted) { s.setMuted(!s.muted) }
-        control(R.drawable.ic_zoom, "Fill", if (prefs.fill) "Show the whole picture" else "Fill the screen", prefs.fill) { prefs.fill = !prefs.fill; arrange(); fillBar() }
+        control(R.drawable.ic_zoom, "Fill", if (prefs.fill) "Show the whole picture" else "Fill the screen", prefs.fill) { fillExplained = true; prefs.fill = !prefs.fill; arrange(); fillBar() }
         control(R.drawable.ic_rotate, "Rotate", "Rotate the picture") { s.rotate() }
         control(R.drawable.ic_record, if (s.recorder != null) "Stop" else "Record", if (s.recorder != null) "Stop recording" else "Record this screen", s.recorder != null) {
             if (s.recorder != null) s.stopRecording() else s.startRecording()

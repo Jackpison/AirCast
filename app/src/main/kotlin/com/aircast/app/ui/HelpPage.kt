@@ -45,9 +45,21 @@ class HelpPage(host: MainActivity, private var topic: String?) : ColumnPage(host
             addView(ui.qr("http://$address", 200).apply { (layoutParams as LinearLayout.LayoutParams).apply { if (ui.compact) topMargin = ui.dp(16) else marginStart = ui.dp(32) } })
         }, Ui.wide()) else page.addView(steps, Ui.wide())
         if (g.note.isNotEmpty()) page.addView(ui.text(g.note, 15f, ui.muted), Ui.wide())
-        if (topic == "trouble") report(page)
+        if (topic == "trouble") { visibleAgain(page); report(page) }
         page.addView(ui.button("Other devices") { go(null) }, Ui.hug())
         return page
+    }
+
+    /** What restarting the whole TV would do for AirCast, in two seconds. */
+    private fun visibleAgain(page: LinearLayout) {
+        if (ReceiverService.running == null) return
+        page.addView(ui.group().apply {
+            addView(ui.line(R.drawable.ic_tv, if (App.isTv) "Make this TV visible again" else "Make this device visible again",
+                "If its name is missing from the list. Ends what is being shared now") {
+                ReceiverService.restart(host)
+                app.say("Done. Look for “${prefs.name}” again in a few seconds")
+            }, Ui.wide())
+        }, Ui.wide())
     }
 
     private var key: String? = null // the page is drawn again whenever something changes, and the code must stay the same
@@ -97,7 +109,7 @@ class HelpPage(host: MainActivity, private var topic: String?) : ColumnPage(host
             "windows" to Guide("Windows, Chromebook or Linux", R.drawable.ic_laptop, listOf("Open Chrome or Edge.", "Go to $address", "Follow the link. The browser warns about the certificate: choose Advanced, then Proceed. It is this device's own, so no public authority can vouch for it.", "Choose Share screen and pick what to show.", "For sound, switch on “Also share audio” in the window where you pick the screen."), short = "Other computer"),
             "firetv" to Guide("Opening by itself on Fire TV", R.drawable.ic_settings, listOf("On the Fire TV: Settings › My Fire TV › About, press OK on the name seven times, then turn on ADB debugging under Developer options.", "On a computer with adb: adb connect ${Networks.find(host)?.address?.hostAddress ?: "TV-ADDRESS"}", "Then: adb shell appops set ${host.packageName} SYSTEM_ALERT_WINDOW allow", "Turn ADB debugging off again."),
                 "Fire TV has no menu for this. Without it, sharing works whenever AirCast is open on the TV."),
-            "trouble" to Guide("Something is not working", R.drawable.ic_help, listOf("The name does not appear: check that both devices use the same Wi-Fi, not a guest network, and that no VPN is on.", "The picture stutters: use 5 GHz Wi-Fi, set Resolution to 1080p, or raise Delay, under Settings › Picture & sound.", "Sound without picture: turn off Hardware decoding under Settings › Picture & sound and try again.", "It stopped working: disconnect, close AirCast and open it again.")),
+            "trouble" to Guide("Something is not working", R.drawable.ic_help, listOf("The name does not appear: check that both devices use the same Wi-Fi, not a guest network, and that no VPN is on.", "The picture stutters: use 5 GHz Wi-Fi, set Resolution to 1080p, or raise Delay, under Settings › Picture & sound.", "Sound without picture: turn off Hardware decoding under Settings › Picture & sound and try again.", "It stopped working: disconnect, then choose “Make this ${if (App.isTv) "TV" else "device"} visible again” below and connect once more.")),
         )
     }
 }

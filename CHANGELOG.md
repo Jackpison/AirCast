@@ -6,9 +6,16 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 
 ## [0.4.1] - 2027-01-01
 
+### Added
+
+- **Make this TV visible again.** If the TV is missing from the list on a phone, this button under Help › Something is not working starts AirCast's receivers afresh, without restarting the TV.
+- **A note when the edges are cut off.** With "Fill the screen" turned on, the TV now explains why parts of the picture are missing and how to see everything.
+
 ### Fixed
 
 - **The TV should no longer vanish from the iPhone's list.** AirCast announced AirPlay only once, when it started, and some routers forget that after a while. It now repeats it every minute, and a connection that breaks off at the wrong moment can no longer stop AirPlay until a restart.
+- **Connecting again after disconnecting.** The TV let its Wi-Fi go back to saving power as soon as a screen ended, and some TVs could then not be reached until they were restarted. It now stays awake while AirCast receives.
+- **Scanning the code or typing the address tries harder.** The phone wakes the TV and looks for it nearby before it gives up, offers it under its new address if it has moved, and blames the router only when nothing else on the Wi-Fi answers.
 - **Updates say what they are waiting for.** A Fire TV Stick can need a minute to install one, which looked as if it was stuck. AirCast now says so. If Android's question was closed without an answer, you can try again after three minutes, without restarting AirCast.
 
 ## [0.4.0] - 2027-01-01
