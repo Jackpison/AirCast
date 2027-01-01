@@ -185,6 +185,7 @@ class TvScreensTest : Screens(true) {
         val s = Hub.open("Sam's phone", "AirPlay", null) {}!!
         settle()
         val started = org.robolectric.Shadows.shadowOf(app)
+        s.view = null // the player of another test may have taken it
         generateSequence { started.nextStartedActivity }.count() // the first attempt, which Android would have refused
         open()
         val now = (generateSequence { started.nextStartedActivity } + generateSequence { org.robolectric.Shadows.shadowOf(activity).nextStartedActivity }).map { it.component?.className }.toList()
