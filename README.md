@@ -18,7 +18,7 @@
   <a href="../../actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Jackpison/AirCast/ci.yml?branch=main&label=tests&labelColor=1C1C1C"></a>
 </p>
 
-<a href="https://jackpison.github.io/AirCast/"><img src="docs/img/banner.jpg" alt="Small screen? Make it big. A sunset on a phone, and the same sunset across a TV behind it."></a>
+<a href="https://jackpison.github.io/AirCast/"><img src="docs/img/banner.jpg" alt="Your phone, on every TV at home. A house cut open: in the living room and bedroom a phone is on the TV, and at a desk a laptop is."></a>
 
 ## Three ways to share, one TV
 
@@ -31,9 +31,9 @@ Open AirCast on the big screen, keep both devices on the same Wi-Fi, and pick th
     <th align="left" width="33%">Windows, Chromebook, Linux</th>
   </tr>
   <tr>
-    <td><img src="docs/img/aurora-small.webp" alt=""></td>
-    <td><img src="docs/img/beach-small.webp" alt=""></td>
-    <td><img src="docs/img/race-small.webp" alt=""></td>
+    <td><img src="docs/img/room-iphone.jpg" alt="On the sofa, an iPhone sends its picture to the TV"></td>
+    <td><img src="docs/img/room-android.jpg" alt="In bed, an Android phone sends its picture to the TV"></td>
+    <td><img src="docs/img/room-laptop.jpg" alt="At a desk, a laptop sends its picture to the TV above it"></td>
   </tr>
   <tr>
     <td valign="top">Control Centre › <b>Screen Mirroring</b> › your TV<br><br><i>Nothing to install</i></td>
