@@ -156,6 +156,7 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
     private fun LinearLayout.picture() {
         card {
             pick(choices.resolution)
+            pick(choices.fps)
             toggle("Fill the screen", "Crop the picture instead of showing black bars", prefs.fill) { prefs.fill = it }
             pick(choices.delay)
             pick(choices.screens)

@@ -38,6 +38,10 @@ class Settings(private val folder: File = defaultFolder()) : AccessControl.Store
     var resolution: Int
         get() = o.optInt("resolution", 0)
         set(v) = put("resolution", v)
+    /** Pictures a second that other devices are asked to send. */
+    var fps: Int
+        get() = if (o.optInt("fps", 60) == 30) 30 else 60
+        set(v) = put("fps", v)
     var delayMs: Int
         get() = o.optInt("delay", 100)
         set(v) = put("delay", v)

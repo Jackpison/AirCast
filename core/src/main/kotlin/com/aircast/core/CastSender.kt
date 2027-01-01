@@ -45,6 +45,10 @@ class CastSender(
     @Volatile var sentBytes = 0L
         private set
 
+    /** How many pictures a second the TV asks for. Known once it is ready. */
+    @Volatile var fps = 60
+        private set
+
     val queuedBytes: Long get() = synchronized(queue) { queuedVideoBytes }
 
     fun start() { Thread(::run, "AirCast-sender").apply { isDaemon = true; start() } }
@@ -106,6 +110,7 @@ class CastSender(
                 }
                 "ok" -> {
                     ready = true
+                    fps = o.optInt("fps", 60).coerceIn(10, 60)
                     ws.setReadTimeout(silenceMs) // it answers the pings below, so silence means that it is gone
                     Thread({ writeLoop(ws) }, "AirCast-sender-write").apply { isDaemon = true; start() }
                     listener.onReady()

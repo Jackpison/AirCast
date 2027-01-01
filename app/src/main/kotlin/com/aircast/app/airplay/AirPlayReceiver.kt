@@ -42,7 +42,7 @@ class AirPlayReceiver(private val app: App, private val address: java.net.InetAd
         val height = PictureLimits.airPlayHeight(app)
         AirPlayNative.load()
         val port = AirPlayNative.start(this, prefs.announcedName("AirPlay").toByteArray(), prefs.airPlayId,
-            File(app.filesDir, "airplay.pem").path, height * 16 / 9, height, 60,
+            File(app.filesDir, "airplay.pem").path, height * 16 / 9, height, prefs.fps,
             h265 = prefs.hevc && height > 1080, videoCast = true, requirePin = prefs.accessMode == AccessMode.PIN, port = 7000,
             languages = android.os.LocaleList.getDefault().toLanguageTags().replace(',', ':'), address = address.address)
         Log.i(TAG, "AirPlay started: $port")

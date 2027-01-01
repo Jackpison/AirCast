@@ -113,11 +113,12 @@ class ScreenShareService : Service(), CastSender.Listener {
     private fun startPicture() {
         val (w, h) = target()
         size = w to h
+        val fps = sender?.fps ?: 60
         val mine = ++current
         try {
-            val top = SurfaceEncoder.bitrateFor(w, h, 60)
+            val top = SurfaceEncoder.bitrateFor(w, h, fps)
             val r = rate ?: AdaptiveBitrate(800_000, top, top / 2).also { rate = it }
-            val e = SurfaceEncoder(w, h, 60, r.bitrate, object : SurfaceEncoder.Listener {
+            val e = SurfaceEncoder(w, h, fps, r.bitrate, object : SurfaceEncoder.Listener {
                 override fun onPicture(data: ByteArray, ptsUs: Long, key: Boolean, config: ByteArray) {
                     if (mine != current) return
                     pictures++

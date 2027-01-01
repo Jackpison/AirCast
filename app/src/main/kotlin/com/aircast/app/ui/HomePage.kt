@@ -120,8 +120,10 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
     private fun device(network: NetworkInfo?) = if (ui.compact) facts(network) else ui.panel(R.drawable.ic_tv, if (App.isTv) "This TV" else "This device", listOf(
         network?.let { n -> ui.stat(R.drawable.ic_bold_wifi, listOf(n.kind, n.detail.substringBefore(", ")).filter(String::isNotEmpty).joinToString(" · "), if (n.megabits > 0) listOfNotNull("${n.megabits} Mbps", advice(n)?.replaceFirstChar(Char::lowercase)).joinToString(", ") else "Connected", level(n)) }
             ?: ui.stat(R.drawable.ic_bold_wifi, "Not connected", "Network"),
-        ui.stat(R.drawable.ic_bold_image, picture?.first?.removePrefix("Up to ") ?: "Checking…", "Best picture"),
+        ui.stat(R.drawable.ic_bold_image, best()?.removePrefix("Up to ") ?: "Checking…", "Best picture"),
         ui.stat(R.drawable.ic_bold_lock, newDevices(), "New devices"))) { host.open(MainActivity.Section.SETTINGS) }
+
+    private fun best() = picture?.first?.replace("60 fps", "${prefs.fps} fps")
 
     private fun level(n: NetworkInfo) = when { n.megabits <= 0 -> null; n.megabits < 60 -> 1; n.detail.startsWith("2.4") -> 2; n.megabits < 200 -> 3; else -> 4 }
 
@@ -130,7 +132,7 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
     private fun facts(network: NetworkInfo?) = ui.panel(if (App.isTv) R.drawable.ic_tv else R.drawable.ic_phone, if (App.isTv) "This TV" else "This device", listOfNotNull(
         ui.fact("Network", network?.let { listOf(it.kind, it.detail.replace(", ", " · ")).filter(String::isNotEmpty).joinToString(" · ") } ?: "Not connected"),
         network?.let { n -> advice(n)?.let { ui.fact("Signal", it) } },
-        ui.fact("Picture", picture?.first ?: "Checking…"),
+        ui.fact("Picture", best() ?: "Checking…"),
         ui.fact("New devices", newDevices()))) { host.open(MainActivity.Section.SETTINGS) }
 
     private fun advice(n: NetworkInfo) = when {

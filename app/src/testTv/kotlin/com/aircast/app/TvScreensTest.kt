@@ -252,6 +252,7 @@ class TvScreensTest : Screens(true) {
         assertTrue(focused().contains("Resolution"))
         activity.window.decorView.findFocus().performClick(); settle(); tap("4K")
         assertEquals(2160, app.prefs.resolution)
+        tap("Frame rate"); tap("30 fps"); assertEquals(30, app.prefs.fps); assertShows("30 fps"); shot("tv-settings-picture")
     }
 
     @Test fun `an update is offered on the home screen`() {

@@ -36,7 +36,7 @@ class AirPlay(private val receiver: Receiver, private val settings: Settings) : 
 
     fun start(): Boolean {
         val height = settings.resolution.takeIf { it > 0 } ?: if (Computer.isSmall) 1080 else receiver.displayHeight.coerceIn(720, 2160)
-        return AirPlayNative.start(this, settings.name.toByteArray(), settings.airPlayId, settings.airPlayKey.path, height * 16 / 9, height, 60,
+        return AirPlayNative.start(this, settings.name.toByteArray(), settings.airPlayId, settings.airPlayKey.path, height * 16 / 9, height, settings.fps,
             h265 = height > 1080, videoCast = true, requirePin = access.mode == AccessMode.PIN, port = 7000, languages = Locale.getDefault().toLanguageTag(), address = receiver.address?.address ?: ByteArray(0)) > 0
     }
 

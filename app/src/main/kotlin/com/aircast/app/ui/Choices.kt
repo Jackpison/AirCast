@@ -28,6 +28,7 @@ class Choices(private val host: MainActivity) {
         }
     }) { apply { prefs.accessMode = it } }
 
+    val fps = Choice("Frame rate", "60 is smoothest, 30 is steadier on weak Wi-Fi", listOf(60, 30), { prefs.fps }, { Sheet.Option("$it fps", if (it == 60) "Smoothest" else "For weak Wi-Fi") }) { apply { prefs.fps = it } }
     val resolution = Choice("Resolution", "For iPhone, iPad and Mac. Automatic picks the best", listOf(0, 720, 1080, 1440, 2160), { prefs.resolution }, {
         when (it) {
             0 -> Sheet.Option("Automatic", "The best this TV and network can do")

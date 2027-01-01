@@ -53,7 +53,11 @@ class Session {
       $("pinText").textContent = m.retry ? "That PIN was wrong. Enter the one on the TV now." : "Enter the PIN shown on the TV";
       show("pin"); $("pinCode").value = ""; $("pinCode").focus();
     }
-    else if (m.type === "ok") { this.ready = true; this.begin().catch((e) => this.stop(`This browser could not capture the screen. ${e.message}`)); }
+    else if (m.type === "ok") {
+      this.ready = true;
+      if (m.fps >= 10 && m.fps < this.fps) { this.fps = m.fps; this.track.applyConstraints({ frameRate: { max: m.fps } }).catch(() => {}); }
+      this.begin().catch((e) => this.stop(`This browser could not capture the screen. ${e.message}`));
+    }
     else if (m.type === "keyframe") { this.wantKey = true; if (performance.now() - this.lastFrameAt > 100) this.repeat(); }
     else if (m.type === "no" || m.type === "bye") { this.reason = `${m.reason}.`; this.ws.close(); }
   }

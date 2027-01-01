@@ -10,10 +10,12 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 
 - **Make this TV visible again.** If the TV is missing from the list on a phone, this button under Help › Something is not working starts AirCast's receivers afresh, without restarting the TV.
 - **A note when the edges are cut off.** With "Fill the screen" turned on, the TV now explains why parts of the picture are missing and how to see everything.
+- **Frame rate.** Under Settings › Picture & sound, choose 30 instead of 60 pictures a second. That needs less data, so sharing is steadier on weak Wi-Fi. iPhones, Android phones and browsers are all asked for it, and the computer app has the setting too.
 
 ### Changed
 
 - **A new menu on the TV.** Every entry says what is inside, such as how many recordings there are. Help, Updates and Settings stand together at the bottom. Its pictures are bold, in white and gold.
+- **A clearer home screen on the TV.** Larger cards, bold pictures, a clock, and a meter that shows how good the Wi-Fi is.
 - **Updates have a place of their own in the menu.** A gold dot shows when a new version is available.
 
 ### Fixed

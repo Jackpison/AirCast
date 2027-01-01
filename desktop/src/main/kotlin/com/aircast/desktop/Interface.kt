@@ -444,6 +444,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             val known = settings.load().size
             row("Allowed devices", "They connect without asking. See or forget them", known.toString()) { page = Page.DEVICES }
             row("Resolution", "For iPhone, iPad and Mac. Automatic follows this display", resolution()) { nextResolution() }
+            row("Frame rate", "60 is smoothest, 30 is steadier on weak Wi-Fi", "${settings.fps} fps") { settings.fps = if (settings.fps == 60) 30 else 60; actions.restartReceivers() }
             val delays = listOf(40, 70, 100, 150, 250, 400)
             row("Delay", "Higher is smoother, lower is quicker for games", "${settings.delayMs} ms") { settings.delayMs = delays[(delays.indexOf(settings.delayMs) + 1) % delays.size] }
             row("Fill the display", "Switch to full screen when something is shared", "", settings.fullScreen) { settings.fullScreen = !settings.fullScreen }

@@ -43,6 +43,8 @@ class Prefs(private val context: Context) {
     var hevc by Flag("hevc", true)
     /** Picture height offered to Apple devices; 0 picks the best this TV and network can do. */
     var resolution by Number("resolution", 0)
+    /** Pictures a second that other devices are asked to send. */
+    var fps by Number("fps", 60)
     var delayMs by Number("delayMs", 100)
     var fill by Flag("fill", false)
     /** How often the player has explained that [fill] cuts off the edges. */
