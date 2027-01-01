@@ -80,16 +80,14 @@ Up to four screens fit together by their shape. Press OK on the remote to choose
 
 The second TV, media servers and subtitles are only in the TV app.
 
-## New in 0.4.0
+## New in 0.4.1
 
-- **A name you recognise:** your TV calls itself AirCast and a number, such as AirCast-4821, instead of only “Fire TV”. A name you chose stays.
-- **A fix for frozen photos:** an Android phone's picture should no longer stop on a photo, or after turning the phone. The same goes for a second TV.
-- **iPhones reconnect cleanly:** connecting again quickly no longer leaves the screen black.
-- **The TV tells you what it missed:** if a phone could not get through while another app was open, the TV says so, and how to change that.
-- **What is new, on the TV:** after an update, AirCast shows you what changed.
-- **Help in one scan:** if something is not working, scan a code on the TV, and the problem report opens on your phone, ready to send.
-- **Smoother everywhere:** questions, pop-ups and the player's controls fade and slide.
-- **Windows and Linux update too:** AirCast installs new versions on Windows itself. On Linux, AppImageUpdate and Gear Lever can do it.
+- **The TV stays in the list:** AirCast announces itself every minute and keeps the TV's Wi-Fi awake, so your iPhone should find it again after you disconnect.
+- **Android phones try harder:** after scanning the code or typing the address, the phone wakes the TV, and finds it even if its address has changed.
+- **Make this TV visible again:** one button under Help starts receiving afresh. No need to restart the TV.
+- **60 or 30 pictures a second:** choose 30 when the Wi-Fi is weak. iPhones, Android phones and browsers are all asked for it.
+- **A new home screen and menu:** larger cards, bold pictures, a clock, and a meter for your Wi-Fi.
+- **Safer:** nobody on your Wi-Fi can close AirCast with a faulty message any more, and the security and video libraries are up to date.
 
 ## Download
 

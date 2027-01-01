@@ -1,6 +1,7 @@
 package com.aircast.core
 
 import java.nio.ByteBuffer
+import org.json.JSONException
 import org.json.JSONObject
 
 /**
@@ -12,6 +13,9 @@ import org.json.JSONObject
  * Audio is interleaved s16le PCM.
  */
 object Cast {
+    /** Reads a message from another device, or returns null. Android's parser follows nesting without a limit until the stack is full. */
+    fun json(text: String): JSONObject? = try { JSONObject(text) } catch (_: JSONException) { null } catch (_: StackOverflowError) { null }
+
     const val PATH = "/cast"
     /** Not 8443: Google's Cast service holds that one on Android TV. */
     const val PORT = 8444

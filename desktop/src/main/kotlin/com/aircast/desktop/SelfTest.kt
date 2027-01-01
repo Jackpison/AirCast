@@ -1,6 +1,5 @@
 package com.aircast.desktop
 
-import com.aircast.core.AirPlayNative
 import com.aircast.core.NalUnits
 import org.bytedeco.ffmpeg.avutil.AVDictionary
 import org.bytedeco.ffmpeg.global.avcodec.*

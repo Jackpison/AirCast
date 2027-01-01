@@ -6,7 +6,6 @@ import java.awt.Font
 import java.awt.GradientPaint
 import java.awt.Graphics2D
 import java.awt.Paint
-import java.awt.geom.Area
 import java.awt.geom.Path2D
 import java.awt.geom.Rectangle2D
 import java.awt.geom.RoundRectangle2D

@@ -19,6 +19,8 @@ internal object Xml {
             return builder.parse(InputSource(StringReader(text.trimStart('\uFEFF', ' ', '\r', '\n', '\t')))).documentElement
         } catch (e: org.xml.sax.SAXException) {
             throw IOException("Bad XML", e)
+        } catch (e: StackOverflowError) {
+            throw IOException("Nested too deeply", e)
         }
     }
 

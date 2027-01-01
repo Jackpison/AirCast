@@ -10,7 +10,6 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.net.SocketException
 import java.net.URLDecoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -76,6 +75,8 @@ class HttpServer(
                 thread(name) {
                     try { serve(socket) } catch (_: Exception) {
                         // A broken connection only ends itself.
+                    } catch (_: StackOverflowError) {
+                        // So does one that sends something nested without end.
                     } finally {
                         runCatching { socket.close() }
                         clients -= socket

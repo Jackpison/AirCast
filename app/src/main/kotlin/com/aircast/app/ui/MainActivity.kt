@@ -179,7 +179,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
         Section.FEATURES -> "Everything it can do" to false
         Section.MEDIA -> "Videos, music, photos" to false
         Section.RECORDINGS -> if (Hub.mirrors.any { it.recorder != null }) "Recording now" to true
-            else Recordings.list().size.let { if (it == 0) "Nothing yet" else if (it == 1) "1 recording" else "$it recordings" } to false
+            else Recordings.count().let { if (it == 0) "Nothing yet" else if (it == 1) "1 recording" else "$it recordings" } to false
         Section.UPDATES -> UpdatesPage.about()
         Section.SETTINGS -> "Picture, sound, security" to false
         Section.HELP -> "Connect a device" to false

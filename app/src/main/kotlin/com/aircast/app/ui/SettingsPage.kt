@@ -1,7 +1,6 @@
 package com.aircast.app.ui
 
 import android.graphics.Color
-import android.os.Build
 import android.provider.Settings
 import android.text.InputType
 import android.view.View

@@ -1,7 +1,6 @@
 package com.aircast.core
 
 import java.io.IOException
-import org.json.JSONException
 import org.json.JSONObject
 
 /** Receives what one connected sender sends. Called on that connection's thread. */
@@ -37,7 +36,7 @@ class CastReceiver(
     /** Runs one connection to its end. */
     fun serve(ws: WebSocket) {
         ws.setReadTimeout(HELLO_TIMEOUT)
-        val hello = (ws.receive() as? WebSocket.Text)?.let { json(it.text) } ?: return
+        val hello = (ws.receive() as? WebSocket.Text)?.let { Cast.json(it.text) } ?: return
         if (hello.optString("type") != "hello" || hello.optInt("version") != Cast.VERSION) {
             return refuse(ws, "Update AirCast on both devices")
         }
@@ -60,7 +59,7 @@ class CastReceiver(
                     else if (p.kind == Cast.AUDIO) sink.onAudio(p.ptsUs, p.data)
                 }
                 is WebSocket.Text -> {
-                    val o = json(m.text) ?: continue
+                    val o = Cast.json(m.text) ?: continue
                     when (o.optString("type")) {
                         "video" -> Cast.videoFormat(o)?.let(sink::onVideoFormat)
                         "audio" -> Cast.audioFormat(o)?.let(sink::onAudioFormat)
@@ -88,7 +87,7 @@ class CastReceiver(
             if (access.isLocked) { refuse(ws, "Too many wrong PINs. Try again in a minute"); return false }
             access.showPin()
             ws.send(JSONObject().put("type", "pin").put("retry", attempt > 0).toString())
-            val reply = (ws.receive() as? WebSocket.Text)?.let { json(it.text) } ?: return false
+            val reply = (ws.receive() as? WebSocket.Text)?.let { Cast.json(it.text) } ?: return false
             if (access.checkPin(id, name, reply.optString("pin"))) return true
         }
         refuse(ws, "Too many wrong PINs. Try again in a minute")
@@ -99,8 +98,6 @@ class CastReceiver(
         runCatching { ws.send(JSONObject().put("type", "no").put("reason", reason).toString()) }
         ws.close()
     }
-
-    private fun json(text: String) = try { JSONObject(text) } catch (e: JSONException) { null }
 
     private companion object {
         const val HELLO_TIMEOUT = 10_000
