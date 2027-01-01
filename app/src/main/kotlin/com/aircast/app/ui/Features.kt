@@ -81,7 +81,7 @@ class Features(private val host: MainActivity) {
             switch(R.drawable.ic_tv, "In the background", "Receive while other apps are open", prefs.background) { prefs.background = it },
             switch(R.drawable.ic_music, "Keep music playing", "When you leave the player", prefs.keepPlaying) { prefs.keepPlaying = it },
             Feature(R.drawable.ic_update, "Updates", "Installed from inside the app", (Updater.state as? Updater.Available)?.release?.version ?: BuildConfig.VERSION_NAME) {
-                host.open(Section.SETTINGS, "Updates")
+                host.open(Section.UPDATES)
             }),
     )
 

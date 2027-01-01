@@ -123,7 +123,7 @@ class ReceiverService : Service() {
         val failed = ArrayList<String>()
         fun part(name: String, start: () -> Unit) = try { start() } catch (e: Exception) { Log.e(TAG, "$name failed to start", e); failed += name }
 
-        val receiver = CastReceiver(app.access, ::openCast)
+        val receiver = CastReceiver(app.access, { app.prefs.fps }, ::openCast)
         val web = WebPages({ prefs.name }, SharedFiles, prefs.uuid)
         val identity = prefs.identity()
         if (prefs.webCast) part("Browser sharing") {

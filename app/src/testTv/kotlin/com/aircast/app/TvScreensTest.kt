@@ -129,7 +129,9 @@ class TvScreensTest : Screens(true) {
     }
 
     @Test fun home() {
-        app.history.add("Pixel 9", "Holiday.mp4"); app.history.add("Laptop", "Screen mirroring, Browser"); app.history.add("Priya's iPhone", "Screen mirroring, AirPlay")
+        val was = listOf(Triple("Priya's iPhone", "Screen mirroring, AirPlay", 0), Triple("Pixel 9", "Screen mirroring, Android", 2), Triple("Laptop", "Screen mirroring, Browser", 26))
+        app.getSharedPreferences("history", android.content.Context.MODE_PRIVATE).edit().putString("entries", org.json.JSONArray(was.map { (name, what, hours) ->
+            org.json.JSONObject(mapOf("n" to name, "w" to what, "t" to System.currentTimeMillis() - hours * 3_600_000L)) }).toString()).commit()
         receiving(); open()
         for (t in listOf("Living room", "Ready", "192.168.1.20:8080", "Wi-Fi · 5 GHz", "433 Mbps", "Priya's iPhone")) assertShows(t)
         assertNotNull("the remote has a starting point", activity.window.decorView.findFocus())
@@ -182,6 +184,34 @@ class TvScreensTest : Screens(true) {
     /** The lines of the menu that are marked as open. */
     private fun marked(v: View): List<String> = if (v.isSelected && v.isFocusable) listOf(v.contentDescription.toString()) else (v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { marked(g.getChildAt(it)) } }.orEmpty()
 
+    @Test fun `the menu leads to every page and back`() {
+        repeat(2) { com.aircast.app.media.Recordings.folder.resolve("$it.mp4").writeText("x") }
+        ReflectionHelpers.setField(Updater, "state", Updater.Available(com.aircast.core.Release("9.9.9", "https://github.com/x", 1, null, "Faster start.")))
+        try {
+            receiving(); open()
+            fun menu(v: View = activity.window.decorView): com.aircast.app.ui.SideMenu? = v as? com.aircast.app.ui.SideMenu ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { menu(g.getChildAt(it)) } }
+            val menu = menu()!!
+            fun inMenu() = menu.hasFocus()
+            assertFalse("starts on the page", inMenu()); shot("menu-closed")
+            val start = activity.window.decorView.findFocus()
+            press(KeyEvent.KEYCODE_DPAD_LEFT); assertTrue("from ${start?.contentDescription ?: start} to ${activity.window.decorView.findFocus()}", inMenu()); assertEquals("Home", focused()); shot("menu-open")
+            for (t in listOf("Ready to receive", "2 recordings", "9.9.9 available", "Connect a device")) assertTrue(t, t in texts(menu))
+            press(KeyEvent.KEYCODE_DPAD_LEFT); press(KeyEvent.KEYCODE_DPAD_UP); assertEquals("Home", focused())
+            press(KeyEvent.KEYCODE_DPAD_RIGHT); assertSame("back to where it was", start, activity.window.decorView.findFocus()); assertFalse(inMenu())
+            press(KeyEvent.KEYCODE_DPAD_LEFT); repeat(5) { press(KeyEvent.KEYCODE_DPAD_DOWN) }; assertEquals("Updates", focused()); shot("menu-updates")
+            activity.window.decorView.findFocus().performClick(); settle()
+            assertFalse("a choice leads to its page", inMenu()); assertShows("Faster start."); shot("menu-page")
+            repeat(9) { press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_RIGHT); assertFalse(inMenu()) }
+            press(KeyEvent.KEYCODE_BACK); assertShows("Pick this name"); assertFalse(inMenu())
+            for (page in listOf("Features", "Media", "Recordings", "Settings", "Help")) {
+                menu.enter(); settle(); while (focused() != page) press(KeyEvent.KEYCODE_DPAD_DOWN)
+                activity.window.decorView.findFocus().performClick(); settle(); assertFalse(page, inMenu())
+                repeat(6) { if (!inMenu()) press(KeyEvent.KEYCODE_DPAD_LEFT) }; assertTrue("$page leads back to the menu", inMenu()); assertEquals(page, focused())
+                press(KeyEvent.KEYCODE_BACK)
+            }
+        } finally { ReflectionHelpers.setField(Updater, "state", Updater.Idle); com.aircast.app.media.Recordings.list().forEach { it.delete() } }
+    }
+
     @Test fun `help has a guide for each device`() {
         receiving(); open(); tap("Help")
         for (g in listOf("iPhone or iPad", "Mac", "Android phone", "Other computer", "Opening by itself on Fire TV", "Something is not working")) {
@@ -222,6 +252,7 @@ class TvScreensTest : Screens(true) {
         assertTrue(focused().contains("Resolution"))
         activity.window.decorView.findFocus().performClick(); settle(); tap("4K")
         assertEquals(2160, app.prefs.resolution)
+        tap("Frame rate"); tap("30 fps"); assertEquals(30, app.prefs.fps); assertShows("30 fps"); shot("tv-settings-picture")
     }
 
     @Test fun `an update is offered on the home screen`() {

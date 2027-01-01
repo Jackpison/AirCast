@@ -33,7 +33,7 @@ class Backdrop(ui: Ui) : FrameLayout(ui.c) {
         addView(View(context).apply {
             background = GradientDrawable(if (ui.compact) GradientDrawable.Orientation.BOTTOM_TOP else GradientDrawable.Orientation.LEFT_RIGHT,
                 if (ui.compact) intArrayOf(0xF20E0E0E.toInt(), 0x990E0E0E.toInt(), 0x000E0E0E) else intArrayOf(0xE60E0E0E.toInt(), 0x800E0E0E.toInt(), 0x000E0E0E)).apply {
-                cornerRadius = ui.dp(16).toFloat(); setStroke(maxOf(1, ui.dp(1)), 0xFF2A2A2A.toInt())
+                cornerRadius = ui.dp(if (ui.compact) 18 else 22).toFloat(); setStroke(maxOf(1, ui.dp(1)), 0xFF2A2A2A.toInt())
             }
         }, Ui.fill())
     }

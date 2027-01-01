@@ -8,7 +8,11 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.graphics.CornerPathEffect
+import android.graphics.Path
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.ShapeDrawable
+import android.graphics.drawable.shapes.PathShape
 import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
 import android.view.View
@@ -232,12 +236,11 @@ class Ui(val c: Context) {
     fun solid(radius: Number = 10): Drawable = box(gold, radius)
 
     /** The banner on the home screen: words over threads of light that flow by. */
-    fun banner(words: LinearLayout): FrameLayout = FrameLayout(c).apply {
-        background = box(ground, 18)
-        clipToOutline = true
+    fun banner(words: LinearLayout): FrameLayout = Clipped(c, dp(if (compact) 18 else 22).toFloat()).apply {
         addView(Backdrop(this@Ui), fill())
         addView(words, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, if (compact) Gravity.BOTTOM else Gravity.CENTER_VERTICAL))
-        minimumHeight = dp(if (compact) 190 else 164)
+        if (!compact) addView(clock(), FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(26), dp(28), 0) })
+        minimumHeight = dp(if (compact) 190 else 182)
     }
 
     /** Fills a page that has nothing on it yet, says how to change that, and offers to. */
@@ -292,15 +295,76 @@ class Ui(val c: Context) {
     /** A number in a ring, for the steps of a guide. */
     fun step(n: Int) = text(n.toString(), 15f, accent, 700).apply { gravity = Gravity.CENTER; includeFontPadding = false; background = framed(chosen, 0x55F5B70A, 16); layoutParams = LinearLayout.LayoutParams(dp(32), dp(32)) }
 
+    /** A tile that leans like the logo. */
+    fun slanted(color: Int): Drawable = ShapeDrawable(PathShape(Path().apply { moveTo(7f, 1f); lineTo(42f, 1f); lineTo(35f, 41f); lineTo(0f, 41f); close() }, 42f, 42f)).apply {
+        paint.color = color
+        paint.pathEffect = CornerPathEffect(dp(5).toFloat())
+    }
+
+    /** A picture on a leaning tile. In a card that the remote points at, it lights up. */
+    private fun tile(icon: Int, size: Number, inset: Number) = ImageView(c).apply {
+        setImageDrawable(states(c.getDrawable(icon)!!, c.getDrawable(icon)!!.mutate().apply { setTint(onAccent) }))
+        background = states(slanted(0xFF332E22.toInt()), slanted(gold))
+        isDuplicateParentStateEnabled = true
+        setPadding(dp(inset), dp(inset), dp(inset), dp(inset))
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        layoutParams = LinearLayout.LayoutParams(dp(size), dp(size))
+    }
+
+    /** Light falls on a card from the upper left. */
+    private fun sheen(from: Int, to: Int, line: Int, width: Number): Drawable = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(from, to))
+        .apply { cornerRadius = dp(20).toFloat(); setStroke(maxOf(1, dp(width)), line) }
+    private fun glossy() = sheen(0xFF211F1B.toInt(), 0xFF131312.toInt(), edge, 1)
+    private fun glowing() = sheen(0xFF4A3A0C.toInt(), 0xFF1B170D.toInt(), gold, 2.5f)
+
     /** A card about one kind of device. */
     fun device(icon: Int, name: String, detail: String, onClick: () -> Unit) = LinearLayout(c).apply {
         gravity = Gravity.CENTER_VERTICAL
-        background = states(surface(), lit())
-        setPadding(dp(14), dp(13), dp(12), dp(13))
-        addView(badge(icon, golden = true), LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(13) })
-        addView(column(text(name, 16f, weight = 700, lines = 1), text(detail, 13f, muted, lines = 2)), share())
+        background = states(glossy(), glowing())
+        setPadding(dp(15), dp(18), dp(10), dp(18))
+        addView(tile(icon, 50, 12).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(14) })
+        addView(column(text(name, 17f, weight = 700, lines = 1), text(detail, 13f, soft, lines = 2)), share())
         contentDescription = "$name. $detail"
         clickable(this, onClick = onClick)
+    }
+
+    /** What something is now, large, and below it what it is about. */
+    fun stat(icon: Int, value: String, about: String, level: Int? = null) = row(tile(icon, 34, 8), column(text(value, 15f, weight = 700, lines = 1), text(about, 12f, muted, lines = 1)).apply { layoutParams = share() }, gap = 11)
+        .apply { minimumHeight = dp(46); if (level != null) addView(Bars(level), LinearLayout.LayoutParams(dp(30), dp(20))) }
+
+    /** How strong something is, from 0 to 4. */
+    private inner class Bars(private val level: Int) : View(c) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val bar = Path()
+        init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+        override fun onDraw(canvas: Canvas) {
+            val step = width / 4f
+            val h = height.toFloat()
+            for (i in 0..3) {
+                paint.color = if (i < level) gold else 0xFF3A3833.toInt()
+                val top = h * (.66f - i * .22f)
+                val lean = (h - top) * .18f // like the logo
+                bar.reset()
+                bar.moveTo(i * step + lean, top); bar.lineTo((i + .55f) * step + lean, top); bar.lineTo((i + .55f) * step, h); bar.lineTo(i * step, h); bar.close()
+                canvas.drawPath(bar, paint)
+            }
+        }
+    }
+
+    /** The time, in the corner of the banner. */
+    private fun clock() = Clock(c).apply { setTextColor(cream); textSize = 22f; typeface = heading(c); includeFontPadding = false }
+
+    private class Clock(c: Context) : TextView(c) {
+        private val tick = object : Runnable {
+            override fun run() {
+                text = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date())
+                postDelayed(this, 60_000 - System.currentTimeMillis() % 60_000)
+            }
+        }
+
+        override fun onAttachedToWindow() { super.onAttachedToWindow(); tick.run() }
+        override fun onDetachedFromWindow() { removeCallbacks(tick); super.onDetachedFromWindow() }
     }
 
     /** A heading above a group of lines or cards. */
@@ -308,12 +372,12 @@ class Ui(val c: Context) {
 
     /** A card with a heading and lines below it, divided by hairlines. It opens the page that has the rest. */
     fun panel(icon: Int, title: String, lines: List<View>, onClick: () -> Unit) = column().apply {
-        background = states(surface(), lit())
-        setPadding(dp(16), dp(14), dp(16), dp(8))
-        addView(row(icon(icon, 18, muted), text(title, 16f, weight = 700), gap = 9).apply { setPadding(0, 0, 0, dp(5)) }, wide())
+        background = if (compact) states(surface(), lit()) else states(glossy(), glowing())
+        setPadding(dp(18), dp(if (compact) 14 else 17), dp(18), dp(if (compact) 8 else 12))
+        addView(row(if (compact) icon(icon, 18, muted) else View(c).apply { background = slanted(gold); layoutParams = LinearLayout.LayoutParams(dp(9), dp(15)) }, text(title, 16f, weight = 700), gap = 10).apply { setPadding(0, 0, 0, dp(5)) }, wide())
         lines.forEachIndexed { i, line ->
-            if (i > 0) addView(View(c).apply { setBackgroundColor(edge) }, LinearLayout.LayoutParams(MATCH_PARENT, maxOf(1, dp(0.75f))))
-            addView(line, wide())
+            if (i > 0 && compact) addView(View(c).apply { setBackgroundColor(edge) }, LinearLayout.LayoutParams(MATCH_PARENT, maxOf(1, dp(0.75f))))
+            addView(line, if (compact) wide() else LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)) // on a TV they share the height
         }
         clickable(this, onClick = onClick)
     }
@@ -324,9 +388,9 @@ class Ui(val c: Context) {
 
     /** A line in a panel about something that happened. */
     fun event(icon: Int, name: String, what: String, ago: String) = row(
-        badge(icon).apply { setPadding(dp(6), dp(6), dp(6), dp(6)); layoutParams = LinearLayout.LayoutParams(dp(30), dp(30)) },
-        column(text(name, 14f, weight = 500, lines = 1), text(what, 12f, muted, lines = 1)).apply { layoutParams = share() }, text(ago, 12f, muted), gap = 11)
-        .apply { minimumHeight = dp(42) }
+        tile(icon, 34, 8),
+        column(text(name, 15f, weight = 500, lines = 1), text(what, 12f, muted, lines = 1)).apply { layoutParams = share() }, text(ago, 12f, muted), gap = 11)
+        .apply { minimumHeight = dp(46) }
 
     /** A card with an icon, a name, a line about it, and its value or a switch in the corner. */
     fun tile(icon: Int, name: String, detail: String? = null, value: String? = null, on: Boolean? = null, onClick: () -> Unit) = column().apply {

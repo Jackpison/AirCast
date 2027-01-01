@@ -17,7 +17,7 @@ fun main(args: Array<String>) {
     }
     val access = AccessControl(store)
     access.onPin = { if (it != null) println("PIN $it") }
-    val receiver = CastReceiver(access) { session ->
+    val receiver = CastReceiver(access, fps = { if (mode == "PIN") 15 else 60 }) { session ->
         println("OPEN ${session.name}")
         val video = FileOutputStream(File(out, "video.bin"))
         val sound = FileOutputStream(File(out, "sound.pcm"))

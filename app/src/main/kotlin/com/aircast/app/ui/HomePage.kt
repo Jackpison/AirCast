@@ -38,7 +38,7 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
         val network = Networks.find(host)
         page.addView(hero(network), Ui.wide())
         notices(page)
-        page.addView(ui.section("Share from"), Ui.wide())
+        if (ui.compact) page.addView(ui.section("Share from"), Ui.wide())
         page.addView(ways(), Ui.wide())
         val panels = listOf(recent(), device(network))
         if (ui.compact) panels.forEach { page.addView(it, Ui.wide()) }
@@ -53,7 +53,7 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
         val busy = !Hub.isIdle
         val status = when { busy -> "Playing now"; ready -> "Ready"; network == null -> "No network"; else -> "Starting…" }
         val words = ui.column(ui.chip(status, if (ready) ui.good else ui.danger),
-            ui.headline(prefs.name, if (ui.compact) listOf(42f, 34f, 28f) else listOf(46f, 40f, 34f, 30f), if (ui.compact) host.resources.configuration.screenWidthDp - 88 else 390)
+            ui.headline(prefs.name, if (ui.compact) listOf(42f, 34f, 28f) else listOf(58f, 50f, 42f, 34f, 30f), if (ui.compact) host.resources.configuration.screenWidthDp - 88 else 430)
                 .apply { setPadding(0, ui.dp(12), 0, ui.dp(6)) },
             ui.text(if (network == null) "Connect this device to Wi-Fi to start casting." else "Pick this name on the device you want to share.", 16f, ui.soft))
         words.inBanner()
@@ -86,7 +86,7 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
         fun way(icon: Int, who: String, on: Boolean, how: String, topic: String): View {
             val detail = if (on) how else "Switched off in Settings"
             val open = { host.open(MainActivity.Section.HELP, topic) }
-            return if (ui.compact) ui.line(icon, who, detail.replace("\n", " "), onClick = open) else ui.device(icon, who, detail, open)
+            return if (ui.compact) ui.line(icon, who, detail.replace("\n", " "), onClick = open) else ui.device(bold(icon), who, detail, open)
         }
         val all = listOf(
             way(R.drawable.ic_phone, "iPhone & Mac", prefs.airPlay, "Control Centre,\nScreen Mirroring", "iphone"),
@@ -95,25 +95,45 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
         return if (ui.compact) ui.group().apply { all.forEach { addView(it, Ui.wide()) } } else ui.grid(all, across = 3)
     }
 
+    private fun bold(icon: Int) = when (icon) {
+        R.drawable.ic_android -> R.drawable.ic_bold_android
+        R.drawable.ic_laptop -> R.drawable.ic_bold_laptop
+        R.drawable.ic_movie -> R.drawable.ic_menu_media
+        else -> R.drawable.ic_bold_phone
+    }
+
     /** Who shared here last. */
     private fun recent(): View {
         val last = app.history.entries().take(3)
         return ui.panel(R.drawable.ic_history, "Recent", if (last.isEmpty()) listOf(ui.text("Nothing yet. Devices that share here show up in this list.", 14f, ui.muted).apply { setPadding(0, ui.dp(6), 0, ui.dp(10)) })
-            else last.map { ui.event(glyph(it.name, it.what), it.name, it.what, Features.ago(it.at)) }) { host.open(MainActivity.Section.FEATURES) }
+            else last.map { ui.event(bold(glyph(it.name, it.what)), it.name, it.what, Features.ago(it.at)) }) { host.open(MainActivity.Section.FEATURES) }
     }
 
     private fun glyph(name: String, what: String) = when {
         "mirror" !in what.lowercase() -> R.drawable.ic_movie
+        "android" in what.lowercase() -> R.drawable.ic_android
         listOf("mac", "windows", "laptop", "browser", "chrome", "linux").any { it in "$name $what".lowercase() } -> R.drawable.ic_laptop
         else -> R.drawable.ic_phone
     }
 
     /** How well this device is set up for it. */
-    private fun device(network: NetworkInfo?) = ui.panel(if (App.isTv) R.drawable.ic_tv else R.drawable.ic_phone, if (App.isTv) "This TV" else "This device", listOfNotNull(
+    private fun device(network: NetworkInfo?) = if (ui.compact) facts(network) else ui.panel(R.drawable.ic_tv, if (App.isTv) "This TV" else "This device", listOf(
+        network?.let { n -> ui.stat(R.drawable.ic_bold_wifi, listOf(n.kind, n.detail.substringBefore(", ")).filter(String::isNotEmpty).joinToString(" · "), if (n.megabits > 0) listOfNotNull("${n.megabits} Mbps", advice(n)?.replaceFirstChar(Char::lowercase)).joinToString(", ") else "Connected", level(n)) }
+            ?: ui.stat(R.drawable.ic_bold_wifi, "Not connected", "Network"),
+        ui.stat(R.drawable.ic_bold_image, best()?.removePrefix("Up to ") ?: "Checking…", "Best picture"),
+        ui.stat(R.drawable.ic_bold_lock, newDevices(), "New devices"))) { host.open(MainActivity.Section.SETTINGS) }
+
+    private fun best() = picture?.first?.replace("60 fps", "${prefs.fps} fps")
+
+    private fun level(n: NetworkInfo) = when { n.megabits <= 0 -> null; n.megabits < 60 -> 1; n.detail.startsWith("2.4") -> 2; n.megabits < 200 -> 3; else -> 4 }
+
+    private fun newDevices() = when (prefs.accessMode) { AccessMode.ASK -> "Ask first"; AccessMode.PIN -> "Need a PIN"; AccessMode.OPEN -> "Always allowed" }
+
+    private fun facts(network: NetworkInfo?) = ui.panel(if (App.isTv) R.drawable.ic_tv else R.drawable.ic_phone, if (App.isTv) "This TV" else "This device", listOfNotNull(
         ui.fact("Network", network?.let { listOf(it.kind, it.detail.replace(", ", " · ")).filter(String::isNotEmpty).joinToString(" · ") } ?: "Not connected"),
         network?.let { n -> advice(n)?.let { ui.fact("Signal", it) } },
-        ui.fact("Picture", picture?.first ?: "Checking…"),
-        ui.fact("New devices", when (prefs.accessMode) { AccessMode.ASK -> "Ask first"; AccessMode.PIN -> "Need a PIN"; AccessMode.OPEN -> "Always allowed" }))) { host.open(MainActivity.Section.SETTINGS) }
+        ui.fact("Picture", best() ?: "Checking…"),
+        ui.fact("New devices", newDevices()))) { host.open(MainActivity.Section.SETTINGS) }
 
     private fun advice(n: NetworkInfo) = when {
         n.detail.startsWith("2.4") -> "5 GHz would be smoother"

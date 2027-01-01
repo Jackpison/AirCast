@@ -35,6 +35,8 @@ class SurfaceEncoder(val width: Int, val height: Int, fps: Int, bitrate: Int, pr
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
                 setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
                 setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+                // The phone draws as often as it likes. This leaves out what was not asked for.
+                if (fps < 60) setFloat("max-fps-to-encoder", fps.toFloat()) // MediaFormat names it since Android 10
                 setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 4)
                 setInteger(MediaFormat.KEY_PRIORITY, 0)
                 // A still screen produces no frames; repeating the last one keeps the far side alive.

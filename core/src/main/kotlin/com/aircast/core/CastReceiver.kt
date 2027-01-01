@@ -29,6 +29,8 @@ class CastSession internal constructor(private val socket: WebSocket, val id: St
 
 class CastReceiver(
     private val access: AccessControl,
+    /** How many pictures a second to ask for. */
+    private val fps: () -> Int = { 60 },
     /** Starts showing a sender, or returns null when there is no room. */
     private val open: (CastSession) -> CastSink?,
 ) {
@@ -46,7 +48,7 @@ class CastReceiver(
         val session = CastSession(ws, id, name, hello.optString("kind"))
         val sink = open(session) ?: return refuse(ws, "The TV is already showing its maximum number of screens")
         try {
-            ws.send(JSONObject().put("type", "ok").toString())
+            ws.send(JSONObject().put("type", "ok").put("fps", fps()).toString())
             ws.setReadTimeout(SILENCE_TIMEOUT)
             ws.maxMessage = WebSocket.MAX_MEDIA_MESSAGE
             hello.optJSONObject("video")?.let(Cast::videoFormat)?.let(sink::onVideoFormat)
