@@ -8,7 +8,6 @@ import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.system.MemoryUtil.NULL
 import org.lwjgl.system.MemoryUtil
-import java.awt.image.BufferedImage
 import java.nio.channels.FileChannel
 import java.nio.file.StandardOpenOption
 import javax.imageio.ImageIO

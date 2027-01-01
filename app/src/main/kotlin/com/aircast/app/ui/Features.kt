@@ -6,7 +6,6 @@ import com.aircast.app.BuildConfig
 import com.aircast.app.R
 import com.aircast.app.ReceiverService
 import com.aircast.app.Updater
-import com.aircast.app.media.PictureLimits
 import com.aircast.app.media.Recordings
 import com.aircast.app.media.Subtitles
 import com.aircast.app.ui.MainActivity.Section
@@ -81,7 +80,7 @@ class Features(private val host: MainActivity) {
             switch(R.drawable.ic_tv, "In the background", "Receive while other apps are open", prefs.background) { prefs.background = it },
             switch(R.drawable.ic_music, "Keep music playing", "When you leave the player", prefs.keepPlaying) { prefs.keepPlaying = it },
             Feature(R.drawable.ic_update, "Updates", "Installed from inside the app", (Updater.state as? Updater.Available)?.release?.version ?: BuildConfig.VERSION_NAME) {
-                host.open(Section.SETTINGS, "Updates")
+                host.open(Section.UPDATES)
             }),
     )
 

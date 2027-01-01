@@ -4,6 +4,32 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
+## [0.4.1] - 2027-01-01
+
+### Added
+
+- **Make this TV visible again.** If the TV is missing from the list on a phone, this button under Help › Something is not working starts AirCast's receivers afresh, without restarting the TV.
+- **A note when the edges are cut off.** With "Fill the screen" turned on, the TV now explains why parts of the picture are missing and how to see everything.
+- **Frame rate.** Under Settings › Picture & sound, choose 30 instead of 60 pictures a second. That needs less data, so sharing is steadier on weak Wi-Fi. iPhones, Android phones and browsers are all asked for it, and the computer app has the setting too.
+
+### Changed
+
+- **A new menu on the TV.** Every entry says what is inside, such as how many recordings there are. Help, Updates and Settings stand together at the bottom. Its pictures are bold, in white and gold.
+- **A clearer home screen on the TV.** Larger cards, bold pictures, a clock, and a meter that shows how good the Wi-Fi is.
+- **Updates have a place of their own in the menu.** A gold dot shows when a new version is available.
+
+### Fixed
+
+- **The TV should no longer vanish from the iPhone's list.** AirCast announced AirPlay only once, when it started, and some routers forget that after a while. It now repeats it every minute, and a connection that breaks off at the wrong moment can no longer stop AirPlay until a restart.
+- **Connecting again after disconnecting.** The TV let its Wi-Fi go back to saving power as soon as a screen ended, and some TVs could then not be reached until they were restarted. It now stays awake while AirCast receives.
+- **Scanning the code or typing the address tries harder.** The phone wakes the TV and looks for it nearby before it gives up, offers it under its new address if it has moved, and blames the router only when nothing else on the Wi-Fi answers.
+- **Updates say what they are waiting for.** A Fire TV Stick can need a minute to install one, which looked as if it was stuck. AirCast now says so. If Android's question was closed without an answer, you can try again after three minutes, without restarting AirCast.
+
+### Security
+
+- **A faulty message can no longer close AirCast.** Any device on the same Wi-Fi could send one, even before the TV had asked about it. It now ends only its own connection.
+- **Newer libraries.** OpenSSL 3.5.10 in every version, and FFmpeg 8.1.2 and JSON-java 20261213 in the computer app, with the security fixes of the past months.
+
 ## [0.4.0] - 2027-01-01
 
 ### Added

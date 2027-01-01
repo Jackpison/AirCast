@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #ifndef WIN32
 #include <ifaddrs.h>
@@ -31,6 +32,9 @@
 #define MDNS_MAX_PACKET 1500
 #define MDNS_COMBINED_PACKET_MAX 1200
 #define MDNS_TTL_HOST 120
+#ifndef MDNS_RENEW_SECONDS
+#define MDNS_RENEW_SECONDS 60
+#endif
 
 #define DNS_TYPE_A 1
 #define DNS_TYPE_AAAA 28
@@ -924,9 +928,49 @@ static void mdns_handle_query(mdnsd_t *mdnsd, const unsigned char *bytes,
     MUTEX_UNLOCK(mdnsd->mutex);
 }
 
+/* AirCast: many routers forget who wants these questions after some minutes, and then keep them back. Joining
+ * again reminds them, and another announcement reaches devices that missed the first one. */
+static void mdns_renew(mdnsd_t *mdnsd)
+{
+    MUTEX_LOCK(mdnsd->mutex);
+    if (mdnsd->running) {
+        if (mdnsd->sock_fd4 != -1) {
+            struct ip_mreq mreq;
+            memset(&mreq, 0, sizeof(mreq));
+            inet_pton(AF_INET, MDNS_ADDR4, &mreq.imr_multiaddr);
+            mreq.imr_interface.s_addr = mdnsd->ipv4_addr ? mdnsd->ipv4_addr : htonl(INADDR_ANY);
+            setsockopt(mdnsd->sock_fd4, IPPROTO_IP, IP_DROP_MEMBERSHIP, (const char *) &mreq, sizeof(mreq));
+            if (setsockopt(mdnsd->sock_fd4, IPPROTO_IP, IP_ADD_MEMBERSHIP, (const char *) &mreq, sizeof(mreq)) == -1) {
+                int fd = mdns_open_socket4(mdnsd->ipv4_addr);
+                if (fd >= 0) {
+                    CLOSESOCKET(mdnsd->sock_fd4);
+                    mdnsd->sock_fd4 = fd;
+                }
+            }
+        }
+        if (mdnsd->sock_fd6 != -1) {
+            struct ipv6_mreq mreq;
+            memset(&mreq, 0, sizeof(mreq));
+            inet_pton(AF_INET6, MDNS_ADDR6, &mreq.ipv6mr_multiaddr);
+            mreq.ipv6mr_interface = mdnsd->ipv6_scope_id;
+            setsockopt(mdnsd->sock_fd6, IPPROTO_IPV6, IPV6_LEAVE_GROUP, (const char *) &mreq, sizeof(mreq));
+            if (setsockopt(mdnsd->sock_fd6, IPPROTO_IPV6, IPV6_JOIN_GROUP, (const char *) &mreq, sizeof(mreq)) == -1) {
+                int fd = mdns_open_socket6(mdnsd->ipv6_scope_id);
+                if (fd >= 0) {
+                    CLOSESOCKET(mdnsd->sock_fd6);
+                    mdnsd->sock_fd6 = fd;
+                }
+            }
+        }
+        mdns_announce_locked(mdnsd, MDNSD_TTL_SERVICE);
+    }
+    MUTEX_UNLOCK(mdnsd->mutex);
+}
+
 static THREAD_RETVAL mdns_thread(void *arg)
 {
     mdnsd_t *mdnsd = arg;
+    time_t renewed = time(NULL);
 
     for (;;) {
         fd_set rfds;
@@ -936,6 +980,12 @@ static THREAD_RETVAL mdns_thread(void *arg)
         int max_fd = -1;
         int running;
         int ret;
+        time_t now = time(NULL);
+
+        if (now < renewed || now - renewed >= MDNS_RENEW_SECONDS) { /* a TV's clock may also be set back */
+            renewed = now;
+            mdns_renew(mdnsd);
+        }
 
         MUTEX_LOCK(mdnsd->mutex);
         fd4 = mdnsd->sock_fd4;

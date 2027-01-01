@@ -62,7 +62,9 @@ class Sheet(private val host: PromptActivity) {
     fun news(title: String, points: List<String>, more: () -> Unit) {
         val done = ui.button("OK", primary = true) { close() }
         val body = ui.column(ui.display(title, 24f), gap = 14)
-        points.forEach { p -> body.addView(LinearLayout(host).apply {
+        // More would push the heading off the screen. All of it is a button away.
+        val shown = if (points.size <= 8) points else points.take(6) + "And ${points.size - 6} more"
+        shown.forEach { p -> body.addView(LinearLayout(host).apply {
             addView(ui.text("•", 16f, ui.accent), LinearLayout.LayoutParams(ui.dp(20), WRAP_CONTENT))
             addView(ui.text(p, 16f, ui.soft), Ui.share())
         }, Ui.wide()) }

@@ -448,15 +448,16 @@ httpd_thread(void *arg)
             int sock_err = SOCKET_GET_ERROR();
             logger_log(httpd->logger, LOGGER_ERR,
                        "httpd error in select: %d %s", sock_err, SOCKET_ERROR_STRING(sock_err));
-            break;
+            sleepms(200); /* AirCast: ending here would leave the TV unreachable until the app restarts */
+            continue;
         }
 
         if (httpd->open_connections < httpd->max_connections &&
             httpd->server_fd4 != -1 && FD_ISSET(httpd->server_fd4, &rfds)) {
             int ret = httpd_accept_connection(httpd, httpd->server_fd4, 0);
             if (ret == -1) {
-                logger_log(httpd->logger, LOGGER_ERR, "httpd error in accept ipv4");
-                break;
+                sleepms(200); /* AirCast: the caller may just have hung up. It is no reason to stop. */
+                continue;
             } else if (ret == 0) {
                 continue;
             }
@@ -465,8 +466,8 @@ httpd_thread(void *arg)
             httpd->server_fd6 != -1 && FD_ISSET(httpd->server_fd6, &rfds)) {
             int ret = httpd_accept_connection(httpd, httpd->server_fd6, 1);
             if (ret == -1) {
-                logger_log(httpd->logger, LOGGER_ERR, "httpd error in accept ipv6");
-                break;
+                sleepms(200);
+                continue;
             } else if (ret == 0) {
                 continue;
             }

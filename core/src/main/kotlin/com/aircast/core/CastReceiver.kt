@@ -1,7 +1,6 @@
 package com.aircast.core
 
 import java.io.IOException
-import org.json.JSONException
 import org.json.JSONObject
 
 /** Receives what one connected sender sends. Called on that connection's thread. */
@@ -29,13 +28,15 @@ class CastSession internal constructor(private val socket: WebSocket, val id: St
 
 class CastReceiver(
     private val access: AccessControl,
+    /** How many pictures a second to ask for. */
+    private val fps: () -> Int = { 60 },
     /** Starts showing a sender, or returns null when there is no room. */
     private val open: (CastSession) -> CastSink?,
 ) {
     /** Runs one connection to its end. */
     fun serve(ws: WebSocket) {
         ws.setReadTimeout(HELLO_TIMEOUT)
-        val hello = (ws.receive() as? WebSocket.Text)?.let { json(it.text) } ?: return
+        val hello = (ws.receive() as? WebSocket.Text)?.let { Cast.json(it.text) } ?: return
         if (hello.optString("type") != "hello" || hello.optInt("version") != Cast.VERSION) {
             return refuse(ws, "Update AirCast on both devices")
         }
@@ -46,7 +47,7 @@ class CastReceiver(
         val session = CastSession(ws, id, name, hello.optString("kind"))
         val sink = open(session) ?: return refuse(ws, "The TV is already showing its maximum number of screens")
         try {
-            ws.send(JSONObject().put("type", "ok").toString())
+            ws.send(JSONObject().put("type", "ok").put("fps", fps()).toString())
             ws.setReadTimeout(SILENCE_TIMEOUT)
             ws.maxMessage = WebSocket.MAX_MEDIA_MESSAGE
             hello.optJSONObject("video")?.let(Cast::videoFormat)?.let(sink::onVideoFormat)
@@ -58,7 +59,7 @@ class CastReceiver(
                     else if (p.kind == Cast.AUDIO) sink.onAudio(p.ptsUs, p.data)
                 }
                 is WebSocket.Text -> {
-                    val o = json(m.text) ?: continue
+                    val o = Cast.json(m.text) ?: continue
                     when (o.optString("type")) {
                         "video" -> Cast.videoFormat(o)?.let(sink::onVideoFormat)
                         "audio" -> Cast.audioFormat(o)?.let(sink::onAudioFormat)
@@ -86,7 +87,7 @@ class CastReceiver(
             if (access.isLocked) { refuse(ws, "Too many wrong PINs. Try again in a minute"); return false }
             access.showPin()
             ws.send(JSONObject().put("type", "pin").put("retry", attempt > 0).toString())
-            val reply = (ws.receive() as? WebSocket.Text)?.let { json(it.text) } ?: return false
+            val reply = (ws.receive() as? WebSocket.Text)?.let { Cast.json(it.text) } ?: return false
             if (access.checkPin(id, name, reply.optString("pin"))) return true
         }
         refuse(ws, "Too many wrong PINs. Try again in a minute")
@@ -97,8 +98,6 @@ class CastReceiver(
         runCatching { ws.send(JSONObject().put("type", "no").put("reason", reason).toString()) }
         ws.close()
     }
-
-    private fun json(text: String) = try { JSONObject(text) } catch (e: JSONException) { null }
 
     private companion object {
         const val HELLO_TIMEOUT = 10_000

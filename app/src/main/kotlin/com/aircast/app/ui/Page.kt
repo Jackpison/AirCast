@@ -41,7 +41,7 @@ abstract class Page(protected val host: MainActivity) {
     protected fun LinearLayout.pad() = apply {
         clipToPadding = false; clipChildren = false // focused items grow a little
         val side = ui.dp(if (ui.compact) 20 else 40)
-        setPadding(side, ui.dp(28), side, ui.dp(26))
+        setPadding(if (ui.compact) side else ui.dp(SideMenu.GAP), ui.dp(28), side, ui.dp(26))
     }
 }
 

@@ -22,7 +22,8 @@ class CastTest {
     private val frames = CopyOnWriteArrayList<ByteArray>()
     private val sessions = LinkedBlockingQueue<CastSession>()
     private val identity = TlsIdentity.create("AirCast test")
-    private val receiver = CastReceiver(access) { s ->
+    private var fps = 60
+    private val receiver = CastReceiver(access, { fps }) { s ->
         sessions += s
         object : CastSink {
             override fun onVideoFormat(format: Cast.VideoFormat) { log += "video ${format.codec} ${format.width}x${format.height}" }
@@ -79,6 +80,16 @@ class CastTest {
         session.end("Stopped on the TV")
         assertEquals("Stopped on the TV", c.closed.get(5, SECONDS))
         assertEquals("end", next())
+    }
+
+    @Test fun `the TV says how many pictures a second it wants`() {
+        for ((asked, heard) in listOf(60 to 60, 30 to 30, 0 to 10, 900 to 60)) {
+            fps = asked
+            val c = Client().also { it.sender.start() }
+            c.ready.get(5, SECONDS)
+            assertEquals(heard, c.sender.fps)
+            c.sender.close(); c.closed.get(5, SECONDS)
+        }
     }
 
     /** Passes everything on to the TV until it is cut, and then takes nothing and says nothing, like a TV without power. */

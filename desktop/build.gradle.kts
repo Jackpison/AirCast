@@ -14,13 +14,13 @@ kotlin { jvmToolchain(21) }
 
 dependencies {
     implementation(project(":core"))
-    implementation("org.json:json:20240303")
+    implementation("org.json:json:20261213")
     implementation(platform("org.lwjgl:lwjgl-bom:3.3.6"))
     for (part in listOf("lwjgl", "lwjgl-glfw", "lwjgl-opengl", "lwjgl-openal")) {
         implementation("org.lwjgl:$part")
         runtimeOnly("org.lwjgl:$part::$lwjglNatives")
     }
-    for ((name, version) in mapOf("javacpp" to "1.5.12", "ffmpeg" to "7.1.1-1.5.12")) {
+    for ((name, version) in mapOf("javacpp" to "1.5.14", "ffmpeg" to "8.1.2-1.5.14")) {
         implementation("org.bytedeco:$name:$version")
         runtimeOnly("org.bytedeco:$name:$version:$ffmpegNatives")
     }

@@ -10,7 +10,7 @@ How to build AirCast, test it and publish a version. To use the app, start with 
 - `native/`: the bridge to the AirPlay library, and its tests with a simulated iPhone
 - `app/`: the Android app. `src/tv` and `src/phone` hold what only one of them has
 - `desktop/`: the app for Windows, macOS and Linux
-- `scripts/`: building, packaging and release notes
+- `scripts/`: building, packaging, release notes, and `check-dependencies.py`, which looks up known security problems in the libraries. GitHub runs it every week
 - `assets/`: how the artwork is made
 - `third_party/`: the AirPlay library and its dependencies, listed in `third_party/README.md`
 - `docs/`: the website. `node assets/house.js` draws the house into it, and `node assets/banner.js` then redraws the README's pictures. What the TVs show comes from `node assets/scenes.js <folder>`, then `python3 assets/silver.py <folder>`

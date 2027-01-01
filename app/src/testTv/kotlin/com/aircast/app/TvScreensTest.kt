@@ -31,6 +31,37 @@ class TvScreensTest : Screens(true) {
         press(KeyEvent.KEYCODE_BACK); assertFalse("the code ends with the page", SharedFiles.opensReport(key))
     }
 
+    @Test fun `a TV keeps its Wi-Fi awake, also after a screen has ended`() {
+        val service = Robolectric.buildService(ReceiverService::class.java).create()
+        fun held() = ReflectionHelpers.getField<android.net.wifi.WifiManager.WifiLock>(service.get(), "wifi").isHeld
+        try {
+            assertTrue(held())
+            val s = Hub.open("Sam's phone", "Browser", {}, {})!!; settle(); s.end(); settle()
+            assertTrue(Hub.isIdle); assertTrue(held())
+        } finally { service.destroy() }
+    }
+
+    @Test fun `one button makes the TV visible again`() {
+        receiving(); open(); tap("Help"); tap("Something is not working")
+        val shown = org.robolectric.Shadows.shadowOf(app); while (shown.nextStartedService != null) Unit
+        tap("Make this TV visible again")
+        assertEquals("restart", shown.nextStartedService?.action)
+        assertNotNull("the remote still has a place", activity.window.decorView.findFocus())
+    }
+
+    @Test fun `a cropped picture is explained, but not for ever`() {
+        fun note(w: Int, h: Int): Boolean {
+            val s = Hub.open("Sam's phone", "Browser", {}, {})!!.also { it.videoFormat(com.aircast.core.Cast.VideoFormat("h264", w, h)) }
+            val player = Robolectric.buildActivity(com.aircast.app.ui.PlayerActivity::class.java).setup(); activity = player.get(); settle()
+            return texts().any { "edges are cut off" in it }.also { if (it) shot("tv-cropped"); s.end(); settle(); player.pause().stop() }
+        }
+        assertFalse("everything is visible", note(2340, 1080))
+        app.prefs.fill = true
+        assertFalse("it fits by itself", note(1920, 1080))
+        repeat(3) { assertTrue("${it + 1}", note(2340, 1080)) }
+        assertFalse("the fourth time it is known", note(2340, 1080))
+    }
+
     @Test fun `guessing the code of a report ends it`() {
         val key = ReportLink.open()
         repeat(50) { assertFalse(ReportLink.check("wrong")) }
@@ -44,9 +75,33 @@ class TvScreensTest : Screens(true) {
         installed(now - 900 * hour, now - hour); receiving(); open()
         val line = "New in AirCast ${BuildConfig.VERSION_NAME}"
         assertShows(line); shot("tv-news-line"); tap(line)
-        com.aircast.core.Release.highlights(BuildConfig.CHANGES).also { assertTrue(it.isNotEmpty()) }.forEach(::assertShows); shot("tv-news")
+        com.aircast.core.Release.highlights(BuildConfig.CHANGES).also { assertTrue(it.isNotEmpty()) }.take(6).forEach(::assertShows); assertShows("New in ${BuildConfig.VERSION_NAME}"); shot("tv-news")
         tap("OK"); assertFalse(line in texts()); assertNotNull("the remote still has a place", activity.window.decorView.findFocus())
         app.prefs.newsSeen = ""; open(); tap(line); tap("All changes"); assertShows("What's new in"); assertTrue(News.waiting().isEmpty())
+    }
+
+    @Test fun `an update waits for its answer without getting stuck`() {
+        val r = com.aircast.core.Release("9.9.9", "https://example.invalid", 1, null, "")
+        fun field(name: String, v: Any?) = ReflectionHelpers.setField(Updater, name, v)
+        fun answer(status: Int, session: Int, question: android.content.Intent? = null) { Updater.Result().onReceive(app, android.content.Intent()
+            .putExtra("android.content.pm.extra.STATUS", status).putExtra("android.content.pm.extra.SESSION_ID", session).putExtra(android.content.Intent.EXTRA_INTENT, question)); settle() }
+        val shown = org.robolectric.Shadows.shadowOf(app)
+        try {
+            receiving(); open()
+            field("state", Updater.Installing); field("offered", r); field("session", 7); while (shown.nextStartedActivity != null) Unit
+            ReflectionHelpers.setField(app, "visible", null) // the question comes while another app is on the screen
+            answer(-1, 7, android.content.Intent("ASK"))
+            assertNull("Android would not open it now", shown.nextStartedActivity)
+            ReflectionHelpers.setField(app, "visible", activity); Updater.ask()
+            assertEquals("it opens when AirCast is back", "ASK", shown.nextStartedActivity?.action)
+            Updater.ask(); assertNull("once", shown.nextStartedActivity)
+            (activity as MainActivity).refresh(); settle(); assertShows("This can take a minute or two"); shot("tv-update-waits")
+            answer(3, 6); assertEquals("an earlier installation has no say", Updater.Installing, Updater.state)
+            val clock = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+            clock.idleFor(java.time.Duration.ofSeconds(120)); assertEquals("slow is not stuck", Updater.Installing, Updater.state)
+            clock.idleFor(java.time.Duration.ofSeconds(70)); settle(); assertEquals(r, (Updater.state as Updater.Failed).release)
+            field("state", Updater.Installing); answer(3, 7); assertEquals(Updater.Available(r), Updater.state)
+        } finally { field("state", Updater.Idle); field("offered", null); field("session", 0) }
     }
 
     @Test fun `a first install and an old update tell nothing`() {
@@ -74,7 +129,9 @@ class TvScreensTest : Screens(true) {
     }
 
     @Test fun home() {
-        app.history.add("Pixel 9", "Holiday.mp4"); app.history.add("Laptop", "Screen mirroring, Browser"); app.history.add("Priya's iPhone", "Screen mirroring, AirPlay")
+        val was = listOf(Triple("Priya's iPhone", "Screen mirroring, AirPlay", 0), Triple("Pixel 9", "Screen mirroring, Android", 2), Triple("Laptop", "Screen mirroring, Browser", 26))
+        app.getSharedPreferences("history", android.content.Context.MODE_PRIVATE).edit().putString("entries", org.json.JSONArray(was.map { (name, what, hours) ->
+            org.json.JSONObject(mapOf("n" to name, "w" to what, "t" to System.currentTimeMillis() - hours * 3_600_000L)) }).toString()).commit()
         receiving(); open()
         for (t in listOf("Living room", "Ready", "192.168.1.20:8080", "Wi-Fi · 5 GHz", "433 Mbps", "Priya's iPhone")) assertShows(t)
         assertNotNull("the remote has a starting point", activity.window.decorView.findFocus())
@@ -127,6 +184,34 @@ class TvScreensTest : Screens(true) {
     /** The lines of the menu that are marked as open. */
     private fun marked(v: View): List<String> = if (v.isSelected && v.isFocusable) listOf(v.contentDescription.toString()) else (v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { marked(g.getChildAt(it)) } }.orEmpty()
 
+    @Test fun `the menu leads to every page and back`() {
+        repeat(2) { com.aircast.app.media.Recordings.folder.resolve("$it.mp4").writeText("x") }
+        ReflectionHelpers.setField(Updater, "state", Updater.Available(com.aircast.core.Release("9.9.9", "https://github.com/x", 1, null, "Faster start.")))
+        try {
+            receiving(); open()
+            fun menu(v: View = activity.window.decorView): com.aircast.app.ui.SideMenu? = v as? com.aircast.app.ui.SideMenu ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { menu(g.getChildAt(it)) } }
+            val menu = menu()!!
+            fun inMenu() = menu.hasFocus()
+            assertFalse("starts on the page", inMenu()); shot("menu-closed")
+            val start = activity.window.decorView.findFocus()
+            press(KeyEvent.KEYCODE_DPAD_LEFT); assertTrue("from ${start?.contentDescription ?: start} to ${activity.window.decorView.findFocus()}", inMenu()); assertEquals("Home", focused()); shot("menu-open")
+            for (t in listOf("Ready to receive", "2 recordings", "9.9.9 available", "Connect a device")) assertTrue(t, t in texts(menu))
+            press(KeyEvent.KEYCODE_DPAD_LEFT); press(KeyEvent.KEYCODE_DPAD_UP); assertEquals("Home", focused())
+            press(KeyEvent.KEYCODE_DPAD_RIGHT); assertSame("back to where it was", start, activity.window.decorView.findFocus()); assertFalse(inMenu())
+            press(KeyEvent.KEYCODE_DPAD_LEFT); repeat(5) { press(KeyEvent.KEYCODE_DPAD_DOWN) }; assertEquals("Updates", focused()); shot("menu-updates")
+            activity.window.decorView.findFocus().performClick(); settle()
+            assertFalse("a choice leads to its page", inMenu()); assertShows("Faster start."); shot("menu-page")
+            repeat(9) { press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_RIGHT); assertFalse(inMenu()) }
+            press(KeyEvent.KEYCODE_BACK); assertShows("Pick this name"); assertFalse(inMenu())
+            for (page in listOf("Features", "Media", "Recordings", "Settings", "Help")) {
+                menu.enter(); settle(); while (focused() != page) press(KeyEvent.KEYCODE_DPAD_DOWN)
+                activity.window.decorView.findFocus().performClick(); settle(); assertFalse(page, inMenu())
+                repeat(6) { if (!inMenu()) press(KeyEvent.KEYCODE_DPAD_LEFT) }; assertTrue("$page leads back to the menu", inMenu()); assertEquals(page, focused())
+                press(KeyEvent.KEYCODE_BACK)
+            }
+        } finally { ReflectionHelpers.setField(Updater, "state", Updater.Idle); com.aircast.app.media.Recordings.list().forEach { it.delete() } }
+    }
+
     @Test fun `help has a guide for each device`() {
         receiving(); open(); tap("Help")
         for (g in listOf("iPhone or iPad", "Mac", "Android phone", "Other computer", "Opening by itself on Fire TV", "Something is not working")) {
@@ -167,6 +252,7 @@ class TvScreensTest : Screens(true) {
         assertTrue(focused().contains("Resolution"))
         activity.window.decorView.findFocus().performClick(); settle(); tap("4K")
         assertEquals(2160, app.prefs.resolution)
+        tap("Frame rate"); tap("30 fps"); assertEquals(30, app.prefs.fps); assertShows("30 fps"); shot("tv-settings-picture")
     }
 
     @Test fun `an update is offered on the home screen`() {

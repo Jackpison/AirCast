@@ -9,7 +9,6 @@ import android.media.projection.MediaProjectionManager
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.text.InputType
-import android.view.Gravity
 import android.widget.EditText
 import android.widget.LinearLayout
 import com.aircast.app.App
@@ -167,20 +166,28 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
         checking = a.host
         host.refresh()
         App.background {
-            if (!App.isTv) Networks.prefer(app, Networks.find(app))
-            val tv = runCatching { Tv.at(a) }.getOrNull()
-            val missing = if (tv == null) Finder.missing(a.host) else null
+            val home = Networks.find(app)
+            if (!App.isTv) Networks.prefer(app, home)
+            val place = runCatching { Tv.locate(a, home?.address) }.getOrDefault(Finder.Silent(false))
             App.ui {
                 checking = null
                 host.refresh()
-                when {
-                    host.isDestroyed -> Unit
-                    tv != null -> found(tv)
-                    missing == Finder.Missing.NOT_OPEN -> host.sheet.tell("AirCast is not open there", "${a.host} answers, but AirCast does not. Open AirCast on the TV, compare the address, and check that “Android and browsers” is on in Settings › Connections.")
-                    else -> host.sheet.tell("No answer from ${a.host}", "This phone cannot reach that address. Compare it with the one on the TV. If it is right, the router keeps the two apart: use the same Wi-Fi name for both, not a guest network, and switch off “AP isolation” in the router if it has it.")
-                }
+                if (!host.isDestroyed && share.phase == Phase.IDLE) show(a.host, place, home != null, found)
             }
         }
+    }
+
+    internal fun show(address: String, place: Finder.Place, wifi: Boolean, found: (Tv) -> Unit) = when (place) {
+        is Finder.Here -> found(Tv.of(place.receiver))
+        is Finder.Elsewhere -> host.sheet.options("No answer from $address", "These do answer. The TV may have a new address.").let { list ->
+            place.receivers.map(Tv::of).forEach { tv -> list.add(Sheet.Option(tv.name, tv.host, R.drawable.ic_tv)) { found(tv) } }
+        }
+        Finder.NotOpen -> host.sheet.tell("AirCast is not open there", "$address answers, but AirCast does not. Open AirCast on the TV, compare the address, and check that “Android and browsers” is on in Settings › Connections.")
+        is Finder.Silent -> host.sheet.tell("No answer from $address", when {
+            !wifi -> "This phone is not on Wi-Fi. Connect it to the same Wi-Fi as the TV."
+            place.others -> "Other devices on this Wi-Fi answer, but the TV does not. Open AirCast on the TV and compare the address. If it is right, choose Help › Something is not working › Make this TV visible again there, or switch the TV's Wi-Fi off and on."
+            else -> "No device on this Wi-Fi answers this phone. Use the same Wi-Fi name for both, not a guest network, and switch off “AP isolation” in the router if it has it."
+        })
     }
 
     private fun connect(tv: Tv) {

@@ -40,6 +40,13 @@ async function run(mode) {
     }
     await wait("30 frames", () => lines("FRAME").length > 30);
     if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `web-${mode}-live.png`) });
+    if (mode === "PIN") { // this TV asks for 15 pictures a second
+      const before = lines("FRAME").length;
+      await new Promise((r) => setTimeout(r, 2000));
+      const rate = (lines("FRAME").length - before) / 2;
+      console.log(`  asked for 15 pictures a second, got ${rate}`);
+      assert(rate > 5 && rate < 20, `${rate} pictures a second`);
+    }
     await wait("key frame request", () => lines("ASKED").length);
     const asked = lines("FRAME true").length;
     await wait("answer to it", () => lines("FRAME true").length > asked || asked > 1, 3000);
