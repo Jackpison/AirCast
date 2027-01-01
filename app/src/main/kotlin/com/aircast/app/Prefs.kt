@@ -52,6 +52,8 @@ class Prefs(private val context: Context) {
     var startOnBoot by Flag("startOnBoot", true)
     var background by Flag("background", true)
     var proxy by Text("proxy") { "" }
+    /** Something arrived while AirCast was not allowed to open by itself, and nobody was told why yet. */
+    var unseen by Flag("unseen", false)
     var showSpeed by Flag("showSpeed", true)
     var intro by Flag("intro", true)
     var shareSound by Flag("shareSound", true)
@@ -63,7 +65,9 @@ class Prefs(private val context: Context) {
         val given = runCatching { Settings.Global.getString(context.contentResolver, "device_name") }.getOrNull()
         val model = if (Build.MANUFACTURER.equals("Amazon", true)) "Fire TV" else Build.MODEL
         // Amazon reports the model code as the name on some sticks.
-        return given?.takeIf { it.isNotBlank() && it != Build.MODEL } ?: model
+        val name = given?.takeIf { it.isNotBlank() && it != Build.MODEL } ?: model
+        // On its own, "Fire TV" could be anything in a list of TVs. A phone also introduces itself with its name.
+        return if (App.isTv && "aircast" !in name.lowercase()) "AirCast ($name)" else name
     }
 
     /** The name other devices see; names must fit a 63-byte DNS label. */

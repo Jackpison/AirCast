@@ -26,6 +26,7 @@ interface Actions {
     fun toggleFullScreen()
     fun openLink(url: String)
     fun restartReceivers()
+    fun update()
     fun copy(text: String)
 }
 
@@ -43,6 +44,9 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
     @Volatile var pin: String? = null
         set(v) { field = v; changed = true }
     @Volatile var update: String? = null
+        set(v) { field = v; changed = true }
+    /** What choosing the update does, or how far it is. Null where only the download page can help. */
+    @Volatile var updateStep: String? = null
         set(v) { field = v; changed = true }
     @Volatile var changed = true
     var fullScreen = false
@@ -261,9 +265,11 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
             val trouble = receiver.problems
             if (trouble.isNotEmpty()) below = lines("Not running: ${trouble.joinToString(", ")}. Another casting app may be using the same port, or the firewall may be blocking AirCast.", b.x + 4, below + 14, b.width - 8, 14f, DANGER) + 4
             update?.let { v ->
-                card(b.x, below, b.width, 52f) { actions.openLink(DOWNLOADS) }
+                card(b.x, below, b.width, 52f) { actions.update() }
                 text("AirCast $v is ready", b.x + 18, below + 32, 16f, bold = true)
-                text("Open the download page", b.x + b.width - 200, below + 32, 14f, GOLD)
+                val step = updateStep ?: "Open the download page"
+                g.font = BODY.deriveFont(Font.BOLD, 14f)
+                text(step, b.x + b.width - 18 - g.fontMetrics.stringWidth(step), below + 32, 14f, GOLD, bold = true)
             }
         }
 
@@ -303,7 +309,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
                 Feature("lock", "Who can connect", "Ask, use a PIN, or allow all", mode()) { nextMode() },
                 Feature("film", "Play your files", "Videos, music and photos") { page = Page.MEDIA },
                 Feature("DEVICES", "Allowed devices", "They connect without asking", settings.load().size.toString()) { page = Page.DEVICES },
-                Feature("update", "Updates", "Open the download page", Computer.version) { actions.openLink(DOWNLOADS) })
+                Feature("update", "Updates", update?.let { v -> "$v: ${updateStep ?: "open the download page"}" } ?: "Open the download page", Computer.version) { if (update == null) actions.openLink(DOWNLOADS) else actions.update() })
             val gap = 12f; val width = (w - 288 - gap * 2) / 3; val height = min(124f, (h - 96 - 30 - gap * 3) / 4)
             list.forEachIndexed { i, f ->
                 val x = 248 + i % 3 * (width + gap); val y = 96 + i / 3 * (height + gap)

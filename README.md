@@ -49,7 +49,7 @@ This is what an evening on one TV can look like:
 | **4K by itself** | When the TV, the Wi-Fi and the sending device can all do it. Otherwise 1080p. [More](#when-do-i-get-4k) |
 | **Fits the picture** | Rotate, fill the screen, mute, and set the delay for games or weak Wi-Fi. |
 | **Always ready** | Waits in the background and starts with the TV. |
-| **Updates in the app** | On the TV and Android, a new version shows up by itself. |
+| **Updates in the app** | On the TV, Android and Windows, a new version shows up by itself. |
 
 The computer app receives up to four screens, records them and plays the files in your own folders. The second TV, media servers and subtitles are only in the TV app.
 
@@ -146,9 +146,9 @@ adb install AirCast-*-TV.apk
 
 On TVs and phones, AirCast looks for a new version once a day while it is open, and shows it on its first page or under Settings. The first time, Android asks you to allow AirCast to install apps. You can also check under **Settings › Updates**, or switch the daily check off there.
 
-The AppImage for Linux and Steam Deck can be updated with AppImageUpdate or Gear Lever, from version 0.4.0 on. Other computer versions are downloaded again.
+The AppImage for Linux and Steam Deck can be updated with AppImageUpdate or Gear Lever, from version 0.4.0 on. On Windows, AirCast offers a new version on its first page and installs it there, from version 0.4.0 on. Other computer versions are downloaded again.
 
-On TVs and phones, an update is installed only if it matches the checksum on GitHub and is signed with the same key as the app you have.
+An update is installed only if it matches the checksum on GitHub. On TVs and phones, it must also be signed with the same key as the app you have.
 
 ## Questions
 
@@ -200,7 +200,7 @@ AirCast shows incoming screens whenever it is open. To let it also appear over o
 adb shell appops set io.github.jackpison.aircast SYSTEM_ALERT_WINDOW allow
 ```
 
-On Android TV, Google TV and phones, use **Settings › General › Open by itself over other apps** in AirCast instead.
+On Android TV and Google TV, use **Settings › General › Open by itself over other apps** in AirCast instead.
 
 </details>
 

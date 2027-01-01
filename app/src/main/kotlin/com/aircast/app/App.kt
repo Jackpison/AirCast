@@ -50,16 +50,24 @@ class App : Application() {
     }
 
     /** Brings up a screen. From the background, Android 10+ allows that only with the overlay permission. */
-    fun show(activity: Class<out Activity>) {
+    fun show(activity: Class<out Activity>, news: String = "Someone is casting to this device") {
         val intent = Intent(this, activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         runCatching { (visible ?: this).startActivity(intent) }.onFailure { Log.w("AirCast", "Could not open ${activity.simpleName}", it) }
-        if (!canOpenFromBackground) Notices.notifyWaiting(this, intent)
+        if (canOpenFromBackground) return
+        Notices.notifyWaiting(this, intent, news)
+        say("$news. Open AirCast.")
+        // The home page explains it the next time AirCast is open.
+        if (isTv) prefs.unseen = true
     }
 
     fun say(text: String) = android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show()
 
     val canOpenFromBackground: Boolean
-        get() = visible != null || Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(this)
+        get() = visible != null || canOpenByItself
+
+    /** Whether AirCast may come up over another app. */
+    val canOpenByItself: Boolean
+        get() = Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(this)
 
     /** Internet media goes through the proxy; devices at home never do. */
     fun applyProxy() {

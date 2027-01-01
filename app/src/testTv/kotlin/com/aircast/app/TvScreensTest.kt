@@ -149,6 +149,31 @@ class TvScreensTest : Screens(true) {
         ReflectionHelpers.setField(Updater, "state", Updater.Idle)
     }
 
+    @Test fun `says why a question was not seen, and how to change that`() {
+        app.prefs.unseen = false
+        // Another app is in front, and this one may not open over it.
+        val waiting = Thread { app.access.ask("test-device-0002", "Sam's phone", "AirPlay", 2000) }.apply { start() }
+        Thread.sleep(300); settle()
+        assertEquals("Sam's phone wants to connect. Open AirCast.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        waiting.join(4000); settle()
+        receiving(); open()
+        assertShows("AirCast could not open by itself"); shot("tv-unseen")
+        ReflectionHelpers.setStaticField(android.os.Build::class.java, "MANUFACTURER", "Amazon")
+        tap("AirCast could not open by itself")
+        assertShows("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow"); shot("tv-help-firetv")
+        press(KeyEvent.KEYCODE_BACK); tap("Home")
+        assertFalse("said once is enough", texts().any { "could not open by itself" in it })
+    }
+
+    @Test fun `its own name says that it is AirCast`() {
+        ReflectionHelpers.setStaticField(android.os.Build::class.java, "MANUFACTURER", "Amazon")
+        app.prefs.name = ""
+        assertEquals("AirCast (Fire TV)", app.prefs.name)
+        assertEquals("AirCast (Fire TV)", app.prefs.announcedName("AirPlay"))
+        app.prefs.name = "Kitchen"
+        assertEquals("a chosen name stays as it is", "Kitchen", app.prefs.name)
+    }
+
     private fun focused() = activity.window.decorView.findFocus().let { it.contentDescription?.toString() ?: texts(it).joinToString() }
 
     @Test fun `music shows its cover and progress`() {

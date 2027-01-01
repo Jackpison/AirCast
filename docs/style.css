@@ -82,6 +82,15 @@ figcaption { color: var(--soft); margin-top: 16px; max-width: 46ch; }
 .sources .none { color: var(--gold); font-weight: 600; font-size: 16px; padding: 12px 0; }
 .sources details { margin-top: 20px; }
 
+.sticks > div { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 44px; margin: 48px 0 30px; }
+.sticks article { border-top: 2px solid var(--line); padding: 22px 0 0; }
+.sticks .yes { border-color: var(--gold); }
+.sticks .yes h3 { color: var(--gold); }
+.sticks h3 { font-size: 30px; }
+.sticks article p { min-height: 4.8em; margin-top: 6px; }
+.sticks ul { list-style: none; margin-top: 14px; }
+.sticks li { padding: 9px 0; border-top: 1px solid var(--line); }
+
 .install { display: grid; grid-template-columns: 5fr 8fr; gap: 40px; }
 .install h2 { font-size: 40px; font-size: clamp(36px, 4.4vw, 60px); }
 details { border-bottom: 1px solid var(--line); }
@@ -141,6 +150,8 @@ footer { margin-top: 150px; padding: 0 24px 56px; text-align: center; font-size:
   .sources li span { justify-content: flex-start; margin-top: 10px; }
   .sources li h3 { font-size: 27px; }
   .sources .none { padding: 0; }
+  .sticks > div { grid-template-columns: 1fr; gap: 34px; }
+  .sticks article p { min-height: 0; }
   .install { grid-template-columns: 1fr; gap: 20px; }
   .questions > div { columns: 1; margin-top: 40px; }
 }

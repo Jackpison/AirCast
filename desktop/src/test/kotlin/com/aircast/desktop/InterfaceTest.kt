@@ -23,9 +23,10 @@ class InterfaceTest {
     private val settings by lazy { Settings(folder.root).apply { name = "Living room PC" } }
     private val receiver by lazy { Receiver(settings) {} }
     private var restarts = 0
+    private var updates = 0
     private var copied = ""
     private val ui by lazy {
-        Interface(settings, receiver, object : Actions { override fun toggleFullScreen() {}; override fun openLink(url: String) {}; override fun copy(text: String) { copied = text }; override fun restartReceivers() { restarts++ } })
+        Interface(settings, receiver, object : Actions { override fun toggleFullScreen() {}; override fun openLink(url: String) {}; override fun copy(text: String) { copied = text }; override fun restartReceivers() { restarts++ }; override fun update() { updates++ } })
     }
 
     private fun paint(name: String, width: Int = 1590, height: Int = 915): BufferedImage {
@@ -69,6 +70,17 @@ class InterfaceTest {
             val light = ByteArray(w * h) { n -> i.getRGB(n % w, n / w).let { c -> ((c shr 16 and 255) + (c shr 8 and 255) + (c and 255)) / 3 }.toByte() }
             assertEquals("$w", "http://192.168.1.20:8080/", com.aircast.core.Qr.read(light, w, h))
         }
+    }
+
+    @Test fun `offers an update, and shows how far it is`() {
+        ui.update = "9.9.9"; ui.updateStep = "Install and restart"
+        paint("update")
+        ui.move(-1); ui.press() // the last thing on the home page
+        assertEquals(1, updates)
+        ui.updateStep = "Downloading, 43%"; paint("update-downloading")
+        ui.page = Interface.Page.FEATURES; paint("update-features")
+        ui.move(-1); ui.press()
+        assertEquals(2, updates)
     }
 
     @Test fun `keys reach every setting`() {

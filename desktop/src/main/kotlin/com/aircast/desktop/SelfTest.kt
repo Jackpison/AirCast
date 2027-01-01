@@ -52,7 +52,7 @@ object SelfTest {
 
     private fun pages(folder: java.io.File) {
         val settings = Settings(folder)
-        val ui = Interface(settings, Receiver(settings) {}, object : Actions { override fun toggleFullScreen() {}; override fun openLink(url: String) {}; override fun copy(text: String) {}; override fun restartReceivers() {} })
+        val ui = Interface(settings, Receiver(settings) {}, object : Actions { override fun toggleFullScreen() {}; override fun openLink(url: String) {}; override fun copy(text: String) {}; override fun restartReceivers() {}; override fun update() {} })
         for (p in Interface.Page.entries) { ui.page = p; ui.paint(BufferedImage(1060, 610, BufferedImage.TYPE_INT_ARGB_PRE)) }
     }
 

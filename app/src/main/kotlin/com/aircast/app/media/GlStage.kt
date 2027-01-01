@@ -56,6 +56,9 @@ class GlStage {
     fun setPicture(width: Int, height: Int) = handler.post { pictureWidth = width; pictureHeight = height }
     fun setRotation(turns: Int) = handler.post { quarterTurns = turns and 3; redraw() }
 
+    /** Draws the latest picture once more. */
+    fun again() = handler.post { redraw() }
+
     fun add(surface: Surface, width: Int, height: Int, timed: Boolean): Output {
         val o = Output(surface, width, height, timed)
         handler.post {

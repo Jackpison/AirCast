@@ -60,7 +60,7 @@ object Updater {
         if (!quiet) set(Checking)
         App.background {
             val result = try {
-                val release = connect(LATEST).run { if (responseCode == 404) null else Release.parse(String(read(1_000_000)), kinds) }
+                val release = connect(LATEST).run { if (responseCode == 404) null else Release.parse(String(read(1_000_000)), kinds.map { "$it.apk" }) }
                 if (release != null && Release.isNewer(release.version, BuildConfig.VERSION_NAME)) Available(release) else UpToDate
             } catch (e: IOException) {
                 Failed("Could not reach GitHub. Check the internet connection.")
@@ -111,7 +111,7 @@ object Updater {
 
     private fun download(release: Release, file: File) {
         val hash = MessageDigest.getInstance("SHA-256")
-        val c = connect(release.apkUrl)
+        val c = connect(release.url)
         if (c.responseCode != 200) throw IOException("GitHub answered ${c.responseCode}")
         var total = 0L
         var shown = 0

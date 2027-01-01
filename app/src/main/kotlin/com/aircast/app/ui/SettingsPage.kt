@@ -1,8 +1,6 @@
 package com.aircast.app.ui
 
-import android.content.Intent
 import android.graphics.Color
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.text.InputType
@@ -128,10 +126,7 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
         card("Starting") {
             if (tv) toggle("Start with the TV", "Ready as soon as the TV is on", prefs.startOnBoot) { prefs.startOnBoot = it }
             toggle("Run in the background", "Receive while you use other apps", prefs.background) { prefs.background = it }
-            if (tv && Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(host)) row("Open by itself over other apps", "Android asks you to allow this. If nothing opens, see Help › Fire TV", "Allow") {
-                runCatching { host.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${host.packageName}"))) }
-                    .onFailure { host.open(MainActivity.Section.HELP, "firetv") }
-            }
+            if (tv && !app.canOpenByItself) row("Open by itself over other apps", "Without this, AirCast must be open to receive something", "Allow") { host.allowOpening() }
             toggle("Opening animation", "Show the logo when AirCast opens", prefs.intro) { prefs.intro = it }
         }
     }

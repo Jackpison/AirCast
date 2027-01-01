@@ -9,10 +9,17 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 ### Added
 
 - **Linux and Steam Deck: the AppImage can be updated** with AppImageUpdate, Gear Lever and similar apps, which download only what changed. This works from this version on, so download it by hand once more.
+- **Windows: AirCast installs new versions itself**, for the installed and the portable version. This also starts with this version, so download it by hand once more.
+- **The TV says so when it missed someone.** If a device wants to connect while another app is open and AirCast may not come up by itself, a short message appears, and the home page explains how to allow it.
+
+### Changed
+
+- **The TV now introduces itself as "AirCast (Fire TV)"** instead of only "Fire TV", so that it is easy to recognise on an iPhone. A name you chose yourself stays as it is.
 
 ### Fixed
 
-- **Sharing an Android phone: the picture could stay frozen** on the TV when the phone showed something that does not move, such as a photo, or after turning the phone.
+- **Sharing an Android phone: the picture should no longer freeze** on the TV when the phone shows something that does not move, such as a photo, or after turning the phone. The same goes for a picture sent on to a second TV.
+- Help › Opening by itself on Fire TV named the wrong app in its command, so the command had no effect.
 
 ## [0.3.2] - 2026-12-29
 

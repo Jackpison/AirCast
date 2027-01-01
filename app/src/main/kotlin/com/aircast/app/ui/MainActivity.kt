@@ -232,6 +232,14 @@ class MainActivity : PromptActivity(), Hub.Listener {
 
     // --- Things Android has to answer ---
 
+    /** Leads to the permission to open over other apps. Fire TV has no menu for it, so there the guide helps. */
+    fun allowOpening() {
+        val asked = !Build.MANUFACTURER.equals("Amazon", true) && runCatching {
+            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))
+        }.isSuccess
+        if (!asked) open(Section.HELP, "firetv")
+    }
+
     fun update(release: Release) {
         if (Updater.mayInstall(this)) { Updater.install(this, release); return }
         sheet.confirm("Let AirCast install its updates",
