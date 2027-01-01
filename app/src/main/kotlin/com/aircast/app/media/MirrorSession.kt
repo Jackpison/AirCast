@@ -10,7 +10,8 @@ import java.util.concurrent.atomic.AtomicLong
 class MirrorSession(
     val name: String,
     val via: String,
-    private val askKeyFrame: () -> Unit,
+    /** Null when the sender cannot be asked, such as an iPhone. */
+    private val askKeyFrame: (() -> Unit)?,
     /** Ends the connection to the sender. */
     private val disconnect: () -> Unit,
 ) {
@@ -56,14 +57,14 @@ class MirrorSession(
 
     private val audio = lazy { AudioOutput().also { it.setMuted(muted); hasAudio = true; App.ui { view?.onChanged(this) } } }
 
-    private val decoder = VideoDecoder(!prefs.hardware, object : VideoDecoder.Listener {
+    private val decoder = VideoDecoder(!prefs.hardware, askKeyFrame != null, object : VideoDecoder.Listener {
         override fun onPictureSize(width: Int, height: Int) {
             if (width == pictureWidth && height == pictureHeight) return
             pictureWidth = width; pictureHeight = height
             App.ui { stage?.setPicture(width, height); view?.onPictureSize(this@MirrorSession) }
         }
         override fun onFrameShown() { frames.incrementAndGet() }
-        override fun onKeyFrameNeeded() = askKeyFrame()
+        override fun onKeyFrameNeeded() { askKeyFrame?.invoke() }
         override fun onDecoderFailed(message: String) = App.ui { view?.onMessage(message); end() }
     })
 

@@ -13,6 +13,7 @@ import android.view.Surface
 import com.aircast.core.Cast
 import com.aircast.core.H264Order
 import com.aircast.core.NalUnits
+import com.aircast.core.StallWatch
 import java.util.ArrayDeque
 
 /**
@@ -21,7 +22,12 @@ import java.util.ArrayDeque
  * Pictures wait in [pending] until there is a surface, because an iPhone sends a key frame only when
  * mirroring starts: losing it would leave the screen black.
  */
-class VideoDecoder(private val software: Boolean, private val listener: Listener) {
+class VideoDecoder(
+    private val software: Boolean,
+    /** Whether the sender makes a key frame when asked. Without one, restarting the decoder would lose the picture. */
+    private val canAsk: Boolean,
+    private val listener: Listener,
+) {
     interface Listener {
         fun onPictureSize(width: Int, height: Int)
         fun onFrameShown()
@@ -46,6 +52,26 @@ class VideoDecoder(private val software: Boolean, private val listener: Listener
     private var needKey = true
     private var failures = 0
     private var released = false
+    private val stall = StallWatch()
+    private val checkStall = Runnable {
+        if (!released && codec != null && stall.isStuck(nowMs())) {
+            Log.w(TAG, "The decoder is stuck at ${format?.width}x${format?.height}, restarting it")
+            stopCodec(); clearPending()
+            needKey = true
+            listener.onKeyFrameNeeded()
+        }
+    }
+
+    private fun nowMs() = System.nanoTime() / 1_000_000
+
+    /** Looks again after the last picture too: a still screen sends no more that could trigger it. */
+    private fun watchStall() {
+        if (!canAsk) return
+        stall.fed(nowMs())
+        checkStall.run()
+        handler.removeCallbacks(checkStall)
+        handler.postDelayed(checkStall, 5_100)
+    }
 
     fun setFormat(f: Cast.VideoFormat) = handler.post {
         if (f == format) return@post
@@ -120,6 +146,8 @@ class VideoDecoder(private val software: Boolean, private val listener: Listener
                 lastPts = maxOf(picture.showAtUs, lastPts + 1)
                 c.queueInputBuffer(index, 0, picture.data.size, lastPts,
                     if (picture.key) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0)
+                watchStall()
+                if (c !== codec) return
             }
         } catch (e: IllegalStateException) {
             failed(e)
@@ -184,6 +212,7 @@ class VideoDecoder(private val software: Boolean, private val listener: Listener
 
         override fun onOutputBufferAvailable(c: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
             if (c !== codec) return
+            stall.gave()
             val at = info.presentationTimeUs
             val wait = at / 1000 - System.nanoTime() / 1_000_000
             if (paced && wait in 2..1000) handler.postDelayed({ show(c, index, at) }, wait) else show(c, index, at)
@@ -222,6 +251,7 @@ class VideoDecoder(private val software: Boolean, private val listener: Listener
     }
 
     private fun stopCodec() {
+        stall.reset()
         freeInputs.clear()
         codec?.let { c ->
             codec = null

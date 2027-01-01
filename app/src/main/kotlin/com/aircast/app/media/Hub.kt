@@ -30,7 +30,7 @@ object Hub {
     fun changed() = App.ui { listeners.toList().forEach { it.onHubChanged() } }
 
     /** Reserves a place for a sender's screen; null when the TV is full. Any thread. */
-    @Synchronized fun open(name: String, via: String, askKeyFrame: () -> Unit, disconnect: () -> Unit): MirrorSession? {
+    @Synchronized fun open(name: String, via: String, askKeyFrame: (() -> Unit)?, disconnect: () -> Unit): MirrorSession? {
         if (reserved >= App.instance.prefs.maxScreens) return null
         reserved++
         val s = MirrorSession(name, via, askKeyFrame, disconnect)
