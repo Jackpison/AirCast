@@ -52,18 +52,24 @@ class Prefs(private val context: Context) {
     var startOnBoot by Flag("startOnBoot", true)
     var background by Flag("background", true)
     var proxy by Text("proxy") { "" }
+    /** Something arrived while AirCast was not allowed to open by itself, and nobody was told why yet. */
+    var unseen by Flag("unseen", false)
     var showSpeed by Flag("showSpeed", true)
     var intro by Flag("intro", true)
     var shareSound by Flag("shareSound", true)
     var updateCheck by Flag("updateCheck", true)
     var updateCheckedAt by Number("updateCheckedAt", 0) // hours since 1970
+    var updateFound by Text("updateFound") { BuildConfig.VERSION_NAME }
+    /** The version whose news were opened, or that AirCast started with. */
+    var newsSeen by Text("newsSeen") { "" }
     var shareQuality by Number("shareQuality", 1080)
 
     private fun defaultName(): String {
-        val given = runCatching { Settings.Global.getString(context.contentResolver, "device_name") }.getOrNull()
-        val model = if (Build.MANUFACTURER.equals("Amazon", true)) "Fire TV" else Build.MODEL
-        // Amazon reports the model code as the name on some sticks.
-        return given?.takeIf { it.isNotBlank() && it != Build.MODEL } ?: model
+        if (!App.isTv) return runCatching { Settings.Global.getString(context.contentResolver, "device_name") }.getOrNull()?.ifBlank { null } ?: Build.MODEL
+        // Two TVs in one home need different names. Android's id belongs to this TV and this app, so the number
+        // survives a reinstall, and four digits give nothing of it away.
+        val id = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: uuid
+        return "AirCast-${1000 + Math.floorMod(id.hashCode(), 9000)}"
     }
 
     /** The name other devices see; names must fit a 63-byte DNS label. */

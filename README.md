@@ -76,18 +76,18 @@ Up to four screens fit together by their shape. Press OK on the remote to choose
 - **Second TV:** send the picture on to another TV that runs AirCast
 - **Fits the picture:** rotate, fill the screen, mute, and set the delay for games or weak Wi-Fi
 - **Always ready:** waits in the background and starts with the TV
-- **Updates itself** on the TV and Android, when you say so
+- **Updates itself** on the TV, Android and Windows, when you say so
 
 The second TV, media servers and subtitles are only in the TV app.
 
-## Coming in 0.4.0
-
-Finished and being tested, but not released yet.
+## New in 0.4.0
 
 - **A name you recognise:** your TV calls itself AirCast and a number, such as AirCast-4821, instead of only “Fire TV”. A name you chose stays.
 - **A fix for frozen photos:** an Android phone's picture should no longer stop on a photo, or after turning the phone. The same goes for a second TV.
 - **iPhones reconnect cleanly:** connecting again quickly no longer leaves the screen black.
 - **The TV tells you what it missed:** if a phone could not get through while another app was open, the TV says so, and how to change that.
+- **What is new, on the TV:** after an update, AirCast shows you what changed.
+- **Help in one scan:** if something is not working, scan a code on the TV, and the problem report opens on your phone, ready to send.
 - **Smoother everywhere:** questions, pop-ups and the player's controls fade and slide.
 - **Windows and Linux update too:** AirCast installs new versions on Windows itself. On Linux, AppImageUpdate and Gear Lever can do it.
 
@@ -171,7 +171,7 @@ adb install AirCast-*-TV.apk
 
 On TVs and phones, AirCast looks for a new version once a day while it is open, and shows it on its first page or under Settings. The first time, Android asks you to allow AirCast to install apps. You can also check under **Settings › Updates**, or switch the daily check off there.
 
-On a computer, AirCast shows that there is a new version, and you download it again.
+The AppImage for Linux and Steam Deck can be updated with AppImageUpdate or Gear Lever, from version 0.4.0 on. On Windows, AirCast offers a new version on its first page and installs it there, from version 0.4.0 on. Other computer versions are downloaded again.
 
 An update is installed only if it matches the checksum on GitHub. On TVs and phones, it must also be signed with the same key as the app you have.
 
@@ -245,7 +245,7 @@ On Android TV and Google TV, use **Settings › General › Open by itself over 
 - **AirPlay can break.** The support comes from reverse engineering by the open-source community, so an Apple update could stop it until AirCast is updated.
 - **It is young.** iPhone to Fire TV and Android TV is tested on real devices. Much of the rest is tested on simulated ones. See [what has been tested](CONTRIBUTING.md#what-has-been-tested).
 
-Something else? [Ask here](../../issues). In the app, **Help › Something is not working** makes a report you can attach. Names, addresses, links and codes are taken out of it.
+Something else? [Ask here](../../issues). In the app, **Help › Something is not working** makes a report you can attach. On a TV, scan the code there with your phone. Names, addresses, links and codes are taken out of it.
 
 ## Privacy and security
 

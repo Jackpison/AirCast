@@ -16,19 +16,19 @@ object Prompts {
 
     interface Host { fun showPrompt(request: AccessControl.Request?, pin: String?) }
 
-    fun ask(r: AccessControl.Request?) { request = r; update(r != null) }
+    fun ask(r: AccessControl.Request?) { request = r; update(r?.let { "${it.name} wants to connect" }) }
 
     fun pin(p: String?) {
         App.cancel(hidePin)
         pin = p
         if (p != null) App.later(PIN_MS, hidePin)
-        update(p != null)
+        update(p?.let { "A device needs the PIN that AirCast shows" })
     }
 
     fun refresh() { (App.instance.visible as? Host)?.showPrompt(request, pin) }
 
-    private fun update(needed: Boolean) {
-        if (needed && App.instance.visible !is Host) App.instance.show(MainActivity::class.java)
+    private fun update(news: String?) {
+        if (news != null && App.instance.visible !is Host) App.instance.show(MainActivity::class.java, news)
         refresh()
     }
 }

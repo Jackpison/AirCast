@@ -4,8 +4,10 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
 import com.aircast.app.App
+import com.aircast.app.BuildConfig
 import com.aircast.app.NetworkInfo
 import com.aircast.app.Networks
+import com.aircast.app.News
 import com.aircast.app.R
 import com.aircast.app.ReceiverService
 import com.aircast.app.Updater
@@ -63,10 +65,20 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
         ReceiverService.problems.takeIf { it.isNotEmpty() }?.let {
             page.addView(ui.text("Not running: ${it.joinToString(", ")}. Another casting app may be using the same port. Close it, then restart AirCast.", 16f, ui.danger), Ui.wide())
         }
+        if (prefs.unseen && App.isTv && !app.canOpenByItself) page.addView(ui.group().apply {
+            addView(ui.line(R.drawable.ic_settings, "AirCast could not open by itself", "A device tried to connect while it was closed. See how to allow it") {
+                prefs.unseen = false
+                host.allowOpening()
+            }, Ui.wide())
+        }, Ui.wide())
         when (val u = Updater.state) {
-            is Updater.Available -> page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_update, "AirCast ${u.release.version} is ready", if (App.isTv) "Press OK to update" else "Tap to update") { host.update(u.release) }, Ui.wide()) }, Ui.wide())
+            is Updater.Available -> page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_update, "Update available: AirCast ${u.release.version}", if (App.isTv) "Press OK to install it" else "Tap to install it") { host.update(u.release) }, Ui.wide()) }, Ui.wide())
             is Updater.Downloading -> page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_update, "Downloading AirCast ${u.release.version}", null, "${u.percent}%", more = false) {}, Ui.wide()) }, Ui.wide())
-            else -> Unit
+            Updater.Installing -> page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_update, "Installing the update", "Confirm it in the window that Android opens", more = false) {}, Ui.wide()) }, Ui.wide())
+            is Updater.Failed -> u.release?.let { r ->
+                page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_update, "AirCast ${r.version} was not installed", u.message) { host.update(r) }, Ui.wide()) }, Ui.wide())
+            }
+            else -> host.news()?.let { page.addView(it, Ui.wide()) }
         }
     }
 

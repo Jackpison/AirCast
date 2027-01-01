@@ -46,6 +46,20 @@ class ScreenShareService : Service(), CastSender.Listener {
     private var rate: AdaptiveBitrate? = null
     private var size = 0 to 0
     private var ended = false
+    /** Counts the encoders, so that late pictures of a replaced one are not mixed into the next. */
+    @Volatile private var current = 0
+    @Volatile private var pictures = 0
+
+    /** A screen that stands still gives the encoder nothing to make a key frame from. Attaching it again draws it once more. */
+    private val redraw = Runnable {
+        val d = display ?: return@Runnable
+        val e = encoder ?: return@Runnable
+        if (ended || pictures != picturesWhenAsked) return@Runnable
+        d.surface = null
+        d.surface = e.surface
+        e.requestKeyFrame()
+    }
+    private var picturesWhenAsked = 0
 
     private val tick = object : Runnable {
         override fun run() {
@@ -99,14 +113,17 @@ class ScreenShareService : Service(), CastSender.Listener {
     private fun startPicture() {
         val (w, h) = target()
         size = w to h
+        val mine = ++current
         try {
             val top = SurfaceEncoder.bitrateFor(w, h, 60)
             val r = rate ?: AdaptiveBitrate(800_000, top, top / 2).also { rate = it }
             val e = SurfaceEncoder(w, h, 60, r.bitrate, object : SurfaceEncoder.Listener {
                 override fun onPicture(data: ByteArray, ptsUs: Long, key: Boolean, config: ByteArray) {
+                    if (mine != current) return
+                    pictures++
                     sender?.sendVideo(ptsUs, key, if (key) config + data else data)
                 }
-                override fun onFailed(message: String) = finish(message)
+                override fun onFailed(message: String) { if (mine == current) finish(message) }
             })
             val old = encoder
             encoder = e
@@ -165,13 +182,17 @@ class ScreenShareService : Service(), CastSender.Listener {
         App.later(500, tick)
         update(Phase.SHARING, tv!!.name)
     }
-    override fun onKeyFrameNeeded() { encoder?.requestKeyFrame() }
+    override fun onKeyFrameNeeded() {
+        encoder?.requestKeyFrame()
+        App.ui { picturesWhenAsked = pictures; App.cancel(redraw); App.later(300, redraw) }
+    }
     override fun onClosed(error: String?) = finish(error)
 
     private fun finish(error: String?) = App.ui {
         if (ended) return@ui
         ended = true
         App.cancel(tick)
+        App.cancel(redraw)
         pins.offer("")
         (getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).unregisterDisplayListener(turning)
         sender?.close()

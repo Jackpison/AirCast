@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirCast problem report</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script src="/report.js" defer></script>
+</head>
+<body>
+<header><img src="/mark.svg" alt="AirCast"></header>
+<main>
+  <h1><span>AirCast {{VERSION}} on {{DEVICE}}</span>Problem report</h1>
+  <p>Names, addresses, links and codes are taken out. Look through it before you send it.</p>
+  <textarea id="report" readonly rows="12" aria-label="The report">{{REPORT}}</textarea>
+  <div class="row"><a class="button" href="{{ISSUE}}" rel="noreferrer">Report on GitHub</a><button id="copy" class="quiet" hidden>Copy the report</button></div>
+  <p id="result" role="status"></p>
+  <p>GitHub opens with the report filled in, and you add what happened. It needs a free GitHub account, and everyone can read what you post there. To send the report another way, copy it into a message.</p>
+</main>
+<footer></footer>
+</body>
+</html>

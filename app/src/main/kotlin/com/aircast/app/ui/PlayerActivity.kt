@@ -44,6 +44,8 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
     private lateinit var info: TextView
     private lateinit var note: TextView
     private lateinit var bar: LinearLayout
+    private lateinit var controls: View
+    private var barShown = false
     private lateinit var label: TextView
     private val tiles = LinkedHashMap<MirrorSession, SurfaceView>()
     private var selected: MirrorSession? = null
@@ -54,8 +56,9 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
     private var hinted = false
 
     private val hideBar = Runnable { setBar(false) }
-    private val hideNote = Runnable { note.visibility = View.GONE }
+    private val hideNote = Runnable { ui.fade(note, false) }
     private var infoUntil = 0L
+    private var infoShown = false
     private val tick = object : Runnable {
         override fun run() { updateInfo(); progress?.invoke(); App.later(1000, this) }
     }
@@ -73,12 +76,14 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
         root.addView(info, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { setMargins(0, ui.dp(27), ui.dp(32), 0) })
         root.addView(note, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { setMargins(ui.dp(32), ui.dp(27), ui.dp(32), 0) })
         bar.layoutParams = Ui.hug()
-        root.addView(ui.column(label, bar, gap = 12).apply {
+        controls = ui.column(label, bar, gap = 12).apply {
             gravity = Gravity.CENTER
             background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(Color.argb(220, 0, 0, 0), Color.TRANSPARENT))
             setPadding(0, ui.dp(70), 0, ui.dp(30))
-        }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
-        setBar(false)
+            visibility = View.GONE
+        }
+        info.visibility = View.GONE
+        root.addView(controls, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
         root.setOnTouchListener { _, e -> if (e.action == MotionEvent.ACTION_UP) tapped(e.x, e.y); true }
         stage.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) stage.post { arrange() } }
     }
@@ -142,7 +147,7 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
         }
         media.error?.let { say(it) }
         arrange()
-        if (bar.visibility == View.VISIBLE) fillBar()
+        if (barShown) fillBar()
     }
 
     private fun addTile(s: MirrorSession) {
@@ -178,20 +183,20 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
     }
 
     override fun onPictureSize(session: MirrorSession) = arrange()
-    override fun onChanged(session: MirrorSession) { if (bar.visibility == View.VISIBLE) fillBar() }
+    override fun onChanged(session: MirrorSession) { if (barShown) fillBar() }
     override fun onMessage(text: String) = say(text)
 
     private fun say(text: String) {
         note.text = text
-        note.visibility = View.VISIBLE
+        ui.fade(note, true, from = -10)
         App.cancel(hideNote); App.later(4500, hideNote)
     }
 
     private fun updateInfo() {
         val s = selected
         val recording = tiles.keys.any { it.recorder != null }
-        val wanted = s != null && (bar.visibility == View.VISIBLE || recording || (prefs.showSpeed && System.currentTimeMillis() < infoUntil))
-        info.visibility = if (wanted) View.VISIBLE else View.GONE
+        val wanted = s != null && (barShown || recording || (prefs.showSpeed && System.currentTimeMillis() < infoUntil))
+        if (wanted != infoShown) { infoShown = wanted; ui.fade(info, wanted) }
         if (s == null) return
         val (mbps, fps) = s.stats()
         val rec = s.recorder?.let { "   ● REC ${Ui.clock(System.currentTimeMillis() - it.startedAt)}" } ?: ""
@@ -203,14 +208,17 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
     private fun setBar(show: Boolean) {
         App.cancel(hideBar)
         val visible = show && tiles.isNotEmpty()
-        (bar.parent as? View ?: bar).visibility = if (visible) View.VISIBLE else View.GONE
-        bar.visibility = if (visible) View.VISIBLE else View.GONE
+        val before = barShown
+        barShown = visible
+        // On their way out, the controls must not take the remote any more.
+        bar.descendantFocusability = if (visible) android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS else android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
         if (visible) {
             fillBar()
+            if (!before) ui.fade(controls, true, from = 24)
             bar.getChildAt(0)?.requestFocus()
             updateInfo()
             App.later(7000, hideBar)
-        } else bar.removeAllViews()
+        } else if (before) { bar.findFocus()?.clearFocus(); ui.fade(controls, false, from = 24) { if (!barShown) bar.removeAllViews() } }
     }
 
     private fun fillBar(): Unit = bar.keepFocusWhile {
@@ -255,7 +263,7 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
     private fun tapped(x: Float, y: Float) {
         if (tiles.isEmpty()) return
         val hit = tiles.entries.firstOrNull { (_, v) -> x >= v.left && x < v.right && y >= v.top && y < v.bottom }?.key
-        if (hit != null && hit !== selected) { select(hit); setBar(true) } else setBar(bar.visibility != View.VISIBLE)
+        if (hit != null && hit !== selected) { select(hit); setBar(true) } else setBar(!barShown)
     }
 
     private fun chooseTv(s: MirrorSession) {
@@ -354,7 +362,7 @@ class PlayerActivity : PromptActivity(), Hub.Listener, MirrorSession.View {
         val down = e.action == KeyEvent.ACTION_DOWN
         if (isCovered) return super.dispatchKeyEvent(e)
         if (tiles.isNotEmpty()) {
-            val open = bar.visibility == View.VISIBLE
+            val open = barShown
             when (e.keyCode) {
                 KeyEvent.KEYCODE_BACK -> { if (!down) { if (open) setBar(false) else leave("Press Back again to disconnect") { tiles.keys.toList().forEach { it.end() } } }; return true }
                 KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_INFO -> { if (down && e.repeatCount == 0) setBar(!open); return true }

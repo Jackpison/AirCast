@@ -1,6 +1,5 @@
 package com.aircast.desktop
 
-import com.aircast.core.Release
 import com.aircast.core.ScreenLayout
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.glfw.GLFWErrorCallback
@@ -10,7 +9,6 @@ import org.lwjgl.opengl.GL11.*
 import org.lwjgl.system.MemoryUtil.NULL
 import org.lwjgl.system.MemoryUtil
 import java.awt.image.BufferedImage
-import java.net.URI
 import java.nio.channels.FileChannel
 import java.nio.file.StandardOpenOption
 import javax.imageio.ImageIO
@@ -22,6 +20,8 @@ fun main(args: Array<String>) {
     if ("--self-test" in args) exitProcess(SelfTest.run())
     // For the check of the Windows packages, whose programs have no console to print to.
     args.firstOrNull { it.startsWith("--where-settings=") }?.let { java.io.File(it.substringAfter('=')).writeText(Settings.defaultFolder().path); return }
+    // For the same check: installs a file as an update would, without the download.
+    args.firstOrNull { it.startsWith("--install-update=") }?.let { Updater.install(java.io.File(it.substringAfter('='))); exitProcess(0) }
     ProblemReport.listen()
     val settings = Settings()
     // A second copy would fight over the same ports.
@@ -36,6 +36,7 @@ fun main(args: Array<String>) {
 class Window(private val settings: Settings) : Actions {
     private val receiver = Receiver(settings) { ui.changed = true; glfwPostEmptyEvent() }
     private val ui: Interface = Interface(settings, receiver, this)
+    private val updater: Updater = Updater(settings, ui) { glfwSetWindowShouldClose(window, true); glfwPostEmptyEvent() }
     private var window = NULL
     private var fullScreen = false
     private var restore = intArrayOf(100, 100, 1180, 680)
@@ -60,7 +61,7 @@ class Window(private val settings: Settings) : Actions {
         receiver.access.onPin = { ui.pin = it; glfwPostEmptyEvent() }
         receiver.access.onNotice = { ui.say(it); glfwPostEmptyEvent() }
         receiver.start()
-        lookForUpdates()
+        updater.start()
         glfwShowWindow(window)
         val renderer = Renderer()
         while (!glfwWindowShouldClose(window)) frame(renderer)
@@ -174,6 +175,7 @@ class Window(private val settings: Settings) : Actions {
     }
 
     override fun openLink(url: String) { Computer.openLink(url) }
+    override fun update() = updater.press()
     override fun restartReceivers() = receiver.restart()
     override fun copy(text: String) = glfwSetClipboardString(window, text)
 
@@ -184,16 +186,4 @@ class Window(private val settings: Settings) : Actions {
         GLFWImage.malloc(1).use { it.width(image.width).height(image.height).pixels(pixels.flip()); glfwSetWindowIcon(window, it) }
         MemoryUtil.memFree(pixels)
     }
-
-    /** Says so when there is a newer version. Installing it is up to the owner of the computer. */
-    private fun lookForUpdates() = Thread({
-        while (true) {
-            if (settings.updates) runCatching {
-                val c = URI("https://api.github.com/repos/Jackpison/AirCast/releases/latest").toURL().openConnection().apply { connectTimeout = 10_000; readTimeout = 15_000; setRequestProperty("User-Agent", "AirCast") }
-                val v = Release.version(String(c.getInputStream().use { it.readNBytes(1_000_000) }))
-                if (v != null && Release.isNewer(v, Computer.version)) { ui.update = v; glfwPostEmptyEvent() }
-            }
-            Thread.sleep(24 * 3_600_000L)
-        }
-    }, "AirCast-updates").apply { isDaemon = true }.start()
 }

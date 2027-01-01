@@ -23,8 +23,37 @@ class TvScreensTest : Screens(true) {
         tap("Help"); tap("Android phone")
         assertTrue(described().toString(), "QR code for http://192.168.1.20:8080" in described()); shot("tv-help-android")
         press(KeyEvent.KEYCODE_BACK)
-        tap("Something is not working"); assertShows("Problem report"); assertShows(ShareCode.code!!); shot("tv-help-trouble")
-        press(KeyEvent.KEYCODE_BACK); assertNull("the code ends with the page", ShareCode.code)
+        tap("Something is not working"); assertShows("Problem report"); shot("tv-help-trouble")
+        val key = texts().first { "/r/" in it }.substringAfter("/r/")
+        assertTrue("QR code for http://192.168.1.20:8080/r/$key" in described()); assertTrue(SharedFiles.opensReport(key.uppercase()))
+        (activity as MainActivity).refresh(); settle(); assertShows(key) // still the same code after the page was drawn again
+        assertFalse("it opens no files", SharedFiles.check(key))
+        press(KeyEvent.KEYCODE_BACK); assertFalse("the code ends with the page", SharedFiles.opensReport(key))
+    }
+
+    @Test fun `guessing the code of a report ends it`() {
+        val key = ReportLink.open()
+        repeat(50) { assertFalse(ReportLink.check("wrong")) }
+        assertFalse(ReportLink.check(key))
+    }
+
+    private fun installed(first: Long, last: Long) = org.robolectric.Shadows.shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).let { it.firstInstallTime = first; it.lastUpdateTime = last }
+
+    @Test fun `after an update it tells what is new, once`() {
+        val now = System.currentTimeMillis(); val hour = 3_600_000L
+        installed(now - 900 * hour, now - hour); receiving(); open()
+        val line = "New in AirCast ${BuildConfig.VERSION_NAME}"
+        assertShows(line); shot("tv-news-line"); tap(line)
+        com.aircast.core.Release.highlights(BuildConfig.CHANGES).also { assertTrue(it.isNotEmpty()) }.forEach(::assertShows); shot("tv-news")
+        tap("OK"); assertFalse(line in texts()); assertNotNull("the remote still has a place", activity.window.decorView.findFocus())
+        app.prefs.newsSeen = ""; open(); tap(line); tap("All changes"); assertShows("What's new in"); assertTrue(News.waiting().isEmpty())
+    }
+
+    @Test fun `a first install and an old update tell nothing`() {
+        val now = System.currentTimeMillis(); val day = 24 * 3_600_000L
+        for ((first, last) in listOf(now to now, now - 90 * day to now - 8 * day)) {
+            app.prefs.newsSeen = ""; installed(first, last); assertEquals(emptyList<String>(), News.waiting()); assertEquals(BuildConfig.VERSION_NAME, app.prefs.newsSeen)
+        }
     }
 
     private fun described(v: android.view.View = activity.window.decorView): List<String> =
@@ -142,11 +171,60 @@ class TvScreensTest : Screens(true) {
 
     @Test fun `an update is offered on the home screen`() {
         receiving(); open()
-        ReflectionHelpers.setField(Updater, "state", Updater.Available(com.aircast.core.Release("0.2.0", "https://github.com/x", 1, null, "Faster start.")))
+        ReflectionHelpers.setField(Updater, "state", Updater.Available(com.aircast.core.Release("9.9.9", "https://github.com/x", 1, null, "Faster start.")))
         Updater.onChanged!!(); settle()
-        assertShows("AirCast 0.2.0 is ready"); shot("tv-update")
+        assertShows("Update available: AirCast 9.9.9"); assertShows("Update available"); shot("tv-update")
         tap("Settings"); tap("Updates"); assertShows("Faster start."); shot("tv-about")
+        tap("Home")
+        ReflectionHelpers.setField(Updater, "state", Updater.Failed("The download failed.", com.aircast.core.Release("9.9.9", "https://github.com/x", 1, null, "")))
+        Updater.onChanged!!(); settle()
+        assertShows("AirCast 9.9.9 was not installed"); assertShows("The download failed.")
         ReflectionHelpers.setField(Updater, "state", Updater.Idle)
+    }
+
+    @Test fun `says why a question was not seen, and how to change that`() {
+        app.prefs.unseen = false
+        // Another app is in front, and this one may not open over it.
+        val waiting = Thread { app.access.ask("test-device-0002", "Sam's phone", "AirPlay", 2000) }.apply { start() }
+        Thread.sleep(300); settle()
+        assertEquals("Sam's phone wants to connect. Open AirCast.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        waiting.join(4000); settle()
+        receiving(); open()
+        assertShows("AirCast could not open by itself"); shot("tv-unseen")
+        ReflectionHelpers.setStaticField(android.os.Build::class.java, "MANUFACTURER", "Amazon")
+        tap("AirCast could not open by itself")
+        assertShows("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow"); shot("tv-help-firetv")
+        press(KeyEvent.KEYCODE_BACK); tap("Home")
+        assertFalse("said once is enough", texts().any { "could not open by itself" in it })
+    }
+
+    @Test fun `its own name says that it is AirCast, and which one`() {
+        fun number(id: String): String {
+            android.provider.Settings.Secure.putString(app.contentResolver, android.provider.Settings.Secure.ANDROID_ID, id)
+            app.prefs.name = ""
+            return app.prefs.name
+        }
+        val one = number("1f2e3d4c5b6a7988")
+        assertTrue(one, Regex("AirCast-[1-9][0-9]{3}").matches(one))
+        assertEquals(one, app.prefs.announcedName("AirPlay"))
+        assertNotEquals("another TV", one, number("99aabbccddeeff00"))
+        assertEquals("the same TV, installed again", one, number("1f2e3d4c5b6a7988"))
+        app.prefs.name = "Kitchen"
+        assertEquals("a chosen name stays as it is", "Kitchen", app.prefs.name)
+    }
+
+    @Test fun `opening AirCast shows a screen that could not open by itself`() {
+        receiving()
+        val s = Hub.open("Sam's phone", "AirPlay", null) {}!!
+        settle()
+        val started = org.robolectric.Shadows.shadowOf(app)
+        s.view = null // the player of another test may have taken it
+        generateSequence { started.nextStartedActivity }.count() // the first attempt, which Android would have refused
+        open()
+        val now = (generateSequence { started.nextStartedActivity } + generateSequence { org.robolectric.Shadows.shadowOf(activity).nextStartedActivity }).map { it.component?.className }.toList()
+        s.end(); settle()
+        assertTrue("$now", com.aircast.app.ui.PlayerActivity::class.java.name in now)
+        assertTrue(Hub.mirrors.isEmpty())
     }
 
     private fun focused() = activity.window.decorView.findFocus().let { it.contentDescription?.toString() ?: texts(it).joinToString() }

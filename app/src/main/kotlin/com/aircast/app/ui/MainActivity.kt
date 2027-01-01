@@ -17,6 +17,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.aircast.app.App
+import com.aircast.app.News
+import com.aircast.app.BuildConfig
 import com.aircast.app.R
 import com.aircast.app.ReceiverService
 import com.aircast.app.Updater
@@ -84,6 +86,8 @@ class MainActivity : PromptActivity(), Hub.Listener {
         Updater.onChanged = { if (section == Section.HOME || section == Section.SETTINGS) refresh() else paintStatus() }
         refresh()
         (page as? SharePage)?.search()
+        // Something may be waiting to be seen, because AirCast was not allowed to open by itself.
+        if (Hub.mirrors.any { it.view == null }) App.instance.show(PlayerActivity::class.java)
     }
 
     override fun onResume() {
@@ -179,7 +183,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
         val (line, detail) = when {
             Hub.mirrors.any { it.recorder != null } -> "Recording" to Hub.mirrors.first { it.recorder != null }.name
             !Hub.isIdle -> "Playing now" to Hub.mirrors.joinToString { it.name }.ifEmpty { "Media" }
-            update != null -> "Update ready" to "Version ${update.version}"
+            update != null -> "Update available" to "Version ${update.version}"
             section == Section.HOME && ReceiverService.running != null -> return // the banner says it already
             ReceiverService.webAddress != null -> "Ready" to prefs.name
             else -> "Not receiving" to ""
@@ -231,6 +235,25 @@ class MainActivity : PromptActivity(), Hub.Listener {
     override fun onUncovered() { if (stale) { stale = false; page.refresh() } }
 
     // --- Things Android has to answer ---
+
+    /** Leads to the permission to open over other apps. Fire TV has no menu for it, so there the guide helps. */
+    fun allowOpening() {
+        val asked = !Build.MANUFACTURER.equals("Amazon", true) && runCatching {
+            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))
+        }.isSuccess
+        if (!asked) open(Section.HELP, "firetv")
+    }
+
+    /** A line that tells what the last update brought, or null when there is nothing to tell. */
+    fun news(): View? = News.waiting().takeIf { it.isNotEmpty() }?.let { news ->
+        ui.group().apply {
+            addView(ui.line(R.drawable.ic_update, "New in AirCast ${BuildConfig.VERSION_NAME}", "See what changed with this update") {
+                sheet.news("New in ${BuildConfig.VERSION_NAME}", news) { open(Section.SETTINGS, "Updates") }
+                News.seen()
+                refresh() // once the news are closed
+            }, Ui.wide())
+        }
+    }
 
     fun update(release: Release) {
         if (Updater.mayInstall(this)) { Updater.install(this, release); return }

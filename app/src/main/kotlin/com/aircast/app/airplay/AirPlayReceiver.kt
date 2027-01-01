@@ -74,7 +74,7 @@ class AirPlayReceiver(private val app: App, private val address: java.net.InetAd
     override fun video(data: ByteArray, ptsUs: Long, h265: Boolean) {
         if (approval.hold(data.size) { video(data, ptsUs, h265) }) return
         if (refusedMirror) return
-        val s = session ?: Hub.open(client, "AirPlay", askKeyFrame = {}, disconnect = ::drop).also {
+        val s = session ?: Hub.open(client, "AirPlay", askKeyFrame = null, disconnect = ::drop).also {
             session = it
             if (it == null) { refusedMirror = true; drop(); return }
             stopMusic()

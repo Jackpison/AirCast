@@ -10,7 +10,8 @@ import java.util.concurrent.atomic.AtomicLong
 class MirrorSession(
     val name: String,
     val via: String,
-    private val askKeyFrame: () -> Unit,
+    /** Null when the sender cannot be asked, such as an iPhone. */
+    private val askKeyFrame: (() -> Unit)?,
     /** Ends the connection to the sender. */
     private val disconnect: () -> Unit,
 ) {
@@ -56,14 +57,14 @@ class MirrorSession(
 
     private val audio = lazy { AudioOutput().also { it.setMuted(muted); hasAudio = true; App.ui { view?.onChanged(this) } } }
 
-    private val decoder = VideoDecoder(!prefs.hardware, object : VideoDecoder.Listener {
+    private val decoder = VideoDecoder(!prefs.hardware, askKeyFrame != null, object : VideoDecoder.Listener {
         override fun onPictureSize(width: Int, height: Int) {
             if (width == pictureWidth && height == pictureHeight) return
             pictureWidth = width; pictureHeight = height
             App.ui { stage?.setPicture(width, height); view?.onPictureSize(this@MirrorSession) }
         }
         override fun onFrameShown() { frames.incrementAndGet() }
-        override fun onKeyFrameNeeded() = askKeyFrame()
+        override fun onKeyFrameNeeded() { askKeyFrame?.invoke() }
         override fun onDecoderFailed(message: String) = App.ui { view?.onMessage(message); end() }
     })
 
@@ -111,6 +112,7 @@ class MirrorSession(
         surfaceWidth = width; surfaceHeight = height
         if (surface === s) return
         surface = s
+        if (opening != null) return // the stage takes it over in a moment
         val g = stage
         if (g == null) decoder.setSurface(s)
         else { display?.let { g.remove(it) }; display = g.add(s, width, height, timed = false) }
@@ -119,6 +121,7 @@ class MirrorSession(
     fun detach(s: Surface) {
         if (surface !== s) return
         surface = null
+        if (opening != null) return
         val g = stage
         if (g == null) decoder.setSurface(null) else display?.let { g.remove(it); display = null }
     }
@@ -133,7 +136,12 @@ class MirrorSession(
         val g = GlStage()
         g.open(pictureWidth.coerceAtLeast(16), pictureHeight.coerceAtLeast(16)) { input ->
             App.ui {
-                if (ended || input == null) { opening = null; g.close(); if (input == null) view?.onMessage("This device cannot do that"); return@ui }
+                if (ended || input == null) {
+                    opening = null
+                    g.close()
+                    if (!ended) { view?.onMessage("This device cannot do that"); if (surface !== screen) decoder.setSurface(surface) }
+                    return@ui
+                }
                 decoder.setSurface(input, pace = true) {
                     App.ui {
                         opening = null

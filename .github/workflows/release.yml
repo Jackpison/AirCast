@@ -125,7 +125,7 @@ jobs:
     needs: [publish, linux]
     uses: ./.github/workflows/add-package.yml
     permissions: { contents: write }
-    with: { os: ubuntu-22.04, files: Linux.AppImage Linux.deb }
+    with: { os: ubuntu-22.04, files: Linux.AppImage Linux.AppImage.zsync Linux.deb }
 
   raspberry-pi:
     name: Raspberry Pi

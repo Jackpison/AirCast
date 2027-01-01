@@ -4,6 +4,30 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
+## [0.4.0] - 2027-01-01
+
+### Added
+
+- **Linux and Steam Deck: the AppImage can be updated** with AppImageUpdate, Gear Lever and similar apps, which download only what changed. This works from this version on, so download it by hand once more.
+- **Windows: AirCast installs new versions itself**, for the installed and the portable version. This also starts with this version, so download it by hand once more.
+- **A problem report in one scan.** Help › Something is not working shows a code. Scan it with a phone, and the report opens there, ready to copy or to send to GitHub. Nothing is sent before you press the button. The code works only while that page is open on the TV.
+- **AirCast tells you what an update brought.** After an update, the first page has a line that opens the most important changes.
+- **The TV says so when it missed someone.** If a device wants to connect while another app is open and AirCast may not come up by itself, a short message appears, and the home page explains how to allow it.
+
+### Changed
+
+- **A TV now introduces itself as "AirCast-" and a number**, such as AirCast-4821, instead of only "Fire TV". That is easy to recognise on an iPhone, and tells two TVs apart. A name you chose yourself stays as it is.
+- Smoother: questions, pop-ups, the player's controls and messages now fade and slide instead of jumping.
+
+### Fixed
+
+- **Sharing an Android phone: the picture should no longer freeze** on the TV when the phone shows something that does not move, such as a photo, or after turning the phone. The same goes for a picture sent on to a second TV.
+- **iPhone: no more black screen when connecting again quickly.** If the TV's video chip is still busy with the connection before, AirCast now waits for it and keeps the first picture. If a picture is lost for good, the connection ends with a message instead of staying black.
+- A screen that arrived while AirCast could not open by itself now appears as soon as AirCast is opened.
+- Starting to rotate, record or send to a second TV could leave the screen black if the picture changed at the same moment.
+- A new version stays on the home page until it is installed. Before, the notice was gone after restarting AirCast, or when the update did not work. It now says "Update available", and why an update failed.
+- Help › Opening by itself on Fire TV named the wrong app in its command, so the command had no effect.
+
 ## [0.3.2] - 2026-12-29
 
 ### Fixed
