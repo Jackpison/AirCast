@@ -161,7 +161,19 @@ article p { color: var(--soft); margin-top: 9px; }
 /* The wave once more, inside the name */
 footer { margin-top: 150px; padding: 0 24px 56px; overflow: hidden; text-align: center; font-size: 16px; }
 .big { margin: 0 0 30px; font: 750 29vw/.8 var(--display); letter-spacing: -.065em; color: #2b2822; white-space: nowrap; }
-@supports ((-webkit-background-clip: text) or (background-clip: text)) { .big { color: transparent; background: #2b2822 url(img/wave.webp) center / cover; -webkit-background-clip: text; background-clip: text; padding: .06em 0 .14em; } }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) { .big p { color: transparent; background: #2b2822 url(img/wave.webp) center / cover; -webkit-background-clip: text; background-clip: text; } }
+.big p { margin: 0; padding: .06em 0 .14em; }
+.big video, .big i { display: none; }
+/* The wave flows inside the letters: the darker of the video and a dark sheet with white letters. */
+@supports (mix-blend-mode: darken) {
+  @media (prefers-reduced-motion: no-preference) {
+    .js .big { position: relative; isolation: isolate; overflow: hidden; }
+    .js .big video, .js .big i { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    .js .big video { object-fit: cover; }
+    .js .big i { background: #161512; mix-blend-mode: lighten; }
+    .js .big p { position: relative; color: #fff; background: #0a0a0a; -webkit-background-clip: border-box; background-clip: border-box; mix-blend-mode: darken; }
+  }
+}
 .more a { display: inline-block; padding: 8px 0; margin: 8px 14px 0; }
 .legal { color: var(--soft); font-size: 14px; max-width: 66ch; margin: 22px auto 0; }
 

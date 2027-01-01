@@ -20,10 +20,17 @@ if (/Android/.test(navigator.userAgent) && !/TV|AFT|BRAVIA|Shield/i.test(navigat
   first.textContent = "Download for Android";
 }
 
-// The wave moves while it can be seen, and the upper floor lifts off as the house scrolls away.
-const hero = document.getElementById("hero"), wave = document.getElementById("wave");
+// The waves move while they can be seen, and the upper floor lifts off as the house scrolls away.
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  if (window.IntersectionObserver) new IntersectionObserver(([e]) => { if (e.isIntersecting) { const p = wave.play(); if (p) p.catch(() => {}); } else wave.pause(); }).observe(hero);
+  const hero = document.getElementById("hero");
+  if (window.IntersectionObserver) {
+    const watch = new IntersectionObserver((seen) => seen.forEach(({ target, isIntersecting }) => {
+      if (!isIntersecting) return target.pause();
+      const playing = target.play();
+      if (playing) playing.catch(() => {});
+    }));
+    document.querySelectorAll("video").forEach((v) => watch.observe(v));
+  }
   let waiting = false;
   addEventListener("scroll", () => {
     if (waiting) return;

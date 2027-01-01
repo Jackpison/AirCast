@@ -4,8 +4,10 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
 import com.aircast.app.App
+import com.aircast.app.BuildConfig
 import com.aircast.app.NetworkInfo
 import com.aircast.app.Networks
+import com.aircast.app.News
 import com.aircast.app.R
 import com.aircast.app.ReceiverService
 import com.aircast.app.Updater
@@ -76,7 +78,7 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
             is Updater.Failed -> u.release?.let { r ->
                 page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_update, "AirCast ${r.version} was not installed", u.message) { host.update(r) }, Ui.wide()) }, Ui.wide())
             }
-            else -> Unit
+            else -> host.news()?.let { page.addView(it, Ui.wide()) }
         }
     }
 

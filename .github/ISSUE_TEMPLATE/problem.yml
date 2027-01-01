@@ -39,7 +39,7 @@ body:
     id: report
     attributes:
       label: Report from the app
-      description: Under Help › Something is not working. AirCast takes names, addresses and codes out of it, but everyone can read this page, so look through it before you paste it.
+      description: Under Help › Something is not working. On a TV, scan the code there, and the report fills itself in. AirCast takes names, addresses and codes out of it, but everyone can read this page, so look through it before you paste it.
       render: text
     validations:
       required: false

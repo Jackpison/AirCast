@@ -59,6 +59,18 @@ class Sheet(private val host: PromptActivity) {
         done.post { done.requestFocus() }
     }
 
+    fun news(title: String, points: List<String>, more: () -> Unit) {
+        val done = ui.button("OK", primary = true) { close() }
+        val body = ui.column(ui.display(title, 24f), gap = 14)
+        points.forEach { p -> body.addView(LinearLayout(host).apply {
+            addView(ui.text("•", 16f, ui.accent), LinearLayout.LayoutParams(ui.dp(20), WRAP_CONTENT))
+            addView(ui.text(p, 16f, ui.soft), Ui.share())
+        }, Ui.wide()) }
+        body.addView(ui.row(done, ui.button("All changes") { close(); more() }, gap = 12).apply { setPadding(0, ui.dp(8), 0, 0) })
+        open(body)
+        done.post { done.requestFocus() }
+    }
+
     fun confirm(title: String, detail: String?, yes: String, no: String = "Cancel", action: () -> Unit) {
         val go = ui.button(yes, primary = true) { close(); action() }
         val stay = ui.button(no) { close() }

@@ -13,6 +13,11 @@ data class Release(val version: String, val url: String, val size: Long, val sha
             .joinToString("\n") { it.replace(HEADING, "").replace(BULLET, "• ").replace(LINK, "$1").replace("**", "").replace("`", "") }
             .replace(BLANK_LINES, "\n\n").trim()
 
+        /** The headlines of a version: what each point says in bold. What only concerns computers is left out. */
+        fun highlights(notes: String): List<String> = LEAD.findAll(notes).map { it.groupValues[1].trim().trimEnd('.', ':') }
+            .filterNot { l -> listOf("Windows", "Linux", "Mac", "Raspberry").any(l::startsWith) }.toList()
+
+        private val LEAD = Regex("""^[-*] \*\*(.+?)\*\*""", RegexOption.MULTILINE)
         private val HEADING = Regex("^#+ +")
         private val BULLET = Regex("^ *[-*] +")
         private val LINK = Regex("""\[([^\]]*)]\([^)]*\)""")

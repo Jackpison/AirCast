@@ -28,4 +28,15 @@ class ReportTest {
             assertEquals(text, Report.clean(text, names))
         assertEquals("== App\nAirCast 0.3.0\n\n== Log\nnothing", Report.write(listOf(Report.Part("App", listOf("AirCast 0.3.0")), Report.Part("Log", emptyList())), names))
     }
+
+    @Test fun `a link to GitHub stays short, and keeps the last messages whole`() {
+        val lines = (1..300).map { "12:00:%02d message %d äöü “quoted” & more".format(it % 60, it) }
+        val link = Report.issue(Report.write(listOf(Report.Part("AirCast", listOf("0.4.0")), Report.Part("Messages", lines)), emptyList()), "0.4.0", "Amazon AFTKA")
+        assertTrue("${link.length}", link.length in 3000..4000)
+        val text = java.net.URLDecoder.decode(link.substringAfter("&report="), "UTF-8")
+        assertTrue(text.startsWith("== AirCast\n0.4.0\n\n== Messages\n12:00:")); assertTrue(text.endsWith(lines.last())); assertFalse('\uFFFD' in text)
+        // Even without messages to leave out.
+        val long = Report.issue("== AirCast\n" + "ä".repeat(5000), "0.4.0", "TV")
+        assertTrue(long.length <= 4000); assertFalse(Regex("%[0-9A-F]?$").containsMatchIn(long))
+    }
 }

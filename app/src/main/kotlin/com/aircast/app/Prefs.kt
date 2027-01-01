@@ -60,6 +60,8 @@ class Prefs(private val context: Context) {
     var updateCheck by Flag("updateCheck", true)
     var updateCheckedAt by Number("updateCheckedAt", 0) // hours since 1970
     var updateFound by Text("updateFound") { BuildConfig.VERSION_NAME }
+    /** The version whose news were opened, or that AirCast started with. */
+    var newsSeen by Text("newsSeen") { "" }
     var shareQuality by Number("shareQuality", 1080)
 
     private fun defaultName(): String {

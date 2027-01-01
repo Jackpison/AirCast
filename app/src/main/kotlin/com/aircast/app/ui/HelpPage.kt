@@ -7,7 +7,8 @@ import com.aircast.app.Networks
 import com.aircast.app.ProblemReport
 import com.aircast.app.R
 import com.aircast.app.ReceiverService
-import com.aircast.app.ShareCode
+import com.aircast.app.ReportLink
+import com.aircast.core.WebPages
 
 /** A short guide for each kind of device. */
 class HelpPage(host: MainActivity, private var topic: String?) : ColumnPage(host) {
@@ -15,7 +16,7 @@ class HelpPage(host: MainActivity, private var topic: String?) : ColumnPage(host
 
     override val canGoBack get() = topic != null
     override fun back() = (topic != null).also { if (it) go(null) }
-    private fun go(t: String?) { ShareCode.close(); topic = t; renew(); host.focusPage() }
+    private fun go(t: String?) { close(); topic = t; renew(); host.focusPage() }
 
     override fun build(): LinearLayout {
         val guides = guides()
@@ -49,18 +50,28 @@ class HelpPage(host: MainActivity, private var topic: String?) : ColumnPage(host
         return page
     }
 
-    /** For somebody who helps from afar. A phone can send it on; a TV shows it to a browser. */
+    private var key: String? = null // the page is drawn again whenever something changes, and the code must stay the same
+
+    /** For somebody who helps from afar. A phone can send it on; a TV shows a code that opens it on a phone. */
     private fun report(page: LinearLayout) {
         page.addView(ui.section("Problem report"))
         val card = ui.card(ui.text("If it still does not work, send this to whoever helps you. It holds versions, settings and recent messages. Names, addresses, links and codes are taken out.", 16f, ui.soft), gap = 14)
-        val address = ReceiverService.webAddress?.takeIf { ReceiverService.secureAddress != null }
+        val address = ReceiverService.webAddress
         if (!App.isTv) card.addView(ui.row(ui.button("Copy", primary = true) { withReport(::copy) }, ui.button("Send") { withReport(::send) }, gap = 12))
-        else if (address != null) card.addView(ui.text("On a phone or computer, open $address, choose Files, enter ${ShareCode.code ?: ShareCode.open()}, then open the report.", 18f, weight = 500))
-        else card.addView(ui.text("To read it on a phone or computer, turn on receiving and “Android and browsers” in Settings.", 16f, ui.muted))
+        else if (address != null) {
+            val link = address + WebPages.REPORT + (key ?: ReportLink.open().also { key = it })
+            val words = ui.column(ui.text("Scan this with a phone on the same Wi-Fi", 20f, weight = 600), ui.text("The report opens there, ready to send. It works while this page is open.", 16f, ui.soft),
+                ui.text("Or type $link", 16f, ui.muted), gap = 8)
+            card.addView(LinearLayout(host).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                addView(ui.qr("http://$link", 150).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = ui.dp(28) })
+                addView(words, Ui.share())
+            }, Ui.wide())
+        } else card.addView(ui.text("Connect this TV to Wi-Fi to open the report on a phone.", 16f, ui.muted))
         page.addView(card, Ui.wide())
     }
 
-    override fun close() = ShareCode.close()
+    override fun close() { key = null; ReportLink.close() }
 
     private fun withReport(use: (String) -> Unit) = App.background { val r = ProblemReport.write(); App.ui { if (!host.isDestroyed) use(r) } }
 

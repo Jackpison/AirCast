@@ -23,8 +23,37 @@ class TvScreensTest : Screens(true) {
         tap("Help"); tap("Android phone")
         assertTrue(described().toString(), "QR code for http://192.168.1.20:8080" in described()); shot("tv-help-android")
         press(KeyEvent.KEYCODE_BACK)
-        tap("Something is not working"); assertShows("Problem report"); assertShows(ShareCode.code!!); shot("tv-help-trouble")
-        press(KeyEvent.KEYCODE_BACK); assertNull("the code ends with the page", ShareCode.code)
+        tap("Something is not working"); assertShows("Problem report"); shot("tv-help-trouble")
+        val key = texts().first { "/r/" in it }.substringAfter("/r/")
+        assertTrue("QR code for http://192.168.1.20:8080/r/$key" in described()); assertTrue(SharedFiles.opensReport(key.uppercase()))
+        (activity as MainActivity).refresh(); settle(); assertShows(key) // still the same code after the page was drawn again
+        assertFalse("it opens no files", SharedFiles.check(key))
+        press(KeyEvent.KEYCODE_BACK); assertFalse("the code ends with the page", SharedFiles.opensReport(key))
+    }
+
+    @Test fun `guessing the code of a report ends it`() {
+        val key = ReportLink.open()
+        repeat(50) { assertFalse(ReportLink.check("wrong")) }
+        assertFalse(ReportLink.check(key))
+    }
+
+    private fun installed(first: Long, last: Long) = org.robolectric.Shadows.shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).let { it.firstInstallTime = first; it.lastUpdateTime = last }
+
+    @Test fun `after an update it tells what is new, once`() {
+        val now = System.currentTimeMillis(); val hour = 3_600_000L
+        installed(now - 900 * hour, now - hour); receiving(); open()
+        val line = "New in AirCast ${BuildConfig.VERSION_NAME}"
+        assertShows(line); shot("tv-news-line"); tap(line)
+        com.aircast.core.Release.highlights(BuildConfig.CHANGES).also { assertTrue(it.isNotEmpty()) }.forEach(::assertShows); shot("tv-news")
+        tap("OK"); assertFalse(line in texts()); assertNotNull("the remote still has a place", activity.window.decorView.findFocus())
+        app.prefs.newsSeen = ""; open(); tap(line); tap("All changes"); assertShows("What's new in"); assertTrue(News.waiting().isEmpty())
+    }
+
+    @Test fun `a first install and an old update tell nothing`() {
+        val now = System.currentTimeMillis(); val day = 24 * 3_600_000L
+        for ((first, last) in listOf(now to now, now - 90 * day to now - 8 * day)) {
+            app.prefs.newsSeen = ""; installed(first, last); assertEquals(emptyList<String>(), News.waiting()); assertEquals(BuildConfig.VERSION_NAME, app.prefs.newsSeen)
+        }
     }
 
     private fun described(v: android.view.View = activity.window.decorView): List<String> =
