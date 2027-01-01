@@ -80,6 +80,15 @@ Up to four screens fit together by their shape. Press OK on the remote to choose
 
 The second TV, media servers and subtitles are only in the TV app.
 
+## New in 0.4.0
+
+- **A name you recognise:** your TV calls itself AirCast and a number, such as AirCast-4821, instead of only “Fire TV”. A name you chose stays.
+- **A fix for frozen photos:** an Android phone's picture should no longer stop on a photo, or after turning the phone. The same goes for a second TV.
+- **iPhones reconnect cleanly:** connecting again quickly no longer leaves the screen black.
+- **The TV tells you what it missed:** if a phone could not get through while another app was open, the TV says so, and how to change that.
+- **Smoother everywhere:** questions, pop-ups and the player's controls fade and slide.
+- **Windows and Linux update too:** AirCast installs new versions on Windows itself. On Linux, AppImageUpdate and Gear Lever can do it.
+
 ## Download
 
 Use the buttons at the top, or take a file from the [latest release](../../releases/latest).
