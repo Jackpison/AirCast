@@ -13,7 +13,7 @@ How to build AirCast, test it and publish a version. To use the app, start with 
 - `scripts/`: building, packaging and release notes
 - `assets/`: how the artwork is made
 - `third_party/`: the AirPlay library and its dependencies, listed in `third_party/README.md`
-- `docs/`: the website. `node assets/banner.js` redraws the two pictures in the README from it
+- `docs/`: the website. `node assets/banner.js` redraws the two pictures in the README from it, and `node assets/scenes.js <folder>` the scenes on its screens
 
 ## Build
 
@@ -84,11 +84,11 @@ GitHub then writes the title and notes from the changelog, and adds each app as 
 | Browser sharing | In real Chromium against the real receiver code, with picture, sound and PIN |
 | Connecting and leaving | A simulated iPhone connects 20 times and leaves in five ways, half of the time coming straight back |
 | DLNA, access control, recording layout, sync | Unit tests |
-| Windows, Mac, Linux and Raspberry Pi | Built, tested and started on each system by GitHub, including a recording. The Windows installer installs, updates and uninstalls there, and the portable zip keeps its settings in its folder. On Linux, a simulated iPhone's picture and sound were played too |
+| Windows, Mac, Linux and Raspberry Pi | Built, tested and started on each system by GitHub, including a recording. The Windows installer installs, updates and uninstalls there, and the portable zip keeps its settings in its folder. Both replace themselves the way the update button does, and the portable version stays whole when that fails. The download before it has been tried only in parts On Linux, a simulated iPhone's picture and sound were played too |
 | Scanning a code | The codes that TV and computer draw are read back, also noisy, dim, turned and light on dark. With a real camera: **not yet** |
 | Problem report | What is private is taken out: names, addresses, links, codes and ids |
 | Every screen of the app, on TV and phone | Rendered and driven with a simulated remote |
 | The whole app on an emulated Android 11 TV | A simulated iPhone was approved with the remote, and its picture and sound played; an older version found, downloaded and installed an update |
 | Real iPhone 15 Pro Max to a Fire TV Stick and an Android TV | Picture and sound work well with 0.2.0 on the Fire TV Stick. The quicker video start of 0.2.1 is **not yet** confirmed there |
-| Real Android phone to a Fire TV Stick | The phone found the TV once the TV had 0.2.2. Sharing the screen from it is **not yet** confirmed |
+| Real Galaxy S23 FE to a Fire TV Stick | Picture and sound work with 0.3.2 |
 | Real Windows PC, Mac, Steam Deck and Raspberry Pi | **Not yet** |

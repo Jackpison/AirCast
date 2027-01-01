@@ -32,7 +32,8 @@ object Updater {
     data class Available(val release: Release) : State
     data class Downloading(val release: Release, val percent: Int) : State
     data object Installing : State
-    data class Failed(val message: String) : State
+    /** [release] is the update that could not be installed, or null if only the look for one failed. */
+    data class Failed(val message: String, val release: Release? = null) : State
 
     private const val LATEST = "https://api.github.com/repos/Jackpison/AirCast/releases/latest"
     private const val MAX_APK = 100_000_000L
@@ -43,15 +44,16 @@ object Updater {
 
     var state: State = Idle; private set
     var onChanged: (() -> Unit)? = null
+    @Volatile private var offered: Release? = null
 
     private fun set(s: State) = App.ui { state = s; onChanged?.invoke() }
 
-    /** Looks at most once a day, and only while the app is open. */
+    /** Looks at most once a day, and only while the app is open. A version already found is looked up again after every start. */
     fun checkDaily() {
         val prefs = App.instance.prefs
         val hour = (System.currentTimeMillis() / 3_600_000).toInt()
-        if (!prefs.updateCheck || state != Idle || hour - prefs.updateCheckedAt < 24) return
-        prefs.updateCheckedAt = hour
+        val waiting = Release.isNewer(prefs.updateFound, BuildConfig.VERSION_NAME)
+        if (!prefs.updateCheck || (state != Idle && state !is Available) || (hour - prefs.updateCheckedAt < 24 && (state is Available || !waiting))) return
         check(quiet = true)
     }
 
@@ -60,8 +62,11 @@ object Updater {
         if (!quiet) set(Checking)
         App.background {
             val result = try {
-                val release = connect(LATEST).run { if (responseCode == 404) null else Release.parse(String(read(1_000_000)), kinds) }
-                if (release != null && Release.isNewer(release.version, BuildConfig.VERSION_NAME)) Available(release) else UpToDate
+                val release = connect(LATEST).run { if (responseCode == 404) null else Release.parse(String(read(1_000_000)), kinds.map { "$it.apk" }) }
+                (if (release != null && Release.isNewer(release.version, BuildConfig.VERSION_NAME)) Available(release).also { offered = release } else UpToDate).also {
+                    App.instance.prefs.updateCheckedAt = (System.currentTimeMillis() / 3_600_000).toInt()
+                    App.instance.prefs.updateFound = (it as? Available)?.release?.version ?: BuildConfig.VERSION_NAME
+                }
             } catch (e: IOException) {
                 Failed("Could not reach GitHub. Check the internet connection.")
             }
@@ -77,6 +82,7 @@ object Updater {
     fun install(c: Context, release: Release) {
         if (state is Downloading || state is Installing) return
         val app = c.applicationContext
+        offered = release
         set(Downloading(release, 0))
         App.background {
             val file = File(app.cacheDir, "update.apk")
@@ -87,7 +93,7 @@ object Updater {
                 commit(app, file)
             } catch (e: Exception) {
                 Log.w("AirCast", "Update failed", e)
-                set(Failed(if (e is Refused) e.message!! else "The download failed. Please try again."))
+                set(Failed(if (e is Refused) e.message!! else "The download failed. Please try again.", release))
             } finally {
                 file.delete()
             }
@@ -111,7 +117,7 @@ object Updater {
 
     private fun download(release: Release, file: File) {
         val hash = MessageDigest.getInstance("SHA-256")
-        val c = connect(release.apkUrl)
+        val c = connect(release.url)
         if (c.responseCode != 200) throw IOException("GitHub answered ${c.responseCode}")
         var total = 0L
         var shown = 0
@@ -125,7 +131,8 @@ object Updater {
                     if (total > MAX_APK) throw IOException("Too much data")
                     out.write(buffer, 0, n); hash.update(buffer, 0, n)
                     val percent = if (release.size > 0) (total * 100 / release.size).toInt().coerceAtMost(100) else 0
-                    if (percent != shown) { shown = percent; set(Downloading(release, percent)) }
+                    if (percent >= shown + 5 || percent == 100 && shown < 100) { // every step redraws the page
+                        shown = percent; set(Downloading(release, percent)) }
                 }
             }
         }
@@ -180,13 +187,13 @@ object Updater {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     @Suppress("DEPRECATION") val confirm = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
                     runCatching { (App.instance.visible ?: c).startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        .onFailure { set(Failed("Android did not open its installer. Open AirCast and try again.")) }
+                        .onFailure { set(Failed("Android did not open its installer. Open AirCast and try again.", offered)) }
                 }
                 PackageInstaller.STATUS_SUCCESS -> set(UpToDate)
-                PackageInstaller.STATUS_FAILURE_ABORTED -> set(Idle)
+                PackageInstaller.STATUS_FAILURE_ABORTED -> set(offered?.let(::Available) ?: Idle) // not now
                 else -> {
                     Log.w("AirCast", "Installer said $status: ${i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
-                    set(Failed(if (status == PackageInstaller.STATUS_FAILURE_STORAGE) "There is not enough free storage for the update." else "Android could not install the update."))
+                    set(Failed(if (status == PackageInstaller.STATUS_FAILURE_STORAGE) "There is not enough free storage for the update." else "Android could not install the update.", offered))
                 }
             }
         }

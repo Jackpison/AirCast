@@ -1,0 +1,45 @@
+name: Something does not work
+description: The phone does not find the TV, no picture, no sound, AirCast does not install, and so on
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for telling me. Short answers are fine.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, and what did you see? Write down any message word for word. A photo of the TV helps, but check that it shows nothing private.
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: Which TV, stick or computer shows the picture?
+      description: "On Fire TV: Settings › My Fire TV › About shows the model and the Fire OS version."
+      placeholder: Fire TV Stick 4K Max, Fire OS 8
+    validations:
+      required: true
+  - type: input
+    id: sender
+    attributes:
+      label: Which device do you share from?
+      placeholder: iPhone 15, iOS 26, with Screen Mirroring
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version of AirCast?
+      description: It is under Settings › Updates. If it does not install, the name of the file you downloaded.
+      placeholder: 0.4.0
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from the app
+      description: Under Help › Something is not working. AirCast takes names, addresses and codes out of it, but everyone can read this page, so look through it before you paste it.
+      render: text
+    validations:
+      required: false

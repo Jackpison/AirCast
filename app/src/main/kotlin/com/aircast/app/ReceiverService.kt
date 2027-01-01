@@ -107,7 +107,7 @@ class ReceiverService : Service() {
         super.onDestroy()
     }
 
-    private fun restart() { stopAll(); startAll() }
+    private fun restart() { stopAll(); startAll(); if (!stopping) foreground() } // the name may be new
 
     private fun startAll() {
         if (stopping) return

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Does AirCast run on my Fire TV Stick?
+    url: https://jackpison.github.io/AirCast/#sticks
+    about: A list of the models that work, and those that cannot

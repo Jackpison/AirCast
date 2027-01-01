@@ -59,9 +59,9 @@ The TV and Android apps come first. Files for computers follow, each as soon as 
 
 ### What works where
 
-- **Tried on real devices:** a Fire TV Stick with Fire OS 8 and an Android TV, with an iPhone.
+- **Tried on real devices:** a Fire TV Stick with Fire OS 8 and an Android TV, with an iPhone and a Galaxy S23 FE.
 - **Should work, not tried yet:** everything else in the tables above. If something fails, please [tell us]($repo/issues) the device and what you saw.
-- **Does not run on:** Fire TV Sticks with Vega OS (Settings › My Fire TV › About shows a version that starts with "1."), Samsung, LG and Roku TVs, and Apple TV. Connect a computer or an Android TV box to those.
+- **Does not run on:** Fire TV Sticks with Vega OS ([which ones?](https://jackpison.github.io/AirCast/#sticks)), Samsung, LG and Roku TVs, and Apple TV. Connect a computer or an Android TV box to those.
 
 On a TV, open \`jackpison.github.io/AirCast\` in the Downloader app. If AirCast is there already, it offers new versions by itself. The [README]($repo#install) has every step. The \`.zsync\` file is only for apps that update AppImages. Checksums: $(get checksums.txt "checksums.txt").
 NOTES

@@ -4,7 +4,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /** A published version of AirCast, as GitHub describes it. */
-data class Release(val version: String, val apkUrl: String, val size: Long, val sha256: String?, val notes: String) {
+data class Release(val version: String, val url: String, val size: Long, val sha256: String?, val notes: String) {
     /** What changed, without Markdown symbols or the install steps, which are of no use in the app. */
     val changes get() = plain(notes)
 
@@ -19,22 +19,22 @@ data class Release(val version: String, val apkUrl: String, val size: Long, val 
         private val BLANK_LINES = Regex("\n{3,}")
 
         /**
-         * Reads GitHub's "latest release" answer. Null when it has no APK that we would trust to download.
-         * [kinds] are the files that suit this device, the best first, such as "TV-arm32" for AirCast-0.2.2-TV-arm32.apk.
+         * Reads GitHub's "latest release" answer. Null when it has no file that we would trust to download.
+         * [files] are the ones that suit this device, the best first, such as "TV-arm32.apk" for AirCast-0.2.2-TV-arm32.apk.
          */
-        fun parse(json: String, kinds: List<String>): Release? = try {
+        fun parse(json: String, files: List<String>): Release? = try {
             val o = JSONObject(json)
             val version = o.getString("tag_name").removePrefix("v")
             val assets = o.getJSONArray("assets")
-            val files = (0 until assets.length()).map { assets.getJSONObject(it) }.associateBy { it.optString("name") }
-            val apk = kinds.firstNotNullOfOrNull { files["AirCast-$version-$it.apk"] }
-            val url = apk?.optString("browser_download_url").orEmpty()
-            if (apk == null || o.optBoolean("draft") || !url.startsWith("https://github.com/")) null
-            else Release(version, url, apk.optLong("size"),
-                apk.optString("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")?.lowercase(), o.optString("body").trim())
+            val offered = (0 until assets.length()).map { assets.getJSONObject(it) }.associateBy { it.optString("name") }
+            val file = files.firstNotNullOfOrNull { offered["AirCast-$version-$it"] }
+            val url = file?.optString("browser_download_url").orEmpty()
+            if (file == null || o.optBoolean("draft") || !url.startsWith("https://github.com/Jackpison/AirCast/releases/download/")) null
+            else Release(version, url, file.optLong("size"),
+                file.optString("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")?.lowercase(), o.optString("body").trim())
         } catch (e: JSONException) { null }
 
-        /** Only the version, for computers, where the owner chooses the download. */
+        /** Only the version, for computers whose owner installs it by hand. */
         fun version(json: String): String? = try {
             JSONObject(json).takeUnless { it.optBoolean("draft") }?.getString("tag_name")?.removePrefix("v")?.takeIf { numbers(it) != null }
         } catch (e: JSONException) { null }

@@ -45,7 +45,11 @@ class Relay(
             sender.close()
         }
     }
-    override fun onKeyFrameNeeded() { encoder?.requestKeyFrame() }
+    override fun onKeyFrameNeeded() {
+        encoder?.requestKeyFrame()
+        // A picture that stands still gives the encoder nothing to make one from.
+        stage.again()
+    }
     override fun onPicture(data: ByteArray, ptsUs: Long, key: Boolean, config: ByteArray) = sender.sendVideo(ptsUs, key, if (key) config + data else data)
     override fun onFailed(message: String) = sender.close()
     override fun onClosed(error: String?) = App.ui {

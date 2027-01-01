@@ -18,53 +18,67 @@
   <a href="../../actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Jackpison/AirCast/ci.yml?branch=main&label=tests&labelColor=1C1C1C"></a>
 </p>
 
-<a href="https://jackpison.github.io/AirCast/"><img src="docs/img/banner.jpg" alt="AirCast: your phone, on the TV. A dark living room, with the same picture on the TV and on a phone."></a>
+<a href="https://jackpison.github.io/AirCast/"><img src="docs/img/banner.jpg" alt="Small screen? Make it big. A sunset on a phone, and the same sunset across a TV behind it."></a>
 
-## Share a screen
+## Three ways to share, one TV
 
-Open AirCast on the big screen, and keep both devices on the same Wi-Fi.
-
-| From | How | Install anything? |
-|---|---|---|
-| **iPhone, iPad, Mac** | Control Centre › **Screen Mirroring** › your TV | No |
-| **Android** | Open AirCast on the phone and choose the TV, or scan the code on it | [The Android app](#download) |
-| **Windows, Chromebook, Linux** | Open the address shown on the TV in Chrome or Edge. For sound, switch on **Also share audio** | No |
-| **DLNA apps** | Choose the TV in VLC, BubbleUPnP or another DLNA app | No |
-| **Plex, Jellyfin, a NAS** | On the TV, open **Media** | No |
-
-## Features
-
-This is what an evening on one TV can look like:
-
-![A TV guide of one evening: an iPhone shows holiday photos, an Android phone a recipe and a game, a laptop a school project, a second TV the same picture, and the TV a film from the home server](docs/img/guide.png)
-
-| Feature | What you get |
-|---|---|
-| **Up to four screens** | Side by side, arranged by their shape. Press OK to choose whose sound you hear. |
-| **You decide who connects** | Approve new devices with the remote, ask for a PIN, or let everyone at home in. |
-| **Scan to connect** | Point the Android app at the code on the TV. A quick settings button goes back to the last TV. |
-| **Record** | Save any mirrored screen, and copy it to a phone or computer through the browser. |
-| **Second TV** | Send the picture on to another TV that runs AirCast. |
-| **Media** | Play videos, music and photos from the TV or a server, with subtitles. |
-| **4K by itself** | When the TV, the Wi-Fi and the sending device can all do it. Otherwise 1080p. [More](#when-do-i-get-4k) |
-| **Fits the picture** | Rotate, fill the screen, mute, and set the delay for games or weak Wi-Fi. |
-| **Always ready** | Waits in the background and starts with the TV. |
-| **Updates in the app** | On the TV and Android, a new version shows up by itself. |
-
-The computer app receives up to four screens, records them and plays the files in your own folders. The second TV, media servers and subtitles are only in the TV app.
-
-## Screenshots
+Open AirCast on the big screen, keep both devices on the same Wi-Fi, and pick the TV by its name.
 
 <table>
   <tr>
-    <td><img src="docs/img/home.webp" alt="The home page on a TV"></td>
-    <td><img src="docs/img/features.webp" alt="The features page on a TV"></td>
+    <th align="left" width="33%">iPhone, iPad, Mac</th>
+    <th align="left" width="33%">Android</th>
+    <th align="left" width="33%">Windows, Chromebook, Linux</th>
   </tr>
   <tr>
-    <td><img src="docs/img/scan.webp" alt="The Android phone page on a TV, with a code to scan"></td>
-    <td><img src="docs/img/computer.webp" alt="AirCast on a computer"></td>
+    <td><img src="docs/img/aurora-small.webp" alt=""></td>
+    <td><img src="docs/img/beach-small.webp" alt=""></td>
+    <td><img src="docs/img/race-small.webp" alt=""></td>
+  </tr>
+  <tr>
+    <td valign="top">Control Centre › <b>Screen Mirroring</b> › your TV<br><br><i>Nothing to install</i></td>
+    <td valign="top">Open AirCast and choose the TV, or <b>scan its code</b><br><br><i>With <a href="#download">the Android app</a></i></td>
+    <td valign="top">Open the TV's address in Chrome or Edge › <b>Share screen</b><br><br><i>Nothing to install</i></td>
   </tr>
 </table>
+
+VLC, BubbleUPnP and other DLNA apps can send to it too. The TV also plays films from Plex, Jellyfin or a NAS by itself: open **Media**.
+
+## Everybody at once
+
+![One TV shows four screens: a sunset from an iPhone, a racing game from an Android phone, a beach from a laptop and northern lights from a tablet](docs/img/four.jpg)
+
+Up to four screens fit together by their shape. Press OK on the remote to choose whose sound plays. One of them can be an Apple device that mirrors.
+
+## What else it does
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/ask.webp" alt="The TV asks whether Sam's phone may connect"></td>
+    <td width="50%"><img src="docs/img/scan.webp" alt="The TV shows a code for the Android app to scan"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>You say who gets in.</b> Allow a device once with the remote, ask for a PIN, or let everyone at home in.</td>
+    <td valign="top"><b>Scan to connect.</b> Point the Android app at the TV. Later, one tap in quick settings is enough.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/media.webp" alt="Videos, music and photos on the TV"></td>
+    <td><img src="docs/img/computer.webp" alt="AirCast on a computer"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Plays your films, music and photos</b> from the TV or a server at home, with subtitles.</td>
+    <td valign="top"><b>Turns a computer into the big screen</b> as well, on Windows, Mac, Linux, Steam Deck and Raspberry Pi.</td>
+  </tr>
+</table>
+
+- **4K by itself** when the TV, the Wi-Fi and the sending device can all do it. Otherwise 1080p. [More](#when-do-i-get-4k)
+- **Record** any mirrored screen, and copy it to a phone or computer through the browser
+- **Second TV:** send the picture on to another TV that runs AirCast
+- **Fits the picture:** rotate, fill the screen, mute, and set the delay for games or weak Wi-Fi
+- **Always ready:** waits in the background and starts with the TV
+- **Updates itself** on the TV, Android and Windows, when you say so
+
+The second TV, media servers and subtitles are only in the TV app.
 
 ## Download
 
@@ -146,9 +160,9 @@ adb install AirCast-*-TV.apk
 
 On TVs and phones, AirCast looks for a new version once a day while it is open, and shows it on its first page or under Settings. The first time, Android asks you to allow AirCast to install apps. You can also check under **Settings › Updates**, or switch the daily check off there.
 
-The AppImage for Linux and Steam Deck can be updated with AppImageUpdate or Gear Lever, from version 0.4.0 on. Other computer versions are downloaded again.
+The AppImage for Linux and Steam Deck can be updated with AppImageUpdate or Gear Lever, from version 0.4.0 on. On Windows, AirCast offers a new version on its first page and installs it there, from version 0.4.0 on. Other computer versions are downloaded again.
 
-On TVs and phones, an update is installed only if it matches the checksum on GitHub and is signed with the same key as the app you have.
+An update is installed only if it matches the checksum on GitHub. On TVs and phones, it must also be signed with the same key as the app you have.
 
 ## Questions
 
@@ -200,7 +214,7 @@ AirCast shows incoming screens whenever it is open. To let it also appear over o
 adb shell appops set io.github.jackpison.aircast SYSTEM_ALERT_WINDOW allow
 ```
 
-On Android TV, Google TV and phones, use **Settings › General › Open by itself over other apps** in AirCast instead.
+On Android TV and Google TV, use **Settings › General › Open by itself over other apps** in AirCast instead.
 
 </details>
 

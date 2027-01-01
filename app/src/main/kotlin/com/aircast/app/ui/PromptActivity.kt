@@ -52,9 +52,23 @@ abstract class PromptActivity : Activity(), Prompts.Host {
             val back = before?.takeIf { it.isAttachedToWindow }
             before = null
             back?.requestFocus()
-            root.removeView(v)
+            leave(v)
             onUncovered()
-        } else root.removeView(v)
+        } else leave(v)
+    }
+
+    /** Lets a panel fade away. It takes no more keys or taps meanwhile. */
+    private fun leave(v: View) {
+        if (isDestroyed || isFinishing || v !is Shade) { root.removeView(v); return }
+        v.leaving = true
+        v.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        ui.fade(v, false) { root.removeView(v) }
+    }
+
+    /** The dark layer behind a panel, which covers the whole screen. */
+    class Shade(c: android.content.Context) : FrameLayout(c) {
+        var leaving = false
+        override fun dispatchTouchEvent(e: android.view.MotionEvent) = leaving || super.dispatchTouchEvent(e)
     }
 
     protected open fun onUncovered() = Unit
@@ -66,8 +80,9 @@ abstract class PromptActivity : Activity(), Prompts.Host {
     }
 
     override fun showPrompt(request: AccessControl.Request?, pin: String?) {
-        prompt?.let { if (it in overlays) removeOverlay(it) else root.removeView(it) }
+        prompt?.let { if (it in overlays) removeOverlay(it) else leave(it) }
         prompt = null
+        val fresh = request !== shown || request == null
         if (request != null && request !== shown) shownAt = SystemClock.uptimeMillis()
         shown = request
         if (request == null && pin == null) return
@@ -86,14 +101,16 @@ abstract class PromptActivity : Activity(), Prompts.Host {
         panel.background = ui.surface(18)
         panel.elevation = ui.dp(24).toFloat()
         panel.setPadding(ui.dp(34), ui.dp(30), ui.dp(34), ui.dp(32))
-        val shade = FrameLayout(this).apply {
+        val shade = Shade(this).apply {
             setBackgroundColor(Color.argb(170, 0, 0, 0))
             if (request != null) { isClickable = true; isFocusable = false }
             addView(panel, FrameLayout.LayoutParams(if (request != null && !ui.compact) ui.dp(560) else WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER)
                 .apply { setMargins(ui.dp(20), 0, ui.dp(20), 0) })
         }
         prompt = shade
+        if (fresh) shade.visibility = View.INVISIBLE
         if (request != null) addOverlay(shade) else root.addView(shade, Ui.fill())
+        if (fresh) { ui.fade(shade, true); panel.scaleX = .96f; panel.scaleY = .96f; panel.animate().scaleX(1f).scaleY(1f).setDuration(200).start() }
     }
 
     /** Ignores taps while another app draws over the question, so nobody can be tricked into saying yes. */

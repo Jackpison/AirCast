@@ -31,6 +31,24 @@ Set-Content "$portable\Data\About this folder.txt" "AirCast keeps its settings h
 $zip = "$Out\AirCast-$Version-Windows-portable.zip"
 Compress-Archive $portable $zip
 
+# Updates an app the way its own button does. A file that only the old version has tells whether it was replaced;
+# the file "lock" in the settings appears when the new version has opened.
+function Update($folder, $file, $settings, [switch]$blocked) {
+  $exe = "$folder\AirCast.exe"; $old = "$folder\app\only in the old version.txt"
+  Set-Content $old "old"
+  Remove-Item "$settings\lock" -ErrorAction SilentlyContinue
+  $held = if ($blocked) { [IO.File]::Open("$folder\runtime\release", "Open", "Read", "Read") }
+  Run $exe "--install-update=$file" "Starting the update"
+  for ($i = 0; $i -lt 240 -and -not (Test-Path "$settings\lock"); $i++) { Start-Sleep -Milliseconds 500 }
+  if ($held) { $held.Close() }
+  if (-not (Test-Path "$settings\lock")) { throw "AirCast did not open again after the update" }
+  Start-Sleep 2
+  Get-Process AirCast -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process -Force
+  Start-Sleep 1
+  if ((Test-Path $old) -ne [bool]$blocked) { throw "After the update, the old version is there: $(Test-Path $old), expected: $blocked" }
+  Run $exe "--self-test" "The app after the update"
+}
+
 # --- Try both, as a person would get them.
 $profileSettings = "$env:APPDATA\AirCast"
 if (Test-Path $profileSettings) { throw "$profileSettings exists already, so this cannot tell who made it" }
@@ -39,7 +57,11 @@ Run "$tmp\stick\AirCast\AirCast.exe" "--self-test" "The portable app"
 Run "$tmp\stick\AirCast\AirCast.exe" "--where-settings=$tmp\where.txt" "The portable app"
 $where = (Get-Content -Raw $tmp\where.txt).Trim()
 if ($where -ne "$tmp\stick\AirCast\Data") { throw "The portable app keeps its settings in $where" }
-Write-Host "Portable: starts, and keeps its settings in its own folder"
+Set-Content "$where\settings.json" '{ "name": "Kept" }'
+Update "$tmp\stick\AirCast" $zip $where -blocked
+Update "$tmp\stick\AirCast" $zip $where
+if ((Get-Content -Raw "$where\settings.json") -notmatch "Kept") { throw "The update lost the settings" }
+Write-Host "Portable: starts, keeps its settings in its own folder, updates itself, and stays whole if that fails"
 
 $target = "$tmp\installed"
 foreach ($round in "Installing", "Updating") {
@@ -50,8 +72,10 @@ if (Test-Path "$target\Data") { throw "The installed app would be portable" }
 Run "$target\AirCast.exe" "--where-settings=$tmp\where.txt" "The installed app"
 $where = (Get-Content -Raw $tmp\where.txt).Trim()
 if ($where -ne $profileSettings) { throw "The installed app keeps its settings in $where" }
+Update $target $setup $profileSettings
 if (-not (Test-Path "$([Environment]::GetFolderPath('Programs'))\AirCast.lnk")) { throw "There is no entry in the Start menu" }
 Run "$target\unins000.exe" $quiet "Uninstalling"
 for ($i = 0; $i -lt 20 -and (Test-Path "$target\AirCast.exe"); $i++) { Start-Sleep -Milliseconds 500 }
 if (Test-Path "$target\AirCast.exe") { throw "Uninstalling left the app behind" }
-Write-Host "Installer: installs, updates, starts and uninstalls"
+Write-Host "Installer: installs, updates itself, starts and uninstalls"
+Remove-Item -Recurse -Force $profileSettings # this trial made it

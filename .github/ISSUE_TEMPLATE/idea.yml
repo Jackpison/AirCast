@@ -1,0 +1,10 @@
+name: An idea
+description: Something AirCast could do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do, and on which device?
+    validations:
+      required: true

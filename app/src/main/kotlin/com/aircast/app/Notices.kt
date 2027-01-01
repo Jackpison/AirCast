@@ -21,8 +21,8 @@ object Notices {
     }
 
     /** Used when Android will not let us open the player over another app. */
-    fun notifyWaiting(c: Context, open: Intent) {
-        val n = builder(c, ALERT).setContentTitle("Someone is casting to this device").setContentText("Open AirCast to watch")
+    fun notifyWaiting(c: Context, open: Intent, news: String) {
+        val n = builder(c, ALERT).setContentTitle(news).setContentText("Open AirCast")
             .setSmallIcon(R.drawable.ic_stat).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c, 1, open, PendingIntent.FLAG_IMMUTABLE)).build()
         runCatching { c.getSystemService(NotificationManager::class.java).notify(2, n) }

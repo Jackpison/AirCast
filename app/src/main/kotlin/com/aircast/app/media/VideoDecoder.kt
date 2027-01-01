@@ -51,6 +51,7 @@ class VideoDecoder(
     private var lastPts = 0L
     private var needKey = true
     private var failures = 0
+    private var retryAt = 0L
     private var released = false
     private val stall = StallWatch()
     private val checkStall = Runnable {
@@ -98,8 +99,8 @@ class VideoDecoder(
             try { c.setOutputSurface(s) } catch (e: Exception) {
                 Log.w(TAG, "Output switch failed, restarting the decoder", e)
                 ok = false
-                stopCodec(); needKey = true
-                listener.onKeyFrameNeeded()
+                stopCodec()
+                lost()
             }
         }
         feed()
@@ -114,11 +115,18 @@ class VideoDecoder(
         val whole = if (key && format?.codec == "h264") H264Order.promise(data) else data
         pending.add(Picture(whole, key, showAtUs))
         pendingBytes += whole.size
-        if (pendingBytes > MAX_PENDING) {
-            clearPending(); needKey = true
-            listener.onKeyFrameNeeded()
-        }
+        if (pendingBytes > MAX_PENDING) lost()
         feed()
+    }
+
+    /**
+     * The next pictures build on one that is gone, so a key frame has to come. An iPhone makes none when asked: its
+     * owner would look at a frozen or black screen that says it is connected. Ending it lets them connect again.
+     */
+    private fun lost() {
+        clearPending()
+        needKey = true
+        if (canAsk) listener.onKeyFrameNeeded() else listener.onDecoderFailed("The picture was interrupted. Please connect again")
     }
 
     private fun clearPending() { pending.clear(); pendingBytes = 0 }
@@ -136,8 +144,7 @@ class VideoDecoder(
                 if (picture.data.size > buffer.capacity()) {
                     Log.w(TAG, "Picture of ${picture.data.size} bytes does not fit")
                     c.queueInputBuffer(index, 0, 0, lastPts, 0)
-                    needKey = true
-                    listener.onKeyFrameNeeded()
+                    lost()
                     continue
                 }
                 buffer.clear()
@@ -157,6 +164,7 @@ class VideoDecoder(
     private fun startCodec(): Boolean {
         val f = format ?: return false
         val s = surface?.takeIf { it.isValid } ?: return false
+        if (nowMs() < retryAt) return false
         val first = pending.peek() ?: return false
         val mime = MIME.getValue(f.codec)
         val media = MediaFormat.createVideoFormat(mime, f.width, f.height).apply {
@@ -193,7 +201,13 @@ class VideoDecoder(
             Log.i(TAG, "Decoding ${f.codec} ${f.width}x${f.height} with ${c.name}")
             return true
         } catch (e: Exception) {
-            failed(e)
+            // The video chip may still be busy with the connection before this one. The first pictures wait meanwhile.
+            Log.w(TAG, "The decoder did not start", e)
+            stopCodec()
+            if (++failures > 4) { clearPending(); needKey = true; listener.onDecoderFailed(cannotPlay()); return false }
+            val wait = 200L * failures
+            retryAt = nowMs() + wait
+            handler.postDelayed(::feed, wait + 1)
             return false
         }
     }
@@ -244,11 +258,10 @@ class VideoDecoder(
     private fun failed(e: Exception) {
         Log.e(TAG, "Decoder failed", e)
         stopCodec()
-        clearPending()
-        needKey = true
-        if (++failures > 3) listener.onDecoderFailed("This device cannot play the picture it was sent (${format?.codec} ${format?.width}x${format?.height})")
-        else listener.onKeyFrameNeeded()
+        if (++failures > 3) { clearPending(); needKey = true; listener.onDecoderFailed(cannotPlay()) } else lost()
     }
+
+    private fun cannotPlay() = "This device cannot play the picture it was sent (${format?.codec} ${format?.width}x${format?.height})"
 
     private fun stopCodec() {
         stall.reset()
