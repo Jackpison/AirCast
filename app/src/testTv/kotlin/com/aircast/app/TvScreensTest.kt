@@ -49,6 +49,30 @@ class TvScreensTest : Screens(true) {
         app.prefs.newsSeen = ""; open(); tap(line); tap("All changes"); assertShows("What's new in"); assertTrue(News.waiting().isEmpty())
     }
 
+    @Test fun `an update waits for its answer without getting stuck`() {
+        val r = com.aircast.core.Release("9.9.9", "https://example.invalid", 1, null, "")
+        fun field(name: String, v: Any?) = ReflectionHelpers.setField(Updater, name, v)
+        fun answer(status: Int, session: Int, question: android.content.Intent? = null) { Updater.Result().onReceive(app, android.content.Intent()
+            .putExtra("android.content.pm.extra.STATUS", status).putExtra("android.content.pm.extra.SESSION_ID", session).putExtra(android.content.Intent.EXTRA_INTENT, question)); settle() }
+        val shown = org.robolectric.Shadows.shadowOf(app)
+        try {
+            receiving(); open()
+            field("state", Updater.Installing); field("offered", r); field("session", 7); while (shown.nextStartedActivity != null) Unit
+            ReflectionHelpers.setField(app, "visible", null) // the question comes while another app is on the screen
+            answer(-1, 7, android.content.Intent("ASK"))
+            assertNull("Android would not open it now", shown.nextStartedActivity)
+            ReflectionHelpers.setField(app, "visible", activity); Updater.ask()
+            assertEquals("it opens when AirCast is back", "ASK", shown.nextStartedActivity?.action)
+            Updater.ask(); assertNull("once", shown.nextStartedActivity)
+            (activity as MainActivity).refresh(); settle(); assertShows("This can take a minute or two"); shot("tv-update-waits")
+            answer(3, 6); assertEquals("an earlier installation has no say", Updater.Installing, Updater.state)
+            val clock = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+            clock.idleFor(java.time.Duration.ofSeconds(120)); assertEquals("slow is not stuck", Updater.Installing, Updater.state)
+            clock.idleFor(java.time.Duration.ofSeconds(70)); settle(); assertEquals(r, (Updater.state as Updater.Failed).release)
+            field("state", Updater.Installing); answer(3, 7); assertEquals(Updater.Available(r), Updater.state)
+        } finally { field("state", Updater.Idle); field("offered", null); field("session", 0) }
+    }
+
     @Test fun `a first install and an old update tell nothing`() {
         val now = System.currentTimeMillis(); val day = 24 * 3_600_000L
         for ((first, last) in listOf(now to now, now - 90 * day to now - 8 * day)) {

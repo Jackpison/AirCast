@@ -182,7 +182,7 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
             when (state) {
                 is Updater.Available -> row("Update available: AirCast ${state.release.version}", "You have ${BuildConfig.VERSION_NAME}", "Install") { host.update(state.release) }
                 is Updater.Downloading -> row("Downloading ${state.release.version}", "AirCast closes for a moment when it installs", "${state.percent}%") {}
-                Updater.Installing -> row("Installing", "Confirm it in the window that Android opens", null) {}
+                Updater.Installing -> row("Installing", HomePage.WAIT, null) {}
                 Updater.Checking -> row(mine, "Looking for a newer version…", null) {}
                 Updater.UpToDate -> row(mine, "This is the newest version", "Check again") { Updater.check() }
                 is Updater.Failed -> row(mine, state.message, "Try again") { state.release?.let(host::update) ?: Updater.check() }

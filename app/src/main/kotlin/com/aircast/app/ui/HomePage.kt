@@ -74,7 +74,7 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
         when (val u = Updater.state) {
             is Updater.Available -> page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_update, "Update available: AirCast ${u.release.version}", if (App.isTv) "Press OK to install it" else "Tap to install it") { host.update(u.release) }, Ui.wide()) }, Ui.wide())
             is Updater.Downloading -> page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_update, "Downloading AirCast ${u.release.version}", null, "${u.percent}%", more = false) {}, Ui.wide()) }, Ui.wide())
-            Updater.Installing -> page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_update, "Installing the update", "Confirm it in the window that Android opens", more = false) {}, Ui.wide()) }, Ui.wide())
+            Updater.Installing -> page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_update, "Installing the update", WAIT, more = false) {}, Ui.wide()) }, Ui.wide())
             is Updater.Failed -> u.release?.let { r ->
                 page.addView(ui.group().apply { addView(ui.line(R.drawable.ic_update, "AirCast ${r.version} was not installed", u.message) { host.update(r) }, Ui.wide()) }, Ui.wide())
             }
@@ -135,5 +135,8 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
         }
     }
 
-    private companion object { @Volatile var picture: Pair<String, String>? = null }
+    companion object {
+        @Volatile private var picture: Pair<String, String>? = null
+        const val WAIT = "This can take a minute or two. Say yes when Android asks"
+    }
 }
