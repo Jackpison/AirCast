@@ -18,7 +18,7 @@ const docs = path.join(__dirname, "..", "docs");
   };
   const top = await open(640, `.top { padding: 34px 56px; } nav, .actions, .hero .done { display: none !important; }
     .hero .stage { height: 640px; min-height: 0; padding: 0; } .light { opacity: .95; left: 10%; }
-    .say { position: absolute; left: 56px; top: 176px; width: 440px; } .say h1 { font-size: 84px; } .say p { font-size: 19px; }
+    .say { position: absolute; left: 56px; top: 176px; width: 440px; } .say h1 { font-size: 78px; } .say p { font-size: 19px; }
     .screen { position: absolute; left: 500px; top: 84px; width: 840px; height: 472px; margin: 0; }
     .mini { display: block; position: absolute; left: 470px; top: 300px; width: 142px; height: 292px; border-width: 5px; border-radius: 27px; transform: rotate(-6deg); }`);
   await top.screenshot({ path: path.join(docs, "img/banner.jpg"), type: "jpeg", quality: 88 });
