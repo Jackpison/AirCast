@@ -32,7 +32,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
     enum class Section(val title: String, val icon: Int) {
         SHARE("Share", R.drawable.ic_phone), HOME("Home", R.drawable.ic_home), FEATURES("Features", R.drawable.ic_apps),
         MEDIA("Media", R.drawable.ic_movie), RECORDINGS("Recordings", R.drawable.ic_record),
-        UPDATES("Updates", R.drawable.ic_update), SETTINGS("Settings", R.drawable.ic_settings), HELP("Help", R.drawable.ic_help)
+        HELP("Help", R.drawable.ic_help), UPDATES("Updates", R.drawable.ic_update), SETTINGS("Settings", R.drawable.ic_settings)
     }
 
     private val prefs get() = App.instance.prefs

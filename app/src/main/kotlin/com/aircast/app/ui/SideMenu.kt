@@ -76,7 +76,16 @@ class SideMenu(private val ui: Ui, sections: List<Section>, private val pinned: 
         val list = ui.column(gap = 4).apply { setPadding(ui.dp(12), ui.dp(22), ui.dp(12), ui.dp(16)) }
         list.addView(ui.row(ImageView(context).apply { setImageResource(R.drawable.ic_mark); layoutParams = LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)) }, name, gap = 17)
             .apply { setPadding(ui.dp(11), 0, 0, ui.dp(12)) }, Ui.wide())
-        entries.forEach { list.addView(it.view, Ui.wide()) }
+        // What people use every day on top. The rest stands at the bottom, below a line.
+        fun space() = list.addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
+        entries.forEach {
+            if (it.section == Section.HELP) {
+                space()
+                list.addView(View(context).apply { setBackgroundColor(context.getColor(R.color.edge)) }, LinearLayout.LayoutParams(ui.dp(42), ui.dp(1)).apply { marginStart = ui.dp(6) })
+                space()
+            }
+            list.addView(it.view, Ui.wide())
+        }
         addView(list, LayoutParams(ui.dp(OPEN), MATCH_PARENT))
         if (!pinned) moving().forEach { it.alpha = 0f; it.translationX = -ui.dp(SLIDE).toFloat() }
         refresh()

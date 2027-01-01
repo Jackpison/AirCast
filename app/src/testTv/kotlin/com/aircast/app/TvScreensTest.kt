@@ -196,7 +196,7 @@ class TvScreensTest : Screens(true) {
             for (t in listOf("Ready to receive", "2 recordings", "9.9.9 available", "Connect a device")) assertTrue(t, t in texts(menu))
             press(KeyEvent.KEYCODE_DPAD_LEFT); press(KeyEvent.KEYCODE_DPAD_UP); assertEquals("Home", focused())
             press(KeyEvent.KEYCODE_DPAD_RIGHT); assertSame("back to where it was", start, activity.window.decorView.findFocus()); assertFalse(menu.isOpen)
-            press(KeyEvent.KEYCODE_DPAD_LEFT); repeat(4) { press(KeyEvent.KEYCODE_DPAD_DOWN) }; assertEquals("Updates", focused()); shot("menu-updates")
+            press(KeyEvent.KEYCODE_DPAD_LEFT); repeat(5) { press(KeyEvent.KEYCODE_DPAD_DOWN) }; assertEquals("Updates", focused()); shot("menu-updates")
             activity.window.decorView.findFocus().performClick(); settle()
             assertFalse("a choice closes it", inMenu() || menu.isOpen); assertShows("Faster start."); shot("menu-page")
             repeat(9) { press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_RIGHT); assertFalse(inMenu()) }
