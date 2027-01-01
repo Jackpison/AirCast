@@ -4,6 +4,12 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
+## [0.4.1] - 2027-01-01
+
+### Fixed
+
+- **Updates say what they are waiting for.** A Fire TV Stick can need a minute to install one, which looked as if it was stuck. AirCast now says so. If Android's question was closed without an answer, you can try again after three minutes, without restarting AirCast.
+
 ## [0.4.0] - 2027-01-01
 
 ### Added

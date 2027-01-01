@@ -93,6 +93,7 @@ class MainActivity : PromptActivity(), Hub.Listener {
     override fun onResume() {
         super.onResume()
         Updater.checkDaily()
+        Updater.ask()
         waitingUpdate?.let { if (Updater.mayInstall(this)) { waitingUpdate = null; Updater.install(this, it) } }
     }
 

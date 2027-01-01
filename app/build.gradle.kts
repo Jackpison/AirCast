@@ -15,7 +15,7 @@ android {
         applicationId = "io.github.jackpison.aircast" // registered with Google under this name, so it must stay; also in WebPages.kt
         minSdk = 25 // Fire OS 6
         targetSdk = 34
-        versionName = "0.4.0"
+        versionName = "0.4.1"
         // 0.1.0 becomes 100 and 1.2.3 becomes 10203, so only the name needs changing for a release.
         versionCode = versionName!!.split('.').map(String::toInt).let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
         // "What's new" in Settings, also without internet: the part of the changelog about this version.

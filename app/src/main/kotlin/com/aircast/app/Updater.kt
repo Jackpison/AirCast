@@ -37,6 +37,8 @@ object Updater {
 
     private const val LATEST = "https://api.github.com/repos/Jackpison/AirCast/releases/latest"
     private const val MAX_APK = 100_000_000L
+    /** A Fire TV Stick took a minute to check and install an update. */
+    private const val SILENCE = 180_000L
 
     /** Installed apps look for exactly these names on a release, so they must stay. */
     private val kinds = if (BuildConfig.FLAVOR == "tv") Build.SUPPORTED_ABIS.mapNotNull { mapOf("armeabi-v7a" to "TV-arm32", "arm64-v8a" to "TV-arm64", "x86" to "TV-x86", "x86_64" to "TV-x86_64")[it] } + "TV"
@@ -45,6 +47,11 @@ object Updater {
     var state: State = Idle; private set
     var onChanged: (() -> Unit)? = null
     @Volatile private var offered: Release? = null
+    /** Android's id for the installation that runs. Word from earlier ones no longer counts. */
+    @Volatile private var session = 0
+    /** Android's question, until it could be shown. It may come while AirCast is not on the screen. */
+    private var question: Intent? = null
+    @Volatile private var heard = 0L
 
     private fun set(s: State) = App.ui { state = s; onChanged?.invoke() }
 
@@ -83,6 +90,8 @@ object Updater {
         if (state is Downloading || state is Installing) return
         val app = c.applicationContext
         offered = release
+        question = null
+        session.takeIf { it != 0 }?.let { old -> session = 0; runCatching { c.packageManager.packageInstaller.abandonSession(old) } }
         set(Downloading(release, 0))
         App.background {
             val file = File(app.cacheDir, "update.apk")
@@ -91,6 +100,7 @@ object Updater {
                 verify(app, file)
                 set(Installing)
                 commit(app, file)
+                expect()
             } catch (e: Exception) {
                 Log.w("AirCast", "Update failed", e)
                 set(Failed(if (e is Refused) e.message!! else "The download failed. Please try again.", release))
@@ -167,6 +177,7 @@ object Updater {
             setAppPackageName(c.packageName); setSize(file.length())
         }
         val id = installer.createSession(params)
+        session = id
         try {
             installer.openSession(id).use { session ->
                 session.openWrite("AirCast.apk", 0, file.length()).use { out -> file.inputStream().use { it.copyTo(out) }; session.fsync(out) }
@@ -180,14 +191,32 @@ object Updater {
         }
     }
 
+    /** Allows another try when nothing has been heard for a while. Android does not say when its question was closed unanswered. */
+    private fun expect() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        heard = now
+        App.later(SILENCE) { if (state is Installing && heard == now) set(Failed("Android did not finish. Please try again.", offered)) }
+    }
+
+    /** Shows Android's question, if it still waits. Android opens nothing for an app that is not on the screen, and does not say so. */
+    fun ask() {
+        val q = question ?: return
+        val on = App.instance.visible ?: return
+        question = null
+        expect()
+        runCatching { on.startActivity(q.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { set(Failed("Android did not open its installer. Please try again.", offered)) }
+    }
+
     /** Hears from Android's installer. Not exported. */
     class Result : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
+            if (i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, 0) != session) return
             when (val status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     @Suppress("DEPRECATION") val confirm = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
-                    runCatching { (App.instance.visible ?: c).startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        .onFailure { set(Failed("Android did not open its installer. Open AirCast and try again.", offered)) }
+                    question = confirm
+                    ask()
                 }
                 PackageInstaller.STATUS_SUCCESS -> set(UpToDate)
                 PackageInstaller.STATUS_FAILURE_ABORTED -> set(offered?.let(::Available) ?: Idle) // not now
