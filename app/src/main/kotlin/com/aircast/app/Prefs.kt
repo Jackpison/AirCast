@@ -62,12 +62,11 @@ class Prefs(private val context: Context) {
     var shareQuality by Number("shareQuality", 1080)
 
     private fun defaultName(): String {
-        val given = runCatching { Settings.Global.getString(context.contentResolver, "device_name") }.getOrNull()
-        val model = if (Build.MANUFACTURER.equals("Amazon", true)) "Fire TV" else Build.MODEL
-        // Amazon reports the model code as the name on some sticks.
-        val name = given?.takeIf { it.isNotBlank() && it != Build.MODEL } ?: model
-        // On its own, "Fire TV" could be anything in a list of TVs. A phone also introduces itself with its name.
-        return if (App.isTv && "aircast" !in name.lowercase()) "AirCast ($name)" else name
+        if (!App.isTv) return runCatching { Settings.Global.getString(context.contentResolver, "device_name") }.getOrNull()?.ifBlank { null } ?: Build.MODEL
+        // Two TVs in one home need different names. Android's id belongs to this TV and this app, so the number
+        // survives a reinstall, and four digits give nothing of it away.
+        val id = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: uuid
+        return "AirCast-${1000 + Math.floorMod(id.hashCode(), 9000)}"
     }
 
     /** The name other devices see; names must fit a 63-byte DNS label. */

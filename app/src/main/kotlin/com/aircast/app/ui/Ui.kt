@@ -86,8 +86,19 @@ class Ui(val c: Context) {
     fun arrive(page: ViewGroup) {
         for (i in 0 until minOf(page.childCount, 7)) page.getChildAt(i).apply {
             alpha = 0f; translationY = dp(14).toFloat()
-            animate().alpha(1f).translationY(0f).setStartDelay(i * 35L).setDuration(260).setInterpolator(ease).start()
+            animate().alpha(1f).translationY(0f).setStartDelay(i * 35L).setDuration(260).setInterpolator(ease).withLayer().start()
         }
+    }
+
+    /** Fades [v] in, or out and away. [from] is how far below its place it starts and ends. */
+    fun fade(v: View, show: Boolean, from: Number = 0, done: () -> Unit = {}) {
+        v.animate().cancel()
+        val away = dp(from).toFloat()
+        if (show) {
+            if (v.visibility != View.VISIBLE) { v.alpha = 0f; v.translationY = away; v.visibility = View.VISIBLE }
+            v.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(ease).withLayer().withEndAction(done).start()
+        } else if (v.visibility == View.VISIBLE) v.animate().alpha(0f).translationY(away).setDuration(160).setInterpolator(ease).withLayer().withEndAction { v.visibility = View.GONE; done() }.start()
+        else done()
     }
 
     fun states(normal: Drawable, focused: Drawable) = StateListDrawable().apply {

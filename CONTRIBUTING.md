@@ -13,7 +13,7 @@ How to build AirCast, test it and publish a version. To use the app, start with 
 - `scripts/`: building, packaging and release notes
 - `assets/`: how the artwork is made
 - `third_party/`: the AirPlay library and its dependencies, listed in `third_party/README.md`
-- `docs/`: the website. `node assets/banner.js` redraws the two pictures in the README from it
+- `docs/`: the website. `node assets/banner.js` redraws the two pictures in the README from it, and `node assets/scenes.js <folder>` the scenes on its screens
 
 ## Build
 

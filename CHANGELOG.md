@@ -14,11 +14,15 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 
 ### Changed
 
-- **The TV now introduces itself as "AirCast (Fire TV)"** instead of only "Fire TV", so that it is easy to recognise on an iPhone. A name you chose yourself stays as it is.
+- **A TV now introduces itself as "AirCast-" and a number**, such as AirCast-4821, instead of only "Fire TV". That is easy to recognise on an iPhone, and tells two TVs apart. A name you chose yourself stays as it is.
+- Smoother: questions, pop-ups, the player's controls and messages now fade and slide instead of jumping.
 
 ### Fixed
 
 - **Sharing an Android phone: the picture should no longer freeze** on the TV when the phone shows something that does not move, such as a photo, or after turning the phone. The same goes for a picture sent on to a second TV.
+- **iPhone: no more black screen when connecting again quickly.** If the TV's video chip is still busy with the connection before, AirCast now waits for it and keeps the first picture. If a picture is lost for good, the connection ends with a message instead of staying black.
+- A screen that arrived while AirCast could not open by itself now appears as soon as AirCast is opened.
+- Starting to rotate, record or send to a second TV could leave the screen black if the picture changed at the same moment.
 - Help › Opening by itself on Fire TV named the wrong app in its command, so the command had no effect.
 
 ## [0.3.2] - 2026-12-29

@@ -112,6 +112,7 @@ class MirrorSession(
         surfaceWidth = width; surfaceHeight = height
         if (surface === s) return
         surface = s
+        if (opening != null) return // the stage takes it over in a moment
         val g = stage
         if (g == null) decoder.setSurface(s)
         else { display?.let { g.remove(it) }; display = g.add(s, width, height, timed = false) }
@@ -120,6 +121,7 @@ class MirrorSession(
     fun detach(s: Surface) {
         if (surface !== s) return
         surface = null
+        if (opening != null) return
         val g = stage
         if (g == null) decoder.setSurface(null) else display?.let { g.remove(it); display = null }
     }
@@ -134,7 +136,12 @@ class MirrorSession(
         val g = GlStage()
         g.open(pictureWidth.coerceAtLeast(16), pictureHeight.coerceAtLeast(16)) { input ->
             App.ui {
-                if (ended || input == null) { opening = null; g.close(); if (input == null) view?.onMessage("This device cannot do that"); return@ui }
+                if (ended || input == null) {
+                    opening = null
+                    g.close()
+                    if (!ended) { view?.onMessage("This device cannot do that"); if (surface !== screen) decoder.setSurface(surface) }
+                    return@ui
+                }
                 decoder.setSurface(input, pace = true) {
                     App.ui {
                         opening = null

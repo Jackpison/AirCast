@@ -165,13 +165,32 @@ class TvScreensTest : Screens(true) {
         assertFalse("said once is enough", texts().any { "could not open by itself" in it })
     }
 
-    @Test fun `its own name says that it is AirCast`() {
-        ReflectionHelpers.setStaticField(android.os.Build::class.java, "MANUFACTURER", "Amazon")
-        app.prefs.name = ""
-        assertEquals("AirCast (Fire TV)", app.prefs.name)
-        assertEquals("AirCast (Fire TV)", app.prefs.announcedName("AirPlay"))
+    @Test fun `its own name says that it is AirCast, and which one`() {
+        fun number(id: String): String {
+            android.provider.Settings.Secure.putString(app.contentResolver, android.provider.Settings.Secure.ANDROID_ID, id)
+            app.prefs.name = ""
+            return app.prefs.name
+        }
+        val one = number("1f2e3d4c5b6a7988")
+        assertTrue(one, Regex("AirCast-[1-9][0-9]{3}").matches(one))
+        assertEquals(one, app.prefs.announcedName("AirPlay"))
+        assertNotEquals("another TV", one, number("99aabbccddeeff00"))
+        assertEquals("the same TV, installed again", one, number("1f2e3d4c5b6a7988"))
         app.prefs.name = "Kitchen"
         assertEquals("a chosen name stays as it is", "Kitchen", app.prefs.name)
+    }
+
+    @Test fun `opening AirCast shows a screen that could not open by itself`() {
+        receiving()
+        val s = Hub.open("Sam's phone", "AirPlay", null) {}!!
+        settle()
+        val started = org.robolectric.Shadows.shadowOf(app)
+        generateSequence { started.nextStartedActivity }.count() // the first attempt, which Android would have refused
+        open()
+        val now = (generateSequence { started.nextStartedActivity } + generateSequence { org.robolectric.Shadows.shadowOf(activity).nextStartedActivity }).map { it.component?.className }.toList()
+        s.end(); settle()
+        assertTrue("$now", com.aircast.app.ui.PlayerActivity::class.java.name in now)
+        assertTrue(Hub.mirrors.isEmpty())
     }
 
     private fun focused() = activity.window.decorView.findFocus().let { it.contentDescription?.toString() ?: texts(it).joinToString() }

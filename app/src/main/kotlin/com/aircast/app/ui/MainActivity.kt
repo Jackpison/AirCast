@@ -84,6 +84,8 @@ class MainActivity : PromptActivity(), Hub.Listener {
         Updater.onChanged = { if (section == Section.HOME || section == Section.SETTINGS) refresh() else paintStatus() }
         refresh()
         (page as? SharePage)?.search()
+        // Something may be waiting to be seen, because AirCast was not allowed to open by itself.
+        if (Hub.mirrors.any { it.view == null }) App.instance.show(PlayerActivity::class.java)
     }
 
     override fun onResume() {

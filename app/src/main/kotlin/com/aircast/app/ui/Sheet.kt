@@ -121,7 +121,7 @@ class Sheet(private val host: PromptActivity) {
             }
             isClickable = true
         }
-        val s = FrameLayout(host).apply {
+        val s = PromptActivity.Shade(host).apply {
             setBackgroundColor(Color.argb(150, 0, 0, 0))
             setOnClickListener { close() }
             isFocusable = false
@@ -131,9 +131,9 @@ class Sheet(private val host: PromptActivity) {
         shade = s
         host.addOverlay(s)
         s.alpha = 0f
-        s.animate().alpha(1f).setDuration(120).start()
+        s.animate().alpha(1f).setDuration(140).start()
         if (side) panel.translationX = ui.dp(48).toFloat() else panel.translationY = ui.dp(48).toFloat()
-        panel.animate().translationX(0f).translationY(0f).setDuration(160).start()
+        panel.animate().translationX(0f).translationY(0f).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator(2f)).withLayer().start()
         return s
     }
 }

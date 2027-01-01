@@ -12,75 +12,72 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AirCast">
 <meta property="og:url" content="https://jackpison.github.io/AirCast/">
-<meta property="og:title" content="AirCast: your phone, on the TV">
+<meta property="og:title" content="AirCast: small screen? Make it big.">
 <meta property="og:description" content="Free, open-source screen mirroring for Fire TV, Android TV, Google TV, Windows, Mac, Linux and Raspberry Pi.">
 <meta property="og:image" content="https://jackpison.github.io/AirCast/img/banner.jpg">
 <meta property="og:image:width" content="2560">
 <meta property="og:image:height" content="1280">
-<meta property="og:image:alt" content="A dark living room with AirCast on the TV and on a phone">
+<meta property="og:image:alt" content="A sunset on a phone and, much larger, on the TV behind it">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<script>document.documentElement.className = "js";</script>
 <header class="top">
   <a class="brand" href="#"><img src="mark.svg" alt="" width="28" height="26"><span>Air<b>Cast</b></span></a>
-  <nav aria-label="Main"><a href="#download">Download</a><a href="#install">Install</a><a href="#questions">Questions</a><a href="https://github.com/Jackpison/AirCast">GitHub</a></nav>
+  <nav aria-label="Main"><a href="#download">Download</a><a href="#sticks">My stick?</a><a href="#install">Install</a><a href="#questions">Questions</a><a href="https://github.com/Jackpison/AirCast">GitHub</a></nav>
 </header>
 
 <main>
-  <section class="room">
-    <div class="tv">
-      <video autoplay muted loop playsinline poster="threads.webp" aria-hidden="true"><source src="threads.mp4" type="video/mp4"></video>
-      <h1>Your phone,<br>on the TV.</h1>
-    </div>
-    <svg class="sofa" viewBox="0 0 1600 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="rim" x1="0" y1="0" x2="1600" y2="0" gradientUnits="userSpaceOnUse"><stop offset=".08" stop-color="#d9952a" stop-opacity="0"/><stop offset=".4" stop-color="#ffc861"/><stop offset=".62" stop-color="#ffc861"/><stop offset=".92" stop-color="#d9952a" stop-opacity="0"/></linearGradient>
-        <radialGradient id="spill"><stop stop-color="#ffbd45" stop-opacity=".55"/><stop offset="1" stop-color="#ffbd45" stop-opacity="0"/></radialGradient>
-        <clipPath id="face"><rect x="1093" y="62" width="66" height="142" rx="9"/></clipPath>
-        <g id="people">
-          <path d="M470 380c0-92 18-122 72-140 34-11 50-16 52-38-22-16-36-42-36-78 0-50 28-82 70-82s70 32 70 82c0 36-14 62-36 78 2 22 18 27 52 38 54 18 72 48 72 140z"/>
-          <path d="M752 380c0-92 14-124 74-142 26-8 36-14 38-32-26-15-42-41-42-74 0-32 14-57 38-69-7-6-11-14-11-24 0-20 15-34 35-34s35 14 35 34c0 10-4 18-11 24 24 12 38 37 38 69 0 33-16 59-42 74 2 18 12 24 38 32 42 13 74 38 88 78l14 64z"/>
-          <path d="M1012 380c14-70 34-118 62-156l12-36c4-11 18-10 20 2l3 18 44 4c12 1 14 13 6 20l-14 13c4 8 2 15-4 20-20 42-28 74-30 115z"/>
-        </g>
-        <path id="couch" d="M-20 380V292c0-24 18-34 60-36 220-9 480-12 744-12 8 0 14 3 16 9 2-6 8-9 16-9 264 0 524 3 744 12 42 2 60 12 60 36v88z"/>
-      </defs>
-      <ellipse cx="1130" cy="140" rx="190" ry="170" fill="url(#spill)"/>
-      <use href="#people" y="-2.5" fill="url(#rim)" opacity=".8"/><use href="#people" fill="#070604"/>
-      <g transform="rotate(8 1126 133)"><rect x="1088" y="57" width="76" height="152" rx="13" fill="#000"/><g clip-path="url(#face)"><rect x="1093" y="62" width="66" height="142" fill="#0d0a05"/><image href="threads.webp" x="1000" y="92" width="246" height="82"/></g></g>
-      <path d="M1146 203c10-3 22 1 24 9 1 7-7 12-17 12l-34-1c-9-1-10-13-1-15z" fill="#070604"/>
-      <use href="#couch" y="-2.5" fill="url(#rim)" opacity=".65"/><use href="#couch" fill="#090806"/>
-    </svg>
-    <div class="words">
-      <p>Free screen mirroring for every phone and laptop at home. No account, no ads.</p>
-      <p class="actions"><a class="btn primary" id="main-download" data-file="TV.apk" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.2/AirCast-0.3.2-TV.apk">Download for TV</a><a class="btn" href="#download">All downloads</a></p>
+  <section class="hero" id="hero">
+    <div class="stage">
+      <div class="light" style="background-image:url(img/lake-light.webp)"></div>
+      <div class="say">
+        <h1>Small screen? Make it big.</h1>
+        <p>AirCast puts your iPhone, Android phone or laptop on the TV, over your own Wi-Fi. Free, with no account and no ads.</p>
+        <p class="actions"><a class="btn primary" id="main-download" data-file="TV.apk" href="https://github.com/Jackpison/AirCast/releases/download/v0.3.2/AirCast-0.3.2-TV.apk">Download for TV</a><a class="btn" href="#download">All downloads</a></p>
+      </div>
+      <div class="screen" id="screen"><img src="img/lake.webp" alt="" width="1920" height="1080"><span class="pick"><i></i>AirCast-4821</span></div>
+      <div class="mini" aria-hidden="true"><img src="img/lake-small.webp" alt="" width="1920" height="1080"></div>
+      <p class="done">That is the whole trick.</p>
     </div>
   </section>
 
-  <section class="ways wrap" id="share">
-    <h2>Pick your TV by name. That is all.</h2>
-    <dl><div><dt>iPhone, iPad, Mac</dt><dd><span class="path"><kbd>Control Centre</kbd><i aria-hidden="true">›</i><kbd>Screen Mirroring</kbd><i aria-hidden="true">›</i><kbd>Living room</kbd></span><p>Nothing to install. To send one video or song, use the AirPlay button in its app.</p></dd></div><div><dt>Android</dt><dd><span class="path"><kbd>AirCast on the phone</kbd><i aria-hidden="true">›</i><kbd>Living room</kbd></span><p>Or scan the code on the TV. After that, one tap in quick settings is enough.</p></dd></div><div><dt>Windows, Chromebook</dt><dd><span class="path"><kbd>Chrome or Edge</kbd><i aria-hidden="true">›</i><kbd>the address on the TV</kbd><i aria-hidden="true">›</i><kbd>Share screen</kbd></span><p>Nothing to install. For sound, switch on <b>Also share audio</b>.</p></dd></div><div><dt>Plex, Jellyfin, VLC</dt><dd><span class="path"><kbd>Media on the TV</kbd></span><p>Or send from any DLNA app, such as VLC and BubbleUPnP.</p></dd></div></dl>
-  </section>
-
-  <section class="evening wrap" id="features">
-    <h2>An evening on one TV</h2>
-    <p class="sub">Up to four people can share at once. AirCast fits the pictures together, and you choose whose sound plays.</p>
-    <div class="guide">
-      <div class="hours" aria-hidden="true"><span style="grid-column:2/span 2">18:00</span><span style="grid-column:4/span 2">19:00</span><span style="grid-column:6/span 2">20:00</span><span style="grid-column:8/span 2">21:00</span><span style="grid-column:10/span 2">22:00</span></div>
-      <p class="now"><span>Three at once</span></p>
-      <div class="line"><h3>Sam&#39;s iPhone</h3><div class="slot " style="grid-column:2/4"><time>18:00</time><h4>Holiday photos</h4><p>Screen Mirroring, straight from the phone</p></div><div class="slot " style="grid-column:5/8"><time>19:30</time><h4>Clips from the group chat</h4><p>Press OK on the remote to hear this screen</p></div></div><div class="line"><h3>Maya&#39;s Android</h3><div class="slot " style="grid-column:3/6"><time>18:30</time><h4>Dinner recipe</h4><p>Connected by scanning the code on the TV</p></div><div class="slot " style="grid-column:6/8"><time>20:00</time><h4>Racing game</h4><p>With the delay set low</p></div></div><div class="line"><h3>The laptop</h3><div class="slot " style="grid-column:4/7"><time>19:00</time><h4>School project</h4><p>From the browser, let in with a PIN, and recorded</p></div></div><div class="line"><h3>Bedroom TV</h3><div class="slot " style="grid-column:5/8"><time>19:30</time><h4>The same picture</h4><p>Passed on to a second TV</p></div></div><div class="line"><h3>The TV itself</h3><div class="slot gold" style="grid-column:8/11"><time>21:00</time><h4>Film from the home server</h4><p>With subtitles, up to 4K</p></div></div>
+  <section class="crowd" id="features">
+    <div class="stage">
+      <div class="light four" aria-hidden="true"><i style="background-image:url(img/lake-light.webp)"></i><i style="background-image:url(img/race-light.webp)"></i><i style="background-image:url(img/beach-light.webp)"></i><i style="background-image:url(img/aurora-light.webp)"></i></div>
+      <h2><span>One at a time,</span> <span>or two,</span> <span>or three,</span> <span>or all four.</span></h2>
+      <div class="set" id="set" data-n="4">
+        <figure><img src="img/lake-small.webp" alt="" width="1920" height="1080"><figcaption>Sam&#39;s iPhone</figcaption></figure>
+        <figure><img src="img/race-small.webp" alt="" width="1920" height="1080"><figcaption>Maya&#39;s Android</figcaption></figure>
+        <figure><img src="img/beach-small.webp" alt="" width="1920" height="1080"><figcaption>The laptop</figcaption></figure>
+        <figure><img src="img/aurora-small.webp" alt="" width="1920" height="1080"><figcaption>Grandma&#39;s tablet</figcaption></figure>
+      </div>
+      <p class="done">AirCast fits the pictures together. Press OK on the remote to choose whose sound plays.</p>
     </div>
   </section>
 
-  <section class="screens wrap">
-    <h2>Made for the remote, not the keyboard</h2>
-    <div class="wall">
-      <figure class="wide"><img src="img/ask.webp" width="1440" height="810" alt="The TV asks: Sam&#39;s phone wants to connect" loading="lazy"><figcaption><b>You say who gets in.</b> Say yes once for each device, ask for a PIN, or let everyone at home in.</figcaption></figure>
-      <figure class="tall"><img src="img/phone-share.webp" width="560" height="1204" alt="AirCast on Android" loading="lazy"><figcaption><b>AirCast on Android.</b> It finds the TV by itself, or scans its code.</figcaption></figure>
-      <figure class="half"><img src="img/media.webp" width="1440" height="810" alt="Your videos, music and photos" loading="lazy"><figcaption><b>Your videos, music and photos.</b> From the TV&#39;s own storage or a server in your home.</figcaption></figure>
-      <figure class="half"><img src="img/computer.webp" width="1440" height="829" alt="A computer works too" loading="lazy"><figcaption><b>A computer works too.</b> The same AirCast in a window, on Windows, Mac and Linux.</figcaption></figure>
+  <section class="from wrap" id="share">
+    <h2>Use the phone you have</h2>
+    <div class="cards">
+      <article><div class="art"><img src="img/aurora-small.webp" alt="" width="1920" height="1080"><span class="dev phone"><img src="img/aurora-small.webp" alt="" width="1920" height="1080"></span></div><h3>iPhone, iPad, Mac</h3><p>Nothing to install.</p><ol><li>Control Centre</li><li>Screen Mirroring</li><li>Your TV</li></ol></article>
+      <article><div class="art"><img src="img/beach-small.webp" alt="" width="1920" height="1080"><span class="dev phone"><img src="img/beach-small.webp" alt="" width="1920" height="1080"></span></div><h3>Android</h3><p>With the AirCast app, picture and sound.</p><ol><li>Open AirCast</li><li>Your TV, or scan its code</li></ol></article>
+      <article><div class="art"><img src="img/race-small.webp" alt="" width="1920" height="1080"><span class="dev laptop"><img src="img/race-small.webp" alt="" width="1920" height="1080"></span></div><h3>Windows, Chromebook, Linux</h3><p>From Chrome or Edge.</p><ol><li>Open the address on the TV</li><li>Share screen</li></ol></article>
+    </div>
+    <p class="sub">VLC, BubbleUPnP and other DLNA apps can send to it too. And the TV plays films from Plex, Jellyfin or a NAS by itself, with subtitles.</p>
+  </section>
+
+  <section class="bento wrap">
+    <h2>It feels at home on a TV</h2>
+    <div class="tiles">
+      <article class="wide"><div><h3>You say who gets in</h3><p>Allow each device once with the remote, ask for a PIN, or let everyone at home in.</p></div><img src="img/ask.webp" width="1440" height="810" alt="The TV asks: Sam&#39;s phone wants to connect" loading="lazy"></article>
+      <article class="tall"><div><h3>One tap back</h3><p>The Android app remembers your TV, and has a button in quick settings.</p></div><img src="img/phone-share.webp" width="560" height="1204" alt="AirCast on Android" loading="lazy"></article>
+      <article class="gold"><strong>4K</strong><p>When the TV, the Wi-Fi and the device can all do it. Otherwise a sharp 1080p.</p></article>
+      <article><strong class="rec">Record</strong><p>Keep any mirrored screen as a video, and copy it to your phone.</p></article>
+      <article><strong>Two rooms</strong><p>Send the same picture on to a second TV with AirCast.</p></article>
+      <article class="wide full"><div><h3>A computer works too</h3><p>The same AirCast in a window, on Windows, Mac, Linux, Steam Deck and Raspberry Pi.</p></div><img src="img/computer.webp" width="1440" height="829" alt="AirCast on a computer" loading="lazy"></article>
     </div>
   </section>
 
@@ -119,7 +116,7 @@
 </main>
 
 <footer>
-  <div class="off"><span></span></div>
+  <p class="big" aria-hidden="true">AirCast</p>
   <p>AirCast is made by <a href="https://github.com/Jackpison">Jackpison</a> and shared under the <a href="https://github.com/Jackpison/AirCast/blob/main/LICENSE">GNU GPL v3</a>.</p>
   <p class="more"><a href="https://github.com/Jackpison/AirCast">Source code</a><a href="https://github.com/Jackpison/AirCast/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/Jackpison/AirCast/issues">Report a problem</a><a href="https://github.com/sponsors/Jackpison">Sponsor</a></p>
   <p class="legal">Built on <a href="https://github.com/FDH2/UxPlay">UxPlay</a>. An independent project, not made or endorsed by Apple, Amazon, Google, Microsoft or Valve. Their product names belong to them.</p>

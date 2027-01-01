@@ -10,5 +10,13 @@
         <item name="android:textColorPrimary">@color/cream</item>
         <item name="android:textColorSecondary">@color/muted</item>
         <item name="android:defaultFocusHighlightEnabled" tools:targetApi="26" xmlns:tools="http://schemas.android.com/tools">false</item>
+        <item name="android:windowAnimationStyle">@style/Fades</item>
+    </style>
+    <!-- From the menu to a shared screen and back -->
+    <style name="Fades" parent="android:Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/open</item>
+        <item name="android:activityOpenExitAnimation">@anim/stay</item>
+        <item name="android:activityCloseEnterAnimation">@anim/stay</item>
+        <item name="android:activityCloseExitAnimation">@anim/close</item>
     </style>
 </resources>
