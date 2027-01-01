@@ -8,7 +8,7 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 
 ### Changed
 
-- **A new menu on the TV.** Only its pictures show while you look at a page, so the page has more room. Press left and it opens: every entry says what is inside, such as how many recordings there are.
+- **A new menu on the TV.** Every entry says what is inside, such as how many recordings there are. Help, Updates and Settings stand together at the bottom.
 - **Updates have a place of their own in the menu.** A gold dot shows when a new version is available.
 
 ## [0.4.1] - 2027-01-01

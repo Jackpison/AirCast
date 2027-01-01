@@ -140,14 +140,14 @@ class MainActivity : PromptActivity(), Hub.Listener {
                 addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             }, Ui.fill())
         } else {
-            val side = SideMenu(ui, sections, pinned = !App.isTv, ::about) { open(it) }
+            val side = SideMenu(ui, sections, ::about) { open(it) }
             menu = side
             content = SideMenu.Stage(this, side) { page.firstFocus }
-            root.addView(content, Ui.fill().apply { marginStart = ui.dp(if (App.isTv) SideMenu.CLOSED else SideMenu.OPEN) })
-            root.addView(side, Ui.fill())
+            root.addView(side, FrameLayout.LayoutParams(ui.dp(SideMenu.WIDTH), MATCH_PARENT))
+            root.addView(content, Ui.fill().apply { marginStart = ui.dp(SideMenu.WIDTH) })
         }
         show(section)
-        // Android would start at the far left, in the menu, and open it over the page.
+        // Android would start at the far left, in the menu.
         menu?.descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
         content.post {
             menu?.descendantFocusability = android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS

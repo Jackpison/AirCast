@@ -117,7 +117,7 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
 
     private fun LinearLayout.general() {
         card {
-            row(if (tv) "TV name" else "Phone name", "Shown on the devices that share to it", prefs.name) {
+            row(if (tv) "TV name" else "Phone name", "Shown on your devices", prefs.name) {
                 host.sheet.ask(if (tv) "TV name" else "Phone name", prefs.name, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS, "For example Living room.", maxLength = 40) { v -> apply { prefs.name = v }; host.refresh() }
             }
         }
