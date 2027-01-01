@@ -4,19 +4,17 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
-## [0.5.0] - 2027-01-01
-
-### Changed
-
-- **A new menu on the TV.** Every entry says what is inside, such as how many recordings there are. Help, Updates and Settings stand together at the bottom.
-- **Updates have a place of their own in the menu.** A gold dot shows when a new version is available.
-
 ## [0.4.1] - 2027-01-01
 
 ### Added
 
 - **Make this TV visible again.** If the TV is missing from the list on a phone, this button under Help › Something is not working starts AirCast's receivers afresh, without restarting the TV.
 - **A note when the edges are cut off.** With "Fill the screen" turned on, the TV now explains why parts of the picture are missing and how to see everything.
+
+### Changed
+
+- **A new menu on the TV.** Every entry says what is inside, such as how many recordings there are. Help, Updates and Settings stand together at the bottom. The pictures are folded out of white and gold, like the logo.
+- **Updates have a place of their own in the menu.** A gold dot shows when a new version is available.
 
 ### Fixed
 
