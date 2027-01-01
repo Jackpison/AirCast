@@ -19,3 +19,18 @@ if (/Android/.test(navigator.userAgent) && !/TV|AFT|BRAVIA|Shield/i.test(navigat
   first.dataset.file = "Android.apk";
   first.textContent = "Download for Android";
 }
+
+// The wave moves while it can be seen, and the upper floor lifts off as the house scrolls away.
+const hero = document.getElementById("hero"), wave = document.getElementById("wave");
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (window.IntersectionObserver) new IntersectionObserver(([e]) => { if (e.isIntersecting) { const p = wave.play(); if (p) p.catch(() => {}); } else wave.pause(); }).observe(hero);
+  let waiting = false;
+  addEventListener("scroll", () => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => {
+      waiting = false;
+      hero.style.setProperty("--open", Math.max(0, Math.min(1, scrollY / hero.offsetHeight)).toFixed(3));
+    });
+  }, { passive: true });
+}
