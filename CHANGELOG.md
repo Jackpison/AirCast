@@ -8,6 +8,7 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 
 ### Fixed
 
+- **The TV should no longer vanish from the iPhone's list.** AirCast announced AirPlay only once, when it started, and some routers forget that after a while. It now repeats it every minute, and a connection that breaks off at the wrong moment can no longer stop AirPlay until a restart.
 - **Updates say what they are waiting for.** A Fire TV Stick can need a minute to install one, which looked as if it was stuck. AirCast now says so. If Android's question was closed without an answer, you can try again after three minutes, without restarting AirCast.
 
 ## [0.4.0] - 2027-01-01
