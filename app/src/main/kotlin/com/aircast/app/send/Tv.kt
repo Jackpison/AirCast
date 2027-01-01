@@ -11,7 +11,7 @@ data class Tv(val id: String, val name: String, val host: String, val port: Int)
     class Address(val host: String, val port: Int?)
 
     companion object {
-        private fun of(r: Finder.Receiver) = Tv(r.id.ifEmpty { r.host }, r.name, r.host, r.port)
+        fun of(r: Finder.Receiver) = Tv(r.id.ifEmpty { r.host }, r.name, r.host, r.port)
 
         /** Blocks for a few seconds, reporting TVs as they are found. Returns how many devices of any kind answered. */
         fun search(local: InetAddress?, found: (Tv) -> Unit): Int = Finder.search(local, App.instance.prefs.lastTv) { r ->
@@ -40,6 +40,11 @@ data class Tv(val id: String, val name: String, val host: String, val port: Int)
             var moved: Tv? = null
             search(local) { if (it.id == p.lastTvId) moved = it }
             return moved
+        }
+
+        /** Looks at an address more than once, and around it. Blocks for up to some twenty seconds if nothing is there. */
+        fun locate(a: Address, local: InetAddress?): Finder.Place = Finder.locate(a.host, { Finder.at(a.host, a.port) }, { Finder.missing(a.host) }) { found ->
+            Finder.search(local, a.host) { r -> if (r.id != App.instance.prefs.uuid) found(r) }
         }
 
         /** The TV at an address, or null. Blocks for some seconds at most. */

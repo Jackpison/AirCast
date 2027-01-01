@@ -58,6 +58,21 @@ class FinderTest {
         assertEquals(Finder.Missing.NOT_OPEN, Finder.missing("127.0.0.3"))
     }
 
+    @Test fun `does not give up on an address at the first silence`() {
+        val tv = Finder.Receiver("a", "Den", "192.168.1.45", 8444); val moved = tv.copy(host = "192.168.1.46")
+        var calls = 0; var searches = 0
+        fun locate(answersAt: Int, missing: Finder.Missing = Finder.Missing.UNREACHABLE, others: List<Finder.Receiver> = emptyList(), alive: Int = 1): Finder.Place {
+            calls = 0; searches = 0
+            return Finder.locate(tv.host, { if (++calls >= answersAt) tv else null }, { missing }) { found -> searches++; others.forEach(found); alive }
+        }
+        assertEquals(Finder.Here(tv), locate(1)); assertEquals("no search needed", 0, searches)
+        assertEquals("the second call wakes it", Finder.Here(tv), locate(2)); assertEquals(1, searches)
+        assertEquals("the search met it", Finder.Here(tv), locate(9, others = listOf(moved, tv)))
+        assertEquals(Finder.Elsewhere(listOf(moved)), locate(9, others = listOf(moved)))
+        assertEquals(Finder.NotOpen, locate(9, Finder.Missing.NOT_OPEN)); assertEquals(0, searches)
+        assertEquals(Finder.Silent(false), locate(9)); assertEquals(Finder.Silent(true), locate(9, alive = 4))
+    }
+
     @Test fun `hears who answers a question for AirPlay`() {
         java.net.DatagramSocket(0, here).use { tv ->
             Thread {

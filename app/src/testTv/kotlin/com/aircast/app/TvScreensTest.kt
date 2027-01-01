@@ -31,6 +31,37 @@ class TvScreensTest : Screens(true) {
         press(KeyEvent.KEYCODE_BACK); assertFalse("the code ends with the page", SharedFiles.opensReport(key))
     }
 
+    @Test fun `a TV keeps its Wi-Fi awake, also after a screen has ended`() {
+        val service = Robolectric.buildService(ReceiverService::class.java).create()
+        fun held() = ReflectionHelpers.getField<android.net.wifi.WifiManager.WifiLock>(service.get(), "wifi").isHeld
+        try {
+            assertTrue(held())
+            val s = Hub.open("Sam's phone", "Browser", {}, {})!!; settle(); s.end(); settle()
+            assertTrue(Hub.isIdle); assertTrue(held())
+        } finally { service.destroy() }
+    }
+
+    @Test fun `one button makes the TV visible again`() {
+        receiving(); open(); tap("Help"); tap("Something is not working")
+        val shown = org.robolectric.Shadows.shadowOf(app); while (shown.nextStartedService != null) Unit
+        tap("Make this TV visible again")
+        assertEquals("restart", shown.nextStartedService?.action)
+        assertNotNull("the remote still has a place", activity.window.decorView.findFocus())
+    }
+
+    @Test fun `a cropped picture is explained, but not for ever`() {
+        fun note(w: Int, h: Int): Boolean {
+            val s = Hub.open("Sam's phone", "Browser", {}, {})!!.also { it.videoFormat(com.aircast.core.Cast.VideoFormat("h264", w, h)) }
+            val player = Robolectric.buildActivity(com.aircast.app.ui.PlayerActivity::class.java).setup(); activity = player.get(); settle()
+            return texts().any { "edges are cut off" in it }.also { if (it) shot("tv-cropped"); s.end(); settle(); player.pause().stop() }
+        }
+        assertFalse("everything is visible", note(2340, 1080))
+        app.prefs.fill = true
+        assertFalse("it fits by itself", note(1920, 1080))
+        repeat(3) { assertTrue("${it + 1}", note(2340, 1080)) }
+        assertFalse("the fourth time it is known", note(2340, 1080))
+    }
+
     @Test fun `guessing the code of a report ends it`() {
         val key = ReportLink.open()
         repeat(50) { assertFalse(ReportLink.check("wrong")) }

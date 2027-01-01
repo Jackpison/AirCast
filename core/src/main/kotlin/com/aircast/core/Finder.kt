@@ -86,6 +86,29 @@ object Finder {
         Missing.NOT_OPEN
     } catch (e: IOException) { if (refused(e)) Missing.NOT_OPEN else Missing.UNREACHABLE }
 
+    /** What is at an address that somebody typed or scanned. */
+    sealed interface Place
+    data class Here(val receiver: Receiver) : Place
+    /** Nothing there, but these are on the network. The router may have given the TV another address. */
+    data class Elsewhere(val receivers: List<Receiver>) : Place
+    data object NotOpen : Place
+    /** [others] says whether any other device but the router answered. */
+    data class Silent(val others: Boolean) : Place
+
+    /**
+     * Does not give up at the first silence: a TV whose radio saves power may miss the first calls, and the search wakes it
+     * and learns whether it has moved. Blocks for up to some twenty seconds if nothing is there.
+     */
+    fun locate(host: String, at: () -> Receiver?, missing: () -> Missing, search: ((Receiver) -> Unit) -> Int): Place {
+        at()?.let { return Here(it) }
+        if (missing() == Missing.NOT_OPEN) return NotOpen
+        val found = java.util.Collections.synchronizedList(ArrayList<Receiver>())
+        val answered = search { found += it }
+        val all = synchronized(found) { found.toList() }
+        (all.firstOrNull { it.host == host } ?: at())?.let { return Here(it) }
+        return if (all.isNotEmpty()) Elsewhere(all) else Silent(answered > 1)
+    }
+
     /** A refusal comes from a device that is there. "No route" is an exception of the same kind on some systems. */
     private fun refused(e: Exception) = e is ConnectException && e !is NoRouteToHostException && e.message.orEmpty().let { "refused" in it || "ECONNREFUSED" in it }
 
@@ -179,7 +202,7 @@ object Finder {
 
     private fun visit(a: InetAddress, port: Int): Receiver? {
         val c = URL("http://${a.hostAddress}:$port/").openConnection() as HttpURLConnection
-        c.connectTimeout = 3000; c.readTimeout = 3000; c.instanceFollowRedirects = false
+        c.connectTimeout = 4000; c.readTimeout = 3000; c.instanceFollowRedirects = false
         try {
             if (c.responseCode != 200) return null
             val page = c.inputStream.use { s ->
