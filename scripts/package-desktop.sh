@@ -3,6 +3,7 @@
 #   Windows  an installer and a portable zip        see desktop/windows/make-setup.ps1
 #   macOS    a disk image
 #   Linux    an AppImage and a .deb                 needs squashfs-tools and fakeroot; on ARM only the .deb, for the Raspberry Pi
+#            AppImageUpdate, Gear Lever and others find new versions through the .zsync file; needs zsync
 # Needs JAVA_HOME with a JDK 21. Run scripts/build-native.sh first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -52,11 +53,14 @@ case "$(uname -s)" in
       curl -fsSL -o "$work/runtime" https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
       echo "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  $work/runtime" | sha256sum -c --quiet -
       cp "$icon" "$work/AirCast/aircast.png"; ln -s aircast.png "$work/AirCast/.DirIcon"; ln -s bin/AirCast "$work/AirCast/AppRun"
-      printf '[Desktop Entry]\nType=Application\nName=AirCast\nComment=Shows your phone on this computer\nExec=AirCast\nIcon=aircast\nCategories=AudioVideo;Video;\nStartupWMClass=aircast\n' > "$work/AirCast/aircast.desktop"
+      printf '[Desktop Entry]\nType=Application\nName=AirCast\nComment=Shows your phone on this computer\nExec=AirCast\nIcon=aircast\nCategories=AudioVideo;Video;\nStartupWMClass=aircast\nX-AppImage-Version=%s\n' "$version" > "$work/AirCast/aircast.desktop"
       mksquashfs "$work/AirCast" "$work/files" -quiet -no-progress -root-owned -noappend -comp zstd
-      cat "$work/runtime" "$work/files" > "$out/AirCast-$version-Linux.AppImage"
-      chmod +x "$out/AirCast-$version-Linux.AppImage"
-      APPIMAGE_EXTRACT_AND_RUN=1 "$out/AirCast-$version-Linux.AppImage" --self-test
+      scripts/appimage-update-info.sh "$work/runtime"
+      image="AirCast-$version-Linux.AppImage"
+      cat "$work/runtime" "$work/files" > "$out/$image"
+      chmod +x "$out/$image"
+      APPIMAGE_EXTRACT_AND_RUN=1 "$out/$image" --self-test
+      (cd "$out" && zsyncmake -u "$image" -o "$image.zsync" "$image")
     fi
     ;;
 esac

@@ -40,7 +40,7 @@ jobs:
             core/build.gradle.kts
             gradle/wrapper/gradle-wrapper.properties
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fakeroot squashfs-tools ffmpeg python3-cryptography
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fakeroot squashfs-tools zsync ffmpeg python3-cryptography
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: third_party/openssl/host

@@ -146,7 +146,9 @@ adb install AirCast-*-TV.apk
 
 On TVs and phones, AirCast looks for a new version once a day while it is open, and shows it on its first page or under Settings. The first time, Android asks you to allow AirCast to install apps. You can also check under **Settings › Updates**, or switch the daily check off there.
 
-An update is installed only if it matches the checksum on GitHub and is signed with the same key as the app you have.
+The AppImage for Linux and Steam Deck can be updated with AppImageUpdate or Gear Lever, from version 0.4.0 on. Other computer versions are downloaded again.
+
+On TVs and phones, an update is installed only if it matches the checksum on GitHub and is signed with the same key as the app you have.
 
 ## Questions
 

@@ -63,6 +63,6 @@ The TV and Android apps come first. Files for computers follow, each as soon as 
 - **Should work, not tried yet:** everything else in the tables above. If something fails, please [tell us]($repo/issues) the device and what you saw.
 - **Does not run on:** Fire TV Sticks with Vega OS (Settings › My Fire TV › About shows a version that starts with "1."), Samsung, LG and Roku TVs, and Apple TV. Connect a computer or an Android TV box to those.
 
-On a TV, open \`jackpison.github.io/AirCast\` in the Downloader app. If AirCast is there already, it offers new versions by itself. The [README]($repo#install) has every step. Checksums: $(get checksums.txt "checksums.txt").
+On a TV, open \`jackpison.github.io/AirCast\` in the Downloader app. If AirCast is there already, it offers new versions by itself. The [README]($repo#install) has every step. The \`.zsync\` file is only for apps that update AppImages. Checksums: $(get checksums.txt "checksums.txt").
 NOTES
 if [ -n "$previous" ]; then printf '\n**Full changelog:** %s/compare/%s...v%s\n' "$repo" "$previous" "$version"; fi

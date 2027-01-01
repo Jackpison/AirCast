@@ -4,6 +4,12 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
+## [0.4.0] - 2027-01-01
+
+### Added
+
+- **Linux and Steam Deck: the AppImage can be updated** with AppImageUpdate, Gear Lever and similar apps, which download only what changed. This works from this version on, so download it by hand once more.
+
 ## [0.3.2] - 2026-12-29
 
 ### Fixed
