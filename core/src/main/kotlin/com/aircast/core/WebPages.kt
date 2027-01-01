@@ -13,12 +13,19 @@ class WebPages(private val name: () -> String, private val files: Files? = null,
         /** Returns what is wrong, or null when it was saved. */
         fun saveSubtitle(name: String, data: ByteArray): String?
         /** What to send to somebody who helps. */
-        fun report(): String
+        fun report(): Problem
+        /** Whether [key] is the one in the link that the TV shows beside its report. It opens the report and nothing else. */
+        fun opensReport(key: String): Boolean = false
     }
 
-    /** http://: only explains where to go, because browsers allow screen capture on secure pages only. */
+    class Problem(val text: String, val version: String, val device: String)
+
+    /** http://: only explains where to go, because browsers allow screen capture on secure pages only.
+     *  The problem report is here too, without a warning about the certificate: it holds nothing private. */
     fun plain(r: HttpRequest, securePort: Int?): HttpResponse = when {
-        r.path == "/style.css" || r.path == "/mark.svg" || r.path == "/icon.svg" -> asset(r.path)
+        r.path == "/style.css" || r.path == "/mark.svg" || r.path == "/icon.svg" || r.path == "/report.js" -> asset(r.path)
+        r.path.startsWith(REPORT) && files?.opensReport(r.path.removePrefix(REPORT)) == true -> report(files.report())
+        r.path.startsWith(REPORT) -> HttpResponse.text(404, "This link has ended. Open Help, then “Something is not working” on the TV, and scan the new code.")
         r.path != "/" -> HttpResponse.text(404, "Not found")
         securePort == null -> HttpResponse.text(200, "Browser sharing is switched off in AirCast's settings.")
         else -> page("welcome.html", "TV" to name(), "SECURE" to "https://${r.local.hostAddress}:$securePort/", raw = mapOf("APP" to appLink(r)), headers = id?.let { mapOf(ID_HEADER to it) }.orEmpty())
@@ -34,7 +41,7 @@ class WebPages(private val name: () -> String, private val files: Files? = null,
 
     fun secure(r: HttpRequest): HttpResponse = when (r.path) {
         "/" -> page("cast.html", "TV" to name())
-        "/style.css", "/mark.svg", "/icon.svg", "/cast.js", "/sound.js", "/files.js" -> asset(r.path)
+        "/style.css", "/mark.svg", "/icon.svg", "/cast.js", "/sound.js", "/files.js", "/report.js" -> asset(r.path)
         else -> files?.let { shared(r, it) } ?: HttpResponse.text(404, "Not found")
     }
 
@@ -42,9 +49,11 @@ class WebPages(private val name: () -> String, private val files: Files? = null,
         "/files" -> list(r, files)
         "/subtitles" -> if (r.method == "POST") upload(r, files) else HttpResponse.redirect("/files")
         "/recording" -> recording(r, files)
-        "/report" -> if (files.check(r.query["code"])) HttpResponse(type = "text/plain; charset=utf-8", body = files.report().toByteArray(), headers = mapOf("Cache-Control" to "no-store")) else HttpResponse.redirect("/files")
+        "/report" -> if (files.check(r.query["code"])) report(files.report()) else HttpResponse.redirect("/files")
         else -> null
     }
+
+    private fun report(p: Problem) = page("report.html", "VERSION" to p.version, "DEVICE" to p.device, "ISSUE" to Report.issue(p.text, p.version, p.device), "REPORT" to p.text)
 
     private fun load(name: String) = (javaClass.getResourceAsStream("/web/$name") ?: throw FileNotFoundException(name)).use { it.readBytes() }
 
@@ -96,6 +105,9 @@ class WebPages(private val name: () -> String, private val files: Files? = null,
     companion object {
         /** Tells a searching phone which device this is. */
         const val ID_HEADER = "X-AirCast-Id"
+
+        /** Where the TV's problem report is, followed by its key. */
+        const val REPORT = "/r/"
 
         /** How the page opens the phone app: see src/phone/AndroidManifest.xml. */
         const val APP_SCHEME = "aircast"

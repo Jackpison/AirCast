@@ -17,6 +17,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.aircast.app.App
+import com.aircast.app.News
+import com.aircast.app.BuildConfig
 import com.aircast.app.R
 import com.aircast.app.ReceiverService
 import com.aircast.app.Updater
@@ -240,6 +242,17 @@ class MainActivity : PromptActivity(), Hub.Listener {
             startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))
         }.isSuccess
         if (!asked) open(Section.HELP, "firetv")
+    }
+
+    /** A line that tells what the last update brought, or null when there is nothing to tell. */
+    fun news(): View? = News.waiting().takeIf { it.isNotEmpty() }?.let { news ->
+        ui.group().apply {
+            addView(ui.line(R.drawable.ic_update, "New in AirCast ${BuildConfig.VERSION_NAME}", "See what changed with this update") {
+                sheet.news("New in ${BuildConfig.VERSION_NAME}", news) { open(Section.SETTINGS, "Updates") }
+                News.seen()
+                refresh() // once the news are closed
+            }, Ui.wide())
+        }
     }
 
     fun update(release: Release) {

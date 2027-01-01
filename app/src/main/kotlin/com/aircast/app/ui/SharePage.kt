@@ -51,6 +51,7 @@ class SharePage(host: MainActivity) : ColumnPage(host) {
     private fun idle(): LinearLayout {
         val page = ui.column(brand(), ui.banner(ui.column(ui.display("Share this phone", 34f), ui.text("Your screen on the TV, live.", 17f, ui.soft), gap = 6).inBanner()), gap = 12)
         share.message?.let { page.addView(ui.text(it, 16f, ui.danger)) }
+        host.news()?.let { page.addView(it, Ui.wide()) }
         checking?.let { page.addView(ui.text("Looking for AirCast at $it…", 16f, ui.soft)) }
         val last = prefs.lastTvName.takeIf { prefs.lastTv.isNotEmpty() && it.isNotEmpty() && tvs.none { tv -> tv.id == prefs.lastTvId } }
         val buttons = ui.column(gap = 10).apply {

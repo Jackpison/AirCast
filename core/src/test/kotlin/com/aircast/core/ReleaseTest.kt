@@ -34,4 +34,9 @@ class ReleaseTest {
         assertFalse(Release.isNewer("0.1", "0.1.0"))
         assertFalse(Release.isNewer("nightly", "0.1.0"))
     }
+
+    @Test fun `the headlines are what a version says in bold`() {
+        val notes = "### Added\n\n- **Linux: updates** work\n- **A code to scan.** It opens **more**\n- Plain point\n### Fixed\n- **iPhone: no black screen**, ever"
+        assertEquals(listOf("A code to scan", "iPhone: no black screen"), Release.highlights(notes))
+    }
 }

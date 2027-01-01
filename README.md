@@ -86,6 +86,8 @@ The second TV, media servers and subtitles are only in the TV app.
 - **A fix for frozen photos:** an Android phone's picture should no longer stop on a photo, or after turning the phone. The same goes for a second TV.
 - **iPhones reconnect cleanly:** connecting again quickly no longer leaves the screen black.
 - **The TV tells you what it missed:** if a phone could not get through while another app was open, the TV says so, and how to change that.
+- **What is new, on the TV:** after an update, AirCast shows you what changed.
+- **Help in one scan:** if something is not working, scan a code on the TV, and the problem report opens on your phone, ready to send.
 - **Smoother everywhere:** questions, pop-ups and the player's controls fade and slide.
 - **Windows and Linux update too:** AirCast installs new versions on Windows itself. On Linux, AppImageUpdate and Gear Lever can do it.
 
@@ -243,7 +245,7 @@ On Android TV and Google TV, use **Settings › General › Open by itself over 
 - **AirPlay can break.** The support comes from reverse engineering by the open-source community, so an Apple update could stop it until AirCast is updated.
 - **It is young.** iPhone to Fire TV and Android TV is tested on real devices. Much of the rest is tested on simulated ones. See [what has been tested](CONTRIBUTING.md#what-has-been-tested).
 
-Something else? [Ask here](../../issues). In the app, **Help › Something is not working** makes a report you can attach. Names, addresses, links and codes are taken out of it.
+Something else? [Ask here](../../issues). In the app, **Help › Something is not working** makes a report you can attach. On a TV, scan the code there with your phone. Names, addresses, links and codes are taken out of it.
 
 ## Privacy and security
 

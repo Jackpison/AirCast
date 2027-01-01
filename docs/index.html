@@ -32,7 +32,7 @@
 
 <main>
   <section class="hero" id="hero">
-    <div class="wave" aria-hidden="true"><video id="wave" muted loop playsinline preload="none" poster="img/wave.webp"><source src="wave.mp4" type="video/mp4"></video></div>
+    <div class="wave" aria-hidden="true"><video muted loop playsinline preload="none" poster="img/wave.webp"><source src="wave.mp4" type="video/mp4"></video></div>
     <div class="say">
       <h1>Your phone, on every TV at home.</h1>
       <p>AirCast shows your iPhone, Android phone or laptop on the TV, over your own Wi-Fi. Free, with no account and no ads.</p>
@@ -70,7 +70,7 @@
 
   <section class="next wrap" id="next">
     <div><h2>New in 0.4.0</h2><p class="sub">The TV and phone apps offer it by themselves. On a computer, download it once more.</p></div>
-    <ul><li><h3>A name you recognise</h3><p>Your TV calls itself AirCast and a number, such as AirCast-4821, instead of only “Fire TV”. A name you chose stays.</p></li><li><h3>A fix for frozen photos</h3><p>An Android phone&#39;s picture should no longer stop on a photo, or after turning the phone. The same goes for a second TV.</p></li><li><h3>iPhones reconnect cleanly</h3><p>Connecting again quickly no longer leaves the screen black.</p></li><li><h3>The TV tells you what it missed</h3><p>If a phone could not get through while another app was open, the TV says so, and how to change that.</p></li><li><h3>Smoother everywhere</h3><p>Questions, pop-ups and the player&#39;s controls fade and slide.</p></li><li><h3>Windows and Linux update too</h3><p>AirCast installs new versions on Windows itself. On Linux, AppImageUpdate and Gear Lever can do it.</p></li></ul>
+    <ul><li><h3>A name you recognise</h3><p>Your TV calls itself AirCast and a number, such as AirCast-4821, instead of only “Fire TV”. A name you chose stays.</p></li><li><h3>A fix for frozen photos</h3><p>An Android phone&#39;s picture should no longer stop on a photo, or after turning the phone. The same goes for a second TV.</p></li><li><h3>iPhones reconnect cleanly</h3><p>Connecting again quickly no longer leaves the screen black.</p></li><li><h3>The TV tells you what it missed</h3><p>If a phone could not get through while another app was open, the TV says so, and how to change that.</p></li><li><h3>What is new, on the TV</h3><p>After an update, AirCast shows you what changed.</p></li><li><h3>Help in one scan</h3><p>Something is not working? Scan a code on the TV, and the problem report opens on your phone, ready to send.</p></li><li><h3>Smoother everywhere</h3><p>Questions, pop-ups and the player&#39;s controls fade and slide.</p></li><li><h3>Windows and Linux update too</h3><p>AirCast installs new versions on Windows itself. On Linux, AppImageUpdate and Gear Lever can do it.</p></li></ul>
   </section>
 
   <section class="sources wrap" id="download">
@@ -103,12 +103,12 @@
   <section class="questions wrap" id="questions">
     <h2>Good to know</h2>
     <div><article><h3>Is AirCast really free?</h3><p>Yes. There is no account, no advertising and no paid version. It is free software under the GNU GPL v3, and the whole code is on GitHub.</p></article><article><h3>Does it work with my TV?</h3><p>With Fire TV on Fire OS 6 or newer, and with Android TV or Google TV on Android 7.1 or newer. It does not run on Fire TV Sticks with Vega OS, on Samsung, LG or Roku TVs, or on Apple TV. Connect a computer, a Raspberry Pi or an Android TV box to those.</p></article><article><h3>Why is AirCast not under the Google Cast button?</h3><p>Google&#39;s apps list only devices that carry a certificate from Google. Use the AirCast app on the phone instead. DLNA apps work without it.</p></article><article><h3>Why is Netflix black?</h3><p>Netflix and similar apps block screen capture, so every mirroring app shows a black picture. Use their own app on the TV.</p></article><article><h3>Is it private?</h3><p>Screens go straight from one device to the other over your home network. AirCast collects nothing. The only internet address it contacts by itself is GitHub, to look for updates.</p></article><article><h3>My phone does not find the TV</h3><p>Check that both are on the same Wi-Fi, and that AirCast is open on the TV. Then scan the code under <b>Help › Android phone</b>, or type the address from the TV&#39;s home page. Guest networks often keep devices apart.</p></article><article><h3>Can several people share at once?</h3><p>Yes, up to four screens. Only one of them can be an Apple device that mirrors.</p></article><article><h3>Could it stop working?</h3><p>AirPlay support comes from open-source reverse engineering, so an Apple update could break it until AirCast is updated.</p></article></div>
-    <p class="sub">Something else? <a href="https://github.com/Jackpison/AirCast/issues">Ask on GitHub</a>. In the app, <b>Help › Something is not working</b> makes a report you can attach. Names, addresses and codes are taken out of it.</p>
+    <p class="sub">Something else? <a href="https://github.com/Jackpison/AirCast/issues">Ask on GitHub</a>. In the app, <b>Help › Something is not working</b> makes a report you can attach. On a TV, scan the code there with your phone. Names, addresses and codes are taken out of it.</p>
   </section>
 </main>
 
 <footer>
-  <p class="big" aria-hidden="true">AirCast</p>
+  <div class="big" aria-hidden="true"><video muted loop playsinline preload="none" poster="img/wave.webp"><source src="wave.mp4" type="video/mp4"></video><i></i><p>AirCast</p></div>
   <p>AirCast is made by <a href="https://github.com/Jackpison">Jackpison</a> and shared under the <a href="https://github.com/Jackpison/AirCast/blob/main/LICENSE">GNU GPL v3</a>.</p>
   <p class="more"><a href="https://github.com/Jackpison/AirCast">Source code</a><a href="https://github.com/Jackpison/AirCast/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/Jackpison/AirCast/issues">Report a problem</a><a href="https://github.com/sponsors/Jackpison">Sponsor</a></p>
   <p class="legal">Built on <a href="https://github.com/FDH2/UxPlay">UxPlay</a>. An independent project, not made or endorsed by Apple, Amazon, Google, Microsoft or Valve. Their product names belong to them.</p>

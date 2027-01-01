@@ -29,11 +29,21 @@ class WebPagesTest {
             override fun check(code: String?) = code == "123456"
             override fun recordings() = emptyList<File>()
             override fun saveSubtitle(name: String, data: ByteArray) = null
-            override fun report() = "the report"
+            override fun report() = WebPages.Problem("== AirCast\nthe <report>\n\n== Messages\nlast words", "0.4.0", "Amazon \"AFTKA\"")
+            override fun opensReport(key: String) = key == "k7m4x2qp"
         }
         val web = WebPages({ "Fire TV" }, files)
-        assertEquals("the report", String(web.secure(ask("/report", mapOf("code" to "123456"))).body))
-        for (q in listOf(emptyMap(), mapOf("code" to "000000"))) assertNotEquals("the report", String(web.secure(ask("/report", q)).body))
+        assertTrue("the &lt;report&gt;" in String(web.secure(ask("/report", mapOf("code" to "123456"))).body))
+        for (q in listOf(emptyMap(), mapOf("code" to "000000"))) assertFalse("the &lt;report" in String(web.secure(ask("/report", q)).body))
+        // The code beside the report opens it without a warning, and opens nothing else.
+        val page = web.plain(ask("/r/k7m4x2qp"), null)
+        val html = String(page.body)
+        assertEquals(200, page.status); assertTrue("the &lt;report&gt;" in html); assertFalse("<report>" in html); assertFalse("{{" in html)
+        assertTrue(html, "issues/new?template=problem.yml&amp;version=0.4.0&amp;screen=Amazon%20%22AFTKA%22&amp;report=" in html)
+        assertEquals("no-store", page.headers["Cache-Control"])
+        for (path in listOf("/r/", "/r/wrong", "/report", "/files")) web.plain(ask(path, mapOf("code" to "k7m4x2qp")), 8444).let { assertEquals(path, 404, it.status); assertFalse("report&gt;" in String(it.body)) }
+        assertEquals(404, WebPages({ "TV" }).plain(ask("/r/k7m4x2qp"), 8444).status)
+        assertFalse("the &lt;report" in String(web.secure(ask("/files", mapOf("code" to "k7m4x2qp"))).body))
         assertTrue("/report?code=123456" in String(web.secure(ask("/files", mapOf("code" to "123456"))).body))
     }
 }

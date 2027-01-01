@@ -10,6 +10,8 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 
 - **Linux and Steam Deck: the AppImage can be updated** with AppImageUpdate, Gear Lever and similar apps, which download only what changed. This works from this version on, so download it by hand once more.
 - **Windows: AirCast installs new versions itself**, for the installed and the portable version. This also starts with this version, so download it by hand once more.
+- **A problem report in one scan.** Help › Something is not working shows a code. Scan it with a phone, and the report opens there, ready to copy or to send to GitHub. Nothing is sent before you press the button. The code works only while that page is open on the TV.
+- **AirCast tells you what an update brought.** After an update, the first page has a line that opens the most important changes.
 - **The TV says so when it missed someone.** If a device wants to connect while another app is open and AirCast may not come up by itself, a short message appears, and the home page explains how to allow it.
 
 ### Changed

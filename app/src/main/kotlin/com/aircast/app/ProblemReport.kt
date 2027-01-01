@@ -9,6 +9,8 @@ import com.aircast.core.Report
 
 /** Everything that helps to find a fault on a device that is not at hand. [Report] takes out what is private. */
 object ProblemReport {
+    val device get() = "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}"
+
     /** Reads the log and asks the video chip, so not on the main thread. */
     fun write(): String {
         val app = App.instance
