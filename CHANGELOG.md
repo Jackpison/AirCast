@@ -4,6 +4,13 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
+## [0.5.0] - 2027-01-01
+
+### Changed
+
+- **A new menu on the TV.** Only its pictures show while you look at a page, so the page has more room. Press left and it opens: every entry says what is inside, such as how many recordings there are.
+- **Updates have a place of their own in the menu.** A gold dot shows when a new version is available.
+
 ## [0.4.1] - 2027-01-01
 
 ### Added

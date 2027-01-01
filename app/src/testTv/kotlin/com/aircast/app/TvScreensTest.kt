@@ -182,6 +182,34 @@ class TvScreensTest : Screens(true) {
     /** The lines of the menu that are marked as open. */
     private fun marked(v: View): List<String> = if (v.isSelected && v.isFocusable) listOf(v.contentDescription.toString()) else (v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { marked(g.getChildAt(it)) } }.orEmpty()
 
+    @Test fun `the menu opens to the left and closes over the page`() {
+        repeat(2) { com.aircast.app.media.Recordings.folder.resolve("$it.mp4").writeText("x") }
+        ReflectionHelpers.setField(Updater, "state", Updater.Available(com.aircast.core.Release("9.9.9", "https://github.com/x", 1, null, "Faster start.")))
+        try {
+            receiving(); open()
+            fun menu(v: View = activity.window.decorView): com.aircast.app.ui.SideMenu? = v as? com.aircast.app.ui.SideMenu ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { menu(g.getChildAt(it)) } }
+            val menu = menu()!!
+            fun inMenu() = menu.hasFocus()
+            assertFalse("starts on the page", inMenu() || menu.isOpen); shot("menu-closed")
+            val start = activity.window.decorView.findFocus()
+            press(KeyEvent.KEYCODE_DPAD_LEFT); assertTrue("from ${start?.contentDescription ?: start} to ${activity.window.decorView.findFocus()}, open ${menu.isOpen}", inMenu() && menu.isOpen); assertEquals("Home", focused()); shot("menu-open")
+            for (t in listOf("Ready to receive", "2 recordings", "9.9.9 available", "Connect a device")) assertTrue(t, t in texts(menu))
+            press(KeyEvent.KEYCODE_DPAD_LEFT); press(KeyEvent.KEYCODE_DPAD_UP); assertEquals("Home", focused())
+            press(KeyEvent.KEYCODE_DPAD_RIGHT); assertSame("back to where it was", start, activity.window.decorView.findFocus()); assertFalse(menu.isOpen)
+            press(KeyEvent.KEYCODE_DPAD_LEFT); repeat(4) { press(KeyEvent.KEYCODE_DPAD_DOWN) }; assertEquals("Updates", focused()); shot("menu-updates")
+            activity.window.decorView.findFocus().performClick(); settle()
+            assertFalse("a choice closes it", inMenu() || menu.isOpen); assertShows("Faster start."); shot("menu-page")
+            repeat(9) { press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_RIGHT); assertFalse(inMenu()) }
+            press(KeyEvent.KEYCODE_BACK); assertShows("Pick this name"); assertFalse(menu.isOpen)
+            for (page in listOf("Features", "Media", "Recordings", "Settings", "Help")) {
+                menu.enter(); settle(); while (focused() != page) press(KeyEvent.KEYCODE_DPAD_DOWN)
+                activity.window.decorView.findFocus().performClick(); settle(); assertFalse(page, inMenu())
+                repeat(6) { if (!inMenu()) press(KeyEvent.KEYCODE_DPAD_LEFT) }; assertTrue("$page leads back to the menu", inMenu()); assertEquals(page, focused())
+                press(KeyEvent.KEYCODE_BACK)
+            }
+        } finally { ReflectionHelpers.setField(Updater, "state", Updater.Idle); com.aircast.app.media.Recordings.list().forEach { it.delete() } }
+    }
+
     @Test fun `help has a guide for each device`() {
         receiving(); open(); tap("Help")
         for (g in listOf("iPhone or iPad", "Mac", "Android phone", "Other computer", "Opening by itself on Fire TV", "Something is not working")) {
