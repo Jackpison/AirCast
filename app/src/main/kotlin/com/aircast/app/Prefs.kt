@@ -45,7 +45,12 @@ class Prefs(private val context: Context) {
     var resolution by Number("resolution", 0)
     /** Pictures a second that other devices are asked to send. */
     var fps by Number("fps", 60)
-    var delayMs by Number("delayMs", 100)
+    var delayMs by Number("delayMs", DELAY)
+    private var delayBeforeGames by Number("delayBeforeGames", DELAY)
+    /** The shortest delay; afterwards the one before it comes back. */
+    var games: Boolean
+        get() = delayMs <= GAME_DELAY
+        set(on) { if (on) { if (!games) delayBeforeGames = delayMs; delayMs = GAME_DELAY } else delayMs = delayBeforeGames }
     var fill by Flag("fill", false)
     /** How often the player has explained that [fill] cuts off the edges. */
     var fillNotes by Number("fillNotes", 0)
@@ -134,4 +139,14 @@ class Prefs(private val context: Context) {
             store.edit().putString("devices", a.toString()).apply()
         }
     }
+
+    /** Back to how AirCast came. Who may connect stays, and so do names, allowed devices, recordings and the ids of this install. */
+    fun reset() {
+        val e = store.edit()
+        listOf("showProtocol", "airPlay", "dlna", "webCast", "hevc", "resolution", "fps", "delayMs", "delayBeforeGames", "fill", "fillNotes", "hardware",
+            "maxScreens", "recordHeight", "keepPlaying", "startOnBoot", "background", "proxy", "showSpeed", "intro", "shareSound", "shareQuality", "updateCheck").forEach(e::remove)
+        e.apply()
+    }
+
+    private companion object { const val DELAY = 100; const val GAME_DELAY = 40 }
 }

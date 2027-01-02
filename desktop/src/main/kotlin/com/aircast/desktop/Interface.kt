@@ -306,7 +306,7 @@ class Interface(private val settings: Settings, private val receiver: Receiver, 
                 Feature("window", "Full screen", "When something is shared", on = settings.fullScreen) { settings.fullScreen = !settings.fullScreen },
                 Feature("bolt", "Game mode", "The shortest delay, for good Wi-Fi", on = settings.delayMs <= 40) { settings.delayMs = if (settings.delayMs <= 40) 100 else 40 },
                 Feature("image", "Resolution", "What iPhones and Macs send", resolution()) { nextResolution() },
-                Feature("lock", "Who can connect", "Ask, use a PIN, or allow all", mode()) { nextMode() },
+                Feature("lock", "New devices", "Ask, use a PIN, or allow all", mode()) { nextMode() },
                 Feature("film", "Play your files", "Videos, music and photos") { page = Page.MEDIA },
                 Feature("DEVICES", "Allowed devices", "They connect without asking", settings.load().size.toString()) { page = Page.DEVICES },
                 Feature("update", "Updates", update?.let { v -> "$v: ${updateStep ?: "open the download page"}" } ?: "Open the download page", Computer.version) { if (update == null) actions.openLink(DOWNLOADS) else actions.update() })

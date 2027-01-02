@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import com.aircast.app.media.Hub
 import com.aircast.app.ui.MainActivity
+import com.aircast.core.AccessMode
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -355,6 +356,20 @@ class TvScreensTest : Screens(true) {
         press(KeyEvent.KEYCODE_BACK); assertShows("Press Back again")
         press(KeyEvent.KEYCODE_BACK); settle()
         assertTrue(first.ended && second.ended && Hub.mirrors.isEmpty() && activity.isFinishing)
+    }
+
+    @Test fun `settings can go back to how they were, but security stays`() {
+        receiving(); val p = app.prefs; val name = p.name
+        p.fps = 30; p.fill = true; p.hevc = false; p.delayMs = 250; p.accessMode = AccessMode.PIN
+        open(); tap("Settings"); tap("Reset settings"); shot("tv-reset"); tap("Keep my settings"); assertEquals(30, p.fps)
+        tap("Reset settings"); tap("Reset")
+        assertEquals(listOf(60, false, true, 100, AccessMode.PIN, name), listOf(p.fps, p.fill, p.hevc, p.delayMs, p.accessMode, p.name))
+    }
+
+    @Test fun `game mode brings back the delay from before`() {
+        receiving(); app.prefs.delayMs = 250
+        open(); tap("Settings"); tap("Picture & sound")
+        tap("Game mode"); assertEquals(40, app.prefs.delayMs); tap("Game mode"); assertEquals(250, app.prefs.delayMs)
     }
 
     @Test fun `shows a PIN`() { receiving(); open(); Prompts.pin("4821"); settle(); assertShows("4821"); shot("tv-pin"); Prompts.pin(null) }
