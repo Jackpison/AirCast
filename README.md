@@ -80,14 +80,14 @@ Up to four screens fit together by their shape. Press OK on the remote to choose
 
 The second TV, media servers and subtitles are only in the TV app.
 
-## New in 0.4.1
+## New in 0.4.2
 
-- **The TV stays in the list:** AirCast announces itself every minute and keeps the TV's Wi-Fi awake, so your iPhone should find it again after you disconnect.
-- **Android phones try harder:** after scanning the code or typing the address, the phone wakes the TV, and finds it even if its address has changed.
-- **Make this TV visible again:** one button under Help starts receiving afresh. No need to restart the TV.
-- **60 or 30 pictures a second:** choose 30 when the Wi-Fi is weak. iPhones, Android phones and browsers are all asked for it.
-- **A new home screen and menu:** larger cards, bold pictures, a clock, and a meter for your Wi-Fi.
-- **Safer:** nobody on your Wi-Fi can close AirCast with a faulty message any more, and the security and video libraries are up to date.
+- **A frozen picture starts again:** if an Android phone stops sending pictures, AirCast should notice within seconds and restart them by itself.
+- **Turning your phone:** the TV starts afresh for the new shape right away, because some TVs could freeze there.
+- **Tidier settings:** sorted by what they are for, with Game mode among them and the same names everywhere.
+- **Reset settings:** changed too much? Go back to how AirCast came. Names, security and recordings stay.
+- **Help with a slow picture:** AirCast tells you how good the TV's own connection is, and what to change.
+- **Finer icons:** rounder, thinner and easier to tell apart, in the menu and on the home screen.
 
 ## Download
 
