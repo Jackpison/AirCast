@@ -18,6 +18,8 @@ import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
+import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Display
@@ -29,6 +31,7 @@ import com.aircast.app.ui.MainActivity
 import com.aircast.core.AdaptiveBitrate
 import com.aircast.core.Cast
 import com.aircast.core.CastSender
+import com.aircast.core.SilenceWatch
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -52,18 +55,34 @@ class ScreenShareService : Service(), CastSender.Listener {
 
     /** A screen that stands still gives the encoder nothing to make a key frame from. Attaching it again draws it once more. */
     private val redraw = Runnable {
-        val d = display ?: return@Runnable
-        val e = encoder ?: return@Runnable
-        if (ended || pictures != picturesWhenAsked) return@Runnable
-        d.surface = null
-        d.surface = e.surface
-        e.requestKeyFrame()
+        if (pictures == picturesWhenAsked) { drawAgain(); encoder?.requestKeyFrame() }
     }
     private var picturesWhenAsked = 0
+    private val silence = SilenceWatch()
+
+    private fun drawAgain() {
+        val d = display ?: return
+        val e = encoder ?: return
+        if (ended) return
+        d.surface = null
+        d.surface = e.surface
+    }
+
+    /** Whatever made the picture stop, the TV must not stay frozen until somebody shares again. */
+    private fun watchPictures() {
+        val now = SystemClock.elapsedRealtime()
+        if (!(getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive) return silence.reset(pictures, now) // nothing is drawn then
+        when (silence.look(pictures, now)) {
+            SilenceWatch.Act.NOTHING -> Unit
+            SilenceWatch.Act.DRAW_AGAIN -> drawAgain()
+            SilenceWatch.Act.REPLACE -> { Log.w("AirCast", "The video encoder is silent at ${size.first}x${size.second}, replacing it"); startPicture() }
+        }
+    }
 
     private val tick = object : Runnable {
         override fun run() {
             rate?.update(sender?.queuedBytes ?: 0)?.let { encoder?.setBitrate(it) }
+            watchPictures()
             App.later(500, this)
         }
     }

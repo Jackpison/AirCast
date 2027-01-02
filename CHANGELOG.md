@@ -4,6 +4,17 @@ Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/e
 
 When a version is tagged, its section here becomes the notes of the GitHub release and "What's new" on the TV.
 
+## [0.4.2] - 2027-01-02
+
+### Fixed
+
+- **Android phones: a frozen picture starts again by itself.** If the phone's video encoder stops giving pictures, AirCast now notices within about seven seconds and replaces it. Before, only sharing again helped.
+- **Turning an Android phone.** The TV now starts its video decoder afresh for the new shape right away, because some TVs froze there.
+
+### Changed
+
+- **Help when the picture stutters.** Help › Something is not working now says how good this device's own connection is, and that 30 pictures a second are steadier on weak Wi-Fi.
+
 ## [0.4.1] - 2027-01-01
 
 ### Added

@@ -23,7 +23,7 @@ class TvScreensTest : Screens(true) {
         tap("Help"); tap("Android phone")
         assertTrue(described().toString(), "QR code for http://192.168.1.20:8080" in described()); shot("tv-help-android")
         press(KeyEvent.KEYCODE_BACK)
-        tap("Something is not working"); assertShows("Problem report"); shot("tv-help-trouble")
+        tap("Something is not working"); assertShows("Problem report"); assertShows("Connected by Wi-Fi, 5 GHz"); assertShows("Fast enough for video"); shot("tv-help-trouble")
         val key = texts().first { "/r/" in it }.substringAfter("/r/")
         assertTrue("QR code for http://192.168.1.20:8080/r/$key" in described()); assertTrue(SharedFiles.opensReport(key.uppercase()))
         (activity as MainActivity).refresh(); settle(); assertShows(key) // still the same code after the page was drawn again

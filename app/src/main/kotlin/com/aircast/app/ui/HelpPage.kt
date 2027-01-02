@@ -45,9 +45,18 @@ class HelpPage(host: MainActivity, private var topic: String?) : ColumnPage(host
             addView(ui.qr("http://$address", 200).apply { (layoutParams as LinearLayout.LayoutParams).apply { if (ui.compact) topMargin = ui.dp(16) else marginStart = ui.dp(32) } })
         }, Ui.wide()) else page.addView(steps, Ui.wide())
         if (g.note.isNotEmpty()) page.addView(ui.text(g.note, 15f, ui.muted), Ui.wide())
-        if (topic == "trouble") { visibleAgain(page); report(page) }
+        if (topic == "trouble") { connection(page); visibleAgain(page); report(page) }
         page.addView(ui.button("Other devices") { go(null) }, Ui.hug())
         return page
+    }
+
+    /** Most trouble with the picture is trouble with the Wi-Fi. */
+    private fun connection(page: LinearLayout) {
+        val n = Networks.find(host)
+        page.addView(ui.group().apply {
+            addView(ui.line(R.drawable.ic_wifi, if (n == null) "Not connected to a network" else "Connected by ${listOf(n.kind, n.detail).filter(String::isNotEmpty).joinToString(", ")}",
+                if (n == null) "Connect this device to your Wi-Fi first" else n.advice, more = false) {}, Ui.wide())
+        }, Ui.wide())
     }
 
     /** What restarting the whole TV would do for AirCast, in two seconds. */
@@ -109,7 +118,7 @@ class HelpPage(host: MainActivity, private var topic: String?) : ColumnPage(host
             "windows" to Guide("Windows, Chromebook or Linux", R.drawable.ic_laptop, listOf("Open Chrome or Edge.", "Go to $address", "Follow the link. The browser warns about the certificate: choose Advanced, then Proceed. It is this device's own, so no public authority can vouch for it.", "Choose Share screen and pick what to show.", "For sound, switch on “Also share audio” in the window where you pick the screen."), short = "Other computer"),
             "firetv" to Guide("Opening by itself on Fire TV", R.drawable.ic_settings, listOf("On the Fire TV: Settings › My Fire TV › About, press OK on the name seven times, then turn on ADB debugging under Developer options.", "On a computer with adb: adb connect ${Networks.find(host)?.address?.hostAddress ?: "TV-ADDRESS"}", "Then: adb shell appops set ${host.packageName} SYSTEM_ALERT_WINDOW allow", "Turn ADB debugging off again."),
                 "Fire TV has no menu for this. Without it, sharing works whenever AirCast is open on the TV."),
-            "trouble" to Guide("Something is not working", R.drawable.ic_help, listOf("The name does not appear: check that both devices use the same Wi-Fi, not a guest network, and that no VPN is on.", "The picture stutters: use 5 GHz Wi-Fi, set Resolution to 1080p, or raise Delay, under Settings › Picture & sound.", "Sound without picture: turn off Hardware decoding under Settings › Picture & sound and try again.", "It stopped working: disconnect, then choose “Make this ${if (App.isTv) "TV" else "device"} visible again” below and connect once more.")),
+            "trouble" to Guide("Something is not working", R.drawable.ic_help, listOf("The name does not appear: check that both devices use the same Wi-Fi, not a guest network, and that no VPN is on.", "The picture stutters: use 5 GHz Wi-Fi, set Frame rate to 30 and Resolution to 1080p, or raise Delay, under Settings › Picture & sound.", "Sound without picture: turn off Hardware decoding under Settings › Picture & sound and try again.", "It stopped working: disconnect, then choose “Make this ${if (App.isTv) "TV" else "device"} visible again” below and connect once more.")),
         )
     }
 }
