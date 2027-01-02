@@ -77,9 +77,13 @@ class VideoDecoder(
     fun setFormat(f: Cast.VideoFormat) = handler.post {
         if (f == format) return@post
         // Decoders handle a new size by themselves at the next key frame; only a new codec needs a restart.
-        val restart = f.codec != format?.codec
+        val before = format
+        val restart = f.codec != before?.codec
+        // Some TVs hang when a phone turns, and would show a frozen picture until the StallWatch steps in.
+        val turned = canAsk && codec != null && before != null && (f.width > f.height) != (before.width > before.height)
         format = f
         if (restart) { stopCodec(); clearPending(); needKey = true }
+        else if (turned) { stopCodec(); lost() }
         listener.onPictureSize(f.width, f.height)
     }
 

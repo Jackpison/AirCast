@@ -116,7 +116,7 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
 
     /** How well this device is set up for it. */
     private fun device(network: NetworkInfo?) = if (ui.compact) facts(network) else ui.panel(R.drawable.ic_tv, if (App.isTv) "This TV" else "This device", listOf(
-        network?.let { n -> ui.stat(R.drawable.ic_bold_wifi, listOf(n.kind, n.detail.substringBefore(", ")).filter(String::isNotEmpty).joinToString(" · "), if (n.megabits > 0) listOfNotNull("${n.megabits} Mbps", advice(n)?.replaceFirstChar(Char::lowercase)).joinToString(", ") else "Connected", level(n)) }
+        network?.let { n -> ui.stat(R.drawable.ic_bold_wifi, listOf(n.kind, n.detail.substringBefore(", ")).filter(String::isNotEmpty).joinToString(" · "), if (n.megabits > 0) listOfNotNull("${n.megabits} Mbps", n.advice?.replaceFirstChar(Char::lowercase)).joinToString(", ") else "Connected", level(n)) }
             ?: ui.stat(R.drawable.ic_bold_wifi, "Not connected", "Network"),
         ui.stat(R.drawable.ic_bold_image, best()?.removePrefix("Up to ") ?: "Checking…", "Best picture"),
         ui.stat(R.drawable.ic_bold_lock, newDevices(), "New devices"))) { host.open(MainActivity.Section.SETTINGS) }
@@ -129,16 +129,9 @@ class HomePage(host: MainActivity) : ColumnPage(host) {
 
     private fun facts(network: NetworkInfo?) = ui.panel(if (App.isTv) R.drawable.ic_tv else R.drawable.ic_phone, if (App.isTv) "This TV" else "This device", listOfNotNull(
         ui.fact("Network", network?.let { listOf(it.kind, it.detail.replace(", ", " · ")).filter(String::isNotEmpty).joinToString(" · ") } ?: "Not connected"),
-        network?.let { n -> advice(n)?.let { ui.fact("Signal", it) } },
+        network?.let { n -> n.advice?.let { ui.fact("Signal", it) } },
         ui.fact("Picture", best() ?: "Checking…"),
         ui.fact("New devices", newDevices()))) { host.open(MainActivity.Section.SETTINGS) }
-
-    private fun advice(n: NetworkInfo) = when {
-        n.detail.startsWith("2.4") -> "5 GHz would be smoother"
-        n.megabits in 1..59 -> "Weak, move it closer"
-        n.megabits > 0 -> "Fast enough for video"
-        else -> null
-    }
 
     private fun describePicture(): Pair<String, String> {
         val chip = if (prefs.hardware) PictureLimits.chip else 0

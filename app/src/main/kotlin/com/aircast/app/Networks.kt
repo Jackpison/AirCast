@@ -10,7 +10,15 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 
 /** How this device is connected. [megabits] is the link speed, or 0 when unknown. */
-data class NetworkInfo(val address: InetAddress, val kind: String, val detail: String, val megabits: Int = 0, val network: Network? = null)
+data class NetworkInfo(val address: InetAddress, val kind: String, val detail: String, val megabits: Int = 0, val network: Network? = null) {
+    /** What that means for a shared screen, in plain words. */
+    val advice: String? get() = when {
+        detail.startsWith("2.4") -> "5 GHz would be smoother"
+        megabits in 1..59 -> "Weak, move it closer"
+        megabits > 0 -> "Fast enough for video"
+        else -> null
+    }
+}
 
 object Networks {
     fun connectivity(c: Context) = c.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

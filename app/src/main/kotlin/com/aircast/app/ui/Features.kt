@@ -4,7 +4,6 @@ import android.widget.LinearLayout
 import com.aircast.app.App
 import com.aircast.app.BuildConfig
 import com.aircast.app.R
-import com.aircast.app.ReceiverService
 import com.aircast.app.Updater
 import com.aircast.app.media.Recordings
 import com.aircast.app.media.Subtitles
@@ -16,16 +15,11 @@ class Feature(val icon: Int, val name: String, val detail: String, val value: St
 /** Everything AirCast can do, in one place. */
 class Features(private val host: MainActivity) {
     private val app = App.instance
-    private val prefs = app.prefs
     private val choices = Choices(host)
 
-    private fun switch(icon: Int, name: String, detail: String, on: Boolean, restart: Boolean = false, set: (Boolean) -> Unit) = Feature(icon, name, detail, on = on) {
-        set(!on)
-        if (restart) ReceiverService.restart(host)
-        host.refresh()
-    }
+    private fun switch(icon: Int, s: Switch) = Feature(icon, s.name, s.detail, on = s.on) { s.turn(host) }
 
-    private fun pick(icon: Int, name: String, detail: String, choice: Choice<*>) = Feature(icon, name, detail, choice.value) { choice.ask(host) }
+    private fun pick(icon: Int, c: Choice<*>) = Feature(icon, c.name, c.detail, c.value) { c.ask(host) }
 
     private fun whileShowing(icon: Int, name: String, detail: String, control: String) = Feature(icon, name, detail) {
         host.sheet.tell(name, "While a screen is showing on this TV, press OK on the remote and choose “$control”.")
@@ -39,10 +33,6 @@ class Features(private val host: MainActivity) {
     private val secondTv get() = Feature(R.drawable.ic_copy, "Second TV", "Show the same picture in another room") {
         host.sheet.tell("Send to a second TV", "Open AirCast on the other TV first. Then, while a screen is showing here, press OK on the remote and choose “Second TV”.")
     }
-    private val screens get() = pick(R.drawable.ic_screens, "Screens at once", "Several devices side by side", choices.screens)
-    private val games get() = switch(R.drawable.ic_bolt, "Game mode", "The shortest delay. Needs good Wi-Fi", prefs.delayMs <= GAME_DELAY) { prefs.delayMs = if (it) GAME_DELAY else 100 }
-    private val picture get() = pick(R.drawable.ic_tv, "Picture quality", "For iPhone, iPad and Mac, up to 4K", choices.resolution)
-    private val access get() = pick(R.drawable.ic_lock, "Who can connect", "Ask, use a PIN, or allow all", choices.access)
     private val recent: Feature
         get() {
             val entries = app.history.entries()
@@ -55,19 +45,19 @@ class Features(private val host: MainActivity) {
         }
 
     fun all(): List<Pair<String, List<Feature>>> = listOf(
-        "While a screen is showing" to listOf(record, secondTv, screens,
+        "While a screen is showing" to listOf(record, secondTv, pick(R.drawable.ic_screens, choices.screens),
             whileShowing(R.drawable.ic_rotate, "Rotate", "Turn a sideways picture upright", "Rotate"),
-            switch(R.drawable.ic_zoom, "Fill the screen", "No black bars; the edges are cut off", prefs.fill) { prefs.fill = it },
+            switch(R.drawable.ic_zoom, choices.fill),
             whileShowing(R.drawable.ic_mute, "Mute", "Silence one screen, keep the others", "Mute"),
             whileShowing(R.drawable.ic_swap, "Switch screens", "Choose which one has the sound", "Switch"),
-            switch(R.drawable.ic_wifi, "Connection speed", "Shown when a screen appears", prefs.showSpeed) { prefs.showSpeed = it }),
-        "Picture and sound" to listOf(picture, games, pick(R.drawable.ic_history, "Delay", "Raise it if something stutters", choices.delay),
-            switch(R.drawable.ic_image, "HEVC", "Needed for 4K from Apple devices", prefs.hevc, restart = true) { prefs.hevc = it }),
-        "Connecting" to listOf(access,
+            switch(R.drawable.ic_wifi, choices.speed)),
+        "Picture and sound" to listOf(pick(R.drawable.ic_tv, choices.resolution), pick(R.drawable.ic_movie, choices.fps), switch(R.drawable.ic_bolt, choices.games),
+            pick(R.drawable.ic_history, choices.delay), switch(R.drawable.ic_image, choices.hevc), switch(R.drawable.ic_music, choices.music)),
+        "Connecting" to listOf(pick(R.drawable.ic_lock, choices.access),
             Feature(R.drawable.ic_check, "Allowed devices", "These connect without asking", app.access.devices().size.toString()) { forgetDevices(host) },
-            switch(R.drawable.ic_phone, "AirPlay", "iPhone, iPad and Mac", prefs.airPlay, restart = true) { prefs.airPlay = it },
-            switch(R.drawable.ic_laptop, "App and browsers", "Android, Windows and Chromebook", prefs.webCast, restart = true) { prefs.webCast = it },
-            switch(R.drawable.ic_server, "DLNA", "Media apps such as VLC", prefs.dlna, restart = true) { prefs.dlna = it }, recent),
+            switch(R.drawable.ic_phone, choices.airPlay),
+            switch(R.drawable.ic_laptop, choices.webCast),
+            switch(R.drawable.ic_server, choices.dlna), recent),
         "Play" to listOf(
             Feature(R.drawable.ic_record, "Recordings", "Play, copy or delete them", Recordings.list().size.toString()) { host.open(Section.RECORDINGS) },
             Feature(R.drawable.ic_movie, "Videos", "On this device") { host.open(Section.MEDIA, "videos") },
@@ -76,17 +66,14 @@ class Features(private val host: MainActivity) {
             Feature(R.drawable.ic_captions, "Subtitles", "Add your own files", Subtitles.list().size.toString()) { host.open(Section.MEDIA, "subtitles") },
             Feature(R.drawable.ic_server, "Media servers", "Plex, Jellyfin, a network drive") { host.open(Section.MEDIA) }),
         "Always ready" to listOfNotNull(
-            if (BuildConfig.FLAVOR != "tv") null else switch(R.drawable.ic_power, "Start with the TV", "Ready as soon as it is on", prefs.startOnBoot) { prefs.startOnBoot = it },
-            switch(R.drawable.ic_tv, "In the background", "Receive while other apps are open", prefs.background) { prefs.background = it },
-            switch(R.drawable.ic_music, "Keep music playing", "When you leave the player", prefs.keepPlaying) { prefs.keepPlaying = it },
+            choices.boot?.let { switch(R.drawable.ic_power, it) },
+            switch(R.drawable.ic_tv, choices.background),
             Feature(R.drawable.ic_update, "Updates", "Installed from inside the app", (Updater.state as? Updater.Available)?.release?.version ?: BuildConfig.VERSION_NAME) {
                 host.open(Section.UPDATES)
             }),
     )
 
     companion object {
-        private const val GAME_DELAY = 40
-
         fun ago(t: Long): String {
             val m = (System.currentTimeMillis() - t) / 60_000
             return when { m < 1 -> "just now"; m < 60 -> "$m min ago"; m < 1440 -> "${m / 60} h ago"; else -> "${m / 1440} d ago" }
