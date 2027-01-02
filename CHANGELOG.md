@@ -14,6 +14,7 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 ### Changed
 
 - **Help when the picture stutters.** Help › Something is not working now says how good this device's own connection is, and that 30 pictures a second are steadier on weak Wi-Fi.
+- **Finer icons** in the menu and on the home screen: rounder shapes, thinner lines, and clearer pictures for Features, Media and Help.
 
 ## [0.4.1] - 2027-01-01
 
