@@ -95,8 +95,7 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
 
     // --- Rows ---
 
-    private fun LinearLayout.toggle(name: String, detail: String, on: Boolean, set: (Boolean) -> Unit) =
-        addView(ui.line(null, name, detail, on = on) { set(!on); host.refresh() }, Ui.wide())
+    private fun LinearLayout.toggle(s: Switch?) { if (s != null) addView(ui.line(null, s.name, s.detail, on = s.on) { s.turn(host) }, Ui.wide()) }
 
     private fun LinearLayout.row(name: String, detail: String?, value: String?, click: () -> Unit) = addView(ui.line(null, name, detail, value, onClick = click), Ui.wide())
 
@@ -121,22 +120,26 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
             }
         }
         card("Starting") {
-            if (tv) toggle("Start with the TV", "Ready as soon as the TV is on", prefs.startOnBoot) { prefs.startOnBoot = it }
-            toggle("Run in the background", "Receive while you use other apps", prefs.background) { prefs.background = it }
-            if (tv && !app.canOpenByItself) row("Open by itself over other apps", "Without this, AirCast must be open to receive something", "Allow") { host.allowOpening() }
-            toggle("Opening animation", "Show the logo when AirCast opens", prefs.intro) { prefs.intro = it }
+            toggle(choices.boot)
+            toggle(choices.background)
+            if (tv && !app.canOpenByItself) row("Open by itself over other apps", "Otherwise AirCast must be open", "Allow") { host.allowOpening() }
+            toggle(choices.intro)
         }
+        card("Start over") { row("Reset settings", "Names and security stay", null) { askReset() } }
+    }
+
+    private fun askReset() {
+        val sheet = host.sheet.options("Reset all settings?", "They go back to how AirCast came. Names, security and recordings stay. Ends what is being shared now.")
+        sheet.add(Sheet.Option("Keep my settings", icon = R.drawable.ic_check)) {}
+        sheet.add(Sheet.Option("Reset", icon = R.drawable.ic_trash)) { apply { prefs.reset(); app.applyProxy() }; host.refresh(); app.say("Settings are reset") }
     }
 
     private fun LinearLayout.connections() {
-        card {
-            toggle("AirPlay", "iPhone, iPad and Mac", prefs.airPlay) { apply { prefs.airPlay = it } }
-            toggle("Android and browsers", "The AirCast app, Chrome, Edge and other AirCast TVs", prefs.webCast) { apply { prefs.webCast = it } }
-            toggle("DLNA", "Media apps that send videos, music and photos", prefs.dlna) { apply { prefs.dlna = it } }
-        }
+        card { toggle(choices.airPlay); toggle(choices.webCast); toggle(choices.dlna) }
+        card("Together") { pick(choices.screens) }
         card("Advanced") {
-            toggle("Add the type to the name", "“${prefs.name} (AirPlay)”", prefs.showProtocol) { apply { prefs.showProtocol = it } }
-            row("Proxy", "Only for networks that need one for internet video", prefs.proxy.ifEmpty { "None" }) {
+            toggle(choices.addType)
+            row("Proxy", "Only if your network needs one", prefs.proxy.ifEmpty { "None" }) {
                 host.sheet.ask("Proxy", prefs.proxy, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI, "Address and port, such as 10.0.0.5:3128. Leave empty for none.") { v -> prefs.proxy = v; app.applyProxy(); host.refresh() }
             }
         }
@@ -153,19 +156,10 @@ class SettingsPage(host: MainActivity, topic: String? = null) : Page(host) {
     }
 
     private fun LinearLayout.picture() {
-        card {
-            pick(choices.resolution)
-            pick(choices.fps)
-            toggle("Fill the screen", "Crop the picture instead of showing black bars", prefs.fill) { prefs.fill = it }
-            pick(choices.delay)
-            pick(choices.screens)
-            toggle("Keep music playing", "After you leave the player", prefs.keepPlaying) { prefs.keepPlaying = it }
-        }
-        card("Advanced") {
-            toggle("HEVC video", "Needed above 1080p from Apple devices", prefs.hevc) { apply { prefs.hevc = it } }
-            toggle("Hardware decoding", "Switch off only if the picture is damaged", prefs.hardware) { apply { prefs.hardware = it } }
-            toggle("Show connection speed", "For a few seconds when a screen appears", prefs.showSpeed) { prefs.showSpeed = it }
-        }
+        card("Picture") { pick(choices.resolution); pick(choices.fps); toggle(choices.fill) }
+        card("Smoothness") { toggle(choices.games); pick(choices.delay); toggle(choices.speed) }
+        card("Sound") { toggle(choices.music) }
+        card("If something looks wrong") { toggle(choices.hevc); toggle(choices.hardware) }
     }
 
     private fun LinearLayout.recording() = card {

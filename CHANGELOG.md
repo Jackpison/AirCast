@@ -15,6 +15,8 @@ When a version is tagged, its section here becomes the notes of the GitHub relea
 
 - **Help when the picture stutters.** Help › Something is not working now says how good this device's own connection is, and that 30 pictures a second are steadier on weak Wi-Fi.
 - **Finer icons** in the menu and on the home screen: rounder shapes, thinner lines, and clearer pictures for Features, Media and Help.
+- **Tidier settings.** Picture & sound is sorted into picture, smoothness and sound, Game mode is there too, and every setting has the same name everywhere. Turning Game mode off brings back the delay you had before.
+- **Reset settings**, under Settings › General. Names, security and recordings stay.
 
 ## [0.4.1] - 2027-01-01
 
